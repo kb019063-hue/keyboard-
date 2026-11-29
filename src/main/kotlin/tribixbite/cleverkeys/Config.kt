@@ -2296,6 +2296,14 @@ class Config private constructor(
                     "daybreak" -> R.style.Daybreak
                     // Gboard-glass: one id, light or dark by the system, like "monet".
                     "gboard" -> if (systemLight) R.style.GboardLight else R.style.GboardDark
+                    // Gboard's two looks, PINNED (2026-11-28). "gboard" follows the phone, which
+                    // is right for an out-of-box default and wrong for a deliberate choice: the
+                    // Gboard app has its own light/dark setting, so a phone in light mode says
+                    // nothing about the keyboard being copied. The owner picked the Theme Manager
+                    // chip that shows Gboard's dark colours ("the one Gboard is using right now")
+                    // and got the light keyboard, because his phone is in light mode.
+                    "gboarddark" -> R.style.GboardDark
+                    "gboardlight" -> R.style.GboardLight
                     "signal" -> R.style.Signal
                     "ember" -> R.style.Ember
                     "kiln" -> R.style.Kiln

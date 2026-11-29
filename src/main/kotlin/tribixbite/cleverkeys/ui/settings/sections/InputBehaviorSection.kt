@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import tribixbite.cleverkeys.R
+import tribixbite.cleverkeys.RepeatIntervalChoices
 import tribixbite.cleverkeys.SettingsActivity
 import tribixbite.cleverkeys.SettingsRanges
 import tribixbite.cleverkeys.toSliderRange
@@ -438,19 +439,26 @@ internal fun SettingsActivity.InputBehaviorSection() {
                     displayValue = "${longPressTimeout}ms"
                 )
 
-                SettingsSlider(
+                // 2026-11-28 (owner): "add it in settings where I can change to 50ms, or 35, 45".
+                // It was here as a 25..200 slider in 5 ms steps — every value he named was
+                // reachable, but a slider shows one number at a time and gives no landmarks. The
+                // ladder names the numbers that matter, with Gboard's own 50 ms called out, and a
+                // value already stored off the ladder keeps its own row so nothing changes
+                // silently on upgrade. Range still comes from SettingsRanges (F-4).
+                val repeatOptions = RepeatIntervalChoices.optionsFor(longPressInterval)
+                SettingsDropdown(
                     title = stringResource(R.string.input_long_press_interval_title),
                     description = stringResource(R.string.input_long_press_interval_desc),
-                    value = longPressInterval.toFloat(),
-                    // F-4: shared with the import validator + Config clamp (SettingsRanges).
-                    valueRange = SettingsRanges.LONGPRESS_INTERVAL.first.toFloat()..
-                        SettingsRanges.LONGPRESS_INTERVAL.last.toFloat(),
-                    increment = 5f,
-                    onValueChange = {
-                        longPressInterval = it.roundToInt()
+                    options = repeatOptions.map { RepeatIntervalChoices.label(it) },
+                    selectedIndex = RepeatIntervalChoices.indexOf(longPressInterval, repeatOptions),
+                    onSelectionChange = { index ->
+                        longPressInterval = repeatOptions[index]
                         saveSetting("longpress_interval", longPressInterval)
                     },
-                    displayValue = "${longPressInterval}ms"
+                    // The speed only means something while repeat is on (the switch below). Kept
+                    // visible — it is the row the owner went looking for — but dimmed and inert
+                    // instead of silently writing a value nothing reads yet.
+                    enabled = keyRepeatEnabled
                 )
 
                 SettingsSwitch(

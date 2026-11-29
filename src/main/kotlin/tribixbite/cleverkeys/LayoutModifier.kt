@@ -43,6 +43,12 @@ object LayoutModifier {
         val offerVoiceTyping: Boolean,
         // A fresh ExtraKeys per subtype refresh, so identity is enough.
         val subtypeExtraKeysIdentity: Int,
+        // The number-row preference decides the layout's SHAPE now (it can remove a row the
+        // layout embeds, 2026-11-28), not just whether one is added. `configVersion` covers
+        // preference writes, but this is the same belt-and-braces the three fields above carry:
+        // a writer that changes these without bumping the version must not serve a stale board.
+        val addNumberRow: Boolean,
+        val showNumpad: Boolean,
     )
 
     /**
@@ -65,6 +71,8 @@ object LayoutModifier {
             swapEnterActionKey = globalConfig.swapEnterActionKey,
             offerVoiceTyping = globalConfig.shouldOfferVoiceTyping,
             subtypeExtraKeysIdentity = System.identityHashCode(globalConfig.extra_keys_subtype),
+            addNumberRow = globalConfig.add_number_row,
+            showNumpad = globalConfig.show_numpad,
         )
         layoutCache.get(cacheKey)?.let { return it }
 

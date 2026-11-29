@@ -52,6 +52,23 @@ class ThemeStyleMapTest {
     }
 
     @Test
+    fun gboardPinnedIds_areTheTwoHalvesByName() {
+        // 2026-11-28 (owner): the Theme Manager offered ONE Gboard entry, drawn with the dark
+        // pair's colours, so picking what looked like Gboard's dark keyboard on a light-mode phone
+        // produced the light keyboard. These two ids pin each look; the phone's mode is ignored.
+        for (light in listOf(true, false)) {
+            for (sdk in listOf(api30, api31)) {
+                assertWithMessage("gboarddark must be dark whatever the phone says (API $sdk)")
+                    .that(Config.builtInThemeStyleId("gboarddark", light, sdk))
+                    .isEqualTo(R.style.GboardDark)
+                assertWithMessage("gboardlight must be light whatever the phone says (API $sdk)")
+                    .that(Config.builtInThemeStyleId("gboardlight", light, sdk))
+                    .isEqualTo(R.style.GboardLight)
+            }
+        }
+    }
+
+    @Test
     fun everyExplicitBuiltInTheme_ignoresTheSystemMode() {
         // "monet" and (since 2026-10-30) "gboard" are the two ids that are a PAIR resolved from
         // the system mode, so they are the two the rule does not apply to.

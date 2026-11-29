@@ -908,8 +908,8 @@
     <string name="input_space_slider_desc">Sensitivity for cursor movement via space bar horizontal swipe</string>
     <string name="input_long_press_timeout_title">Long Press Timeout</string>
     <string name="input_long_press_timeout_desc">Duration to trigger long press (milliseconds)</string>
-    <string name="input_long_press_interval_title">Long Press Interval</string>
-    <string name="input_long_press_interval_desc">Key repeat interval when long-pressed (milliseconds)</string>
+    <string name="input_long_press_interval_title">Key repeat speed</string>
+    <string name="input_long_press_interval_desc">How fast a held key repeats — backspace is the one you feel. 25 ms is fastest, 50 ms matches Gboard.</string>
     <string name="input_key_repeat_title">Key Repeat Enabled</string>
     <string name="input_key_repeat_desc">Allow keys to repeat when long-pressed</string>
     <string name="input_backspace_only_repeat_title">Backspace Only Repeat</string>
@@ -2111,8 +2111,12 @@
     <string name="calibration_percent_value">%1$d%%</string>
     <string name="theme_builtin_cleverkeysdark_name">Mr. Brown\'s Keyboard Dark</string>
     <string name="theme_builtin_cleverkeysdark_desc">Deep purple with silver accents</string>
-    <string name="theme_builtin_gboard_name">Gboard (glass)</string>
-    <string name="theme_builtin_gboard_desc">Separate rounded keys, see-through, light or dark with the system. The default.</string>
+    <string name="theme_builtin_gboard_name">Gboard (follows the phone)</string>
+    <string name="theme_builtin_gboard_desc">Gboard\'s separate rounded keys in glass. Light on a light phone, dark on a dark one — the default. Pick Gboard dark or Gboard light to pin one.</string>
+    <string name="theme_builtin_gboarddark_name">Gboard dark</string>
+    <string name="theme_builtin_gboarddark_desc">Gboard\'s dark keyboard: a near-black field with white tiles. Stays dark even when the phone is in light mode.</string>
+    <string name="theme_builtin_gboardlight_name">Gboard light</string>
+    <string name="theme_builtin_gboardlight_desc">Gboard\'s light keyboard: a grey field with white tiles. Stays light even when the phone is in dark mode.</string>
     <string name="theme_builtin_harbor_name">Harbor</string>
     <string name="theme_builtin_harbor_desc">Night navy. The default.</string>
     <string name="theme_builtin_daybreak_name">Daybreak</string>
