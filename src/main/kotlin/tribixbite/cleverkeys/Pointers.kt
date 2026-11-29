@@ -1783,14 +1783,35 @@ class Pointers(
         _handler.onSubkeyAssignRequested(assignRequest(keyCode, slot, SubkeyAssignRequest.Mode.EDIT))
     }
 
-    /** Release in popover mode: emit, execute, or ask for an assignment — or nothing. */
+    /**
+     * Release in popover mode: emit the selected slot, execute a custom mapping, ask for an
+     * assignment — or type the held key.
+     *
+     * The "or type the held key" branch is new (2026-11-28). Releasing in the neutral rectangle
+     * used to type NOTHING, which made the popover something you had to steer rather than lean
+     * on: an ordinary hold-and-release on a letter dropped the letter on the floor. Gboard's
+     * deal, and now ours: hold and release commits the highlighted alternate (the primary slot,
+     * selected when the popover opens), and dragging back to the middle gives the plain key.
+     */
     private fun finishSubkeyPopover(ptr: Pointer, snap: ConfigSnapshot) {
         val state = ptr.popover
         closeSubkeyPopover(ptr)
-        val slot = state?.slot(state.active)
+        // No state left: the press was already spent (the dwell timer opened an editor, or the
+        // popover was cancelled) while FLAG_P_POPOVER_MODE kept the release out of the tap path.
+        // Nothing to type and nothing to ask for.
+        if (state == null) {
+            removePtr(ptr)
+            _handler.onPointerFlagsChanged(null)
+            return
+        }
+        val slot = state.slot(state.active)
         vlog { "SUBKEY_POPOVER: release slot=$slot" }
         when (slot) {
-            null -> removePtr(ptr)  // neutral zone: nothing
+            // Neutral zone: the plain key, exactly as a tap would type it.
+            null -> {
+                val base = ptr.value
+                if (base != null) emitSubkeyValue(ptr, base, snap) else removePtr(ptr)
+            }
             is PopoverSlot.Default -> emitSubkeyValue(ptr, slot.value, snap)
             is PopoverSlot.Custom -> executeCustomShortSwipe(ptr, slot.mapping)
             is PopoverSlot.Empty -> {

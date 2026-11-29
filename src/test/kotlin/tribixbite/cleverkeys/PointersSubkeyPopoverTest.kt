@@ -189,18 +189,62 @@ class PointersSubkeyPopoverTest {
 
     // ------------------------------------------------------------------ release
 
+    /**
+     * 2026-11-28: releasing back in the middle types the KEY ITSELF.
+     *
+     * It used to type nothing, which meant a popover press could not end in the plain letter by
+     * accident — but it also meant the middle of the popover was a dead zone, and the whole
+     * gesture was "steer or get nothing". Gboard's deal: the alternate is preselected, and
+     * coming back to the middle is how you say "never mind, the letter".
+     */
     @Test
-    fun releaseInTheNeutralZone_typesNothing() {
+    fun releaseInTheNeutralZone_typesTheHeldKey() {
         hold()
         moveTo(520f, 320f)  // inside the 60 % × 60 % neutral rectangle (±30 × ±45 px)
         release()
 
-        assertTrue(handler.ups.isEmpty())
+        assertTrue("the plain letter, not the alternate", typed("e"))
+        assertFalse("not the preselected alternate", typed("é"))
         assertTrue(handler.customs.isEmpty())
         assertTrue(handler.assignRequests.isEmpty())
         assertTrue("the popover closes on release", handler.dismissed)
         assertTrue(ptrs.isEmpty())
     }
+
+    /**
+     * The owner's case, verbatim: "just holding k and then releasing it gives the left bracket".
+     *
+     * On the Gboard-style layout `k` carries exactly one subkey, `(` (its NE slot). Hold, release,
+     * `(` — no steering. Before this, the popover opened with nothing selected, so the release
+     * typed nothing and the `(` could only be reached by dragging to it while holding.
+     */
+    @Test
+    fun holdAndReleaseOnK_typesTheLeftBracket() {
+        val keyK = KeyboardData.Key.EMPTY
+            .withKeyValue(0, KeyValue.makeCharKey('k'))
+            .withKeyValue(SwipeDirection.NE.subLabelIndex, KeyValue.makeStringKey("("))
+        val ptr = hold(key = keyK)
+
+        assertEquals("the alternate is selected as soon as the popover opens",
+            SwipeDirection.NE, ptr.popover!!.active)
+        assertTrue("nothing is typed while the finger is down", handler.ups.isEmpty())
+
+        release()
+
+        assertTrue("releasing types the bracket", typed("("))
+        assertEquals(1, handler.ups.size)
+    }
+
+    /** A key with several slots preselects the first one clockwise from north (Gboard's above). */
+    @Test
+    fun thePreselectedSlot_isTheFirstClockwiseFromNorth() {
+        val ptr = hold()  // N "é", NE "3"
+        assertEquals(SwipeDirection.N, ptr.popover!!.active)
+        release()
+        assertTrue(typed("é"))
+        assertFalse(typed("3"))
+    }
+
 
     @Test
     fun releaseOnADefaultSlot_typesTheSubkey() {
@@ -341,7 +385,9 @@ class PointersSubkeyPopoverTest {
         assertEquals(225f, state.centreY)
 
         release()
-        assertTrue("an unmoved release selects nothing even over a slot", handler.ups.isEmpty())
+        assertTrue("an unmoved release commits the preselected alternate, not the slot under the finger",
+            typed("é"))
+        assertFalse("the clamped N cell is NOT what an unmoved press picks", typed("3"))
     }
 
     @Test
@@ -386,8 +432,12 @@ class PointersSubkeyPopoverTest {
      */
     @Test
     fun anUnassignableEmptySlot_isNeitherSelectedNorTicked() {
+        // Two visible slots: N (the preselect) and NE. With only one, moving onto it is not a
+        // selection CHANGE, so there would be no tick to look for — the popover already selected
+        // it when it opened (2026-11-28).
         val word = KeyboardData.Key.EMPTY
             .withKeyValue(0, KeyValue.makeStringKey("hello"))  // > 4 chars: not a mappable key code
+            .withKeyValue(SwipeDirection.N.subLabelIndex, KeyValue.makeStringKey("1"))
             .withKeyValue(SwipeDirection.NE.subLabelIndex, KeyValue.makeStringKey("3"))
         val ptr = hold(key = word)
         assertNull(ptr.popover!!.keyCode)
@@ -398,7 +448,7 @@ class PointersSubkeyPopoverTest {
         assertNull("an invisible slot is never selected", ptr.popover!!.active)
         assertFalse("no slot tick for an invisible slot", handler.haptics.contains(HapticEvent.KEY_PRESS))
         release()
-        assertTrue(handler.ups.isEmpty())
+        assertTrue("with no visible slot under the finger, the key itself types", typed("hello"))
         assertTrue(handler.assignRequests.isEmpty())
 
         // The visible default on the same key still selects and ticks.

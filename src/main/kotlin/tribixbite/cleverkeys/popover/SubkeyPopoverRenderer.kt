@@ -99,7 +99,13 @@ class SubkeyPopoverRenderer {
         if (activeSlot != null) {
             val scale = 1f + (ACTIVE_SCALE - 1f) * selectInterp.getInterpolation(selectT)
             drawSlot(canvas, state, activeSlot, scale, true, open, theme, keyPaints)
-            if (SubkeyPopoverSlots.isEditable(activeSlot) && state.keyCode != null) {
+            // Only when a dwell timer is actually armed (`state.dwellWhat >= 0`, i.e. the user
+            // MOVED onto the slot). The preselected slot the popover opens with has no timer —
+            // resting on it must not open an editor — so drawing its filling ring would promise
+            // an editor that never comes.
+            if (SubkeyPopoverSlots.isEditable(activeSlot) && state.keyCode != null &&
+                state.dwellWhat >= 0
+            ) {
                 animating = drawDwellBorder(canvas, state, pad, radius * 1.4f, now, theme) || animating
             }
         }
@@ -131,14 +137,19 @@ class SubkeyPopoverRenderer {
 
         if (label.text == null) {
             // Empty: an outline and a "+" when the slot can be assigned, nothing otherwise.
+            //
+            // Dimmer than it was (2026-11-28): most letters carry ONE subkey, so the popover drew
+            // seven "+" marks around the one symbol the owner was looking for — "plus plus all
+            // around", in his words. They still have to be there (releasing on one assigns it),
+            // but they must not compete with the slot that is actually selected.
             if (state.keyCode == null) return
             strokePaint.strokeWidth = max(1f, min(w, h) * 0.025f)
             strokePaint.color = withAlpha(if (selected) theme.activatedColor else theme.subLabelColor,
-                if (selected) alpha else (alpha * 0.45f).toInt())
+                if (selected) alpha else (alpha * 0.28f).toInt())
             canvas.drawRoundRect(rect, radius, radius, strokePaint)
-            drawText(canvas, keyPaints, "+", false, cx, cy, w, h * 0.42f,
+            drawText(canvas, keyPaints, "+", false, cx, cy, w, h * 0.34f,
                 withAlpha(if (selected) theme.activatedColor else theme.subLabelColor,
-                    if (selected) alpha else (alpha * 0.6f).toInt()))
+                    if (selected) alpha else (alpha * 0.38f).toInt()))
             return
         }
         cellPaint.color = withAlpha(if (selected) theme.colorKeyActivated else theme.colorKey, alpha)

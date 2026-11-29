@@ -38,8 +38,20 @@ class SubkeyPopoverState(
     /** Uptime (ms) the popover opened; drives the open animation. */
     val openedAt: Long,
 ) {
-    /** The selected slot's direction, or null while in the neutral zone. */
-    var active: SwipeDirection? = null
+    /**
+     * The key's primary alternate: the first slot that holds something, clockwise from north.
+     *
+     * The popover opens with this SELECTED (2026-11-28, owner: "just holding k and then releasing
+     * it gives the left bracket"). Before this the selection started neutral, so a hold-and-release
+     * typed nothing — the alternate was only reachable by dragging to it while holding, which is
+     * the thing the owner was complaining about. He wants Gboard's deal: hold, release, get the
+     * alternate; drag back to the middle if you want the plain letter instead.
+     */
+    val primary: SwipeDirection? = slots
+        .firstOrNull { it !is PopoverSlot.Empty }?.direction
+
+    /** The selected slot's direction: [primary] until the finger moves, then whatever it is over. */
+    var active: SwipeDirection? = primary
         private set
 
     /** Uptime (ms) [active] last changed; drives the dwell border. */
@@ -70,9 +82,12 @@ class SubkeyPopoverState(
      */
     fun track(x: Float, y: Float, now: Long): Boolean {
         if (!armed) armed = SubkeyPopoverGeometry.isArmed(restX, restY, x, y, cellWidth, cellHeight)
+        // Before the finger has moved, the selection stays on [primary] — that is what makes
+        // "hold, release" commit the alternate. Once it moves, the finger decides, and the
+        // neutral rectangle means "the plain key" (see Pointers.finishSubkeyPopover).
         val next = if (armed) SubkeyPopoverGeometry.slotAt(
             x - centreX, y - centreY, cellWidth, cellHeight, neutralWidthFraction, neutralHeightFraction
-        )?.takeIf(::isSelectable) else null
+        )?.takeIf(::isSelectable) else primary
         if (next == active) return false
         active = next
         activeSince = now
