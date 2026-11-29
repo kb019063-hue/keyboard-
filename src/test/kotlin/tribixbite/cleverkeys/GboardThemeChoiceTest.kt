@@ -91,7 +91,8 @@ class GboardThemeChoiceTest {
     @Test
     fun noTwoGboardChipsAdvertiseTheSameLook() {
         val chips = Regex(
-            "BuiltinTheme\\(\"(gboard[a-z]*)\"[^,]*,[^,]*,\\s*(0x[0-9A-Fa-f]{8}),\\s*(0x[0-9A-Fa-f]{8}),\\s*(0x[0-9A-Fa-f]{8})\\)"
+            // id, then the name and description resources, then the three swatch colours.
+            "BuiltinTheme\\(\"(gboard[a-z]*)\"(?:[^,]*,){3}\\s*(0x[0-9A-Fa-f]{8}),\\s*(0x[0-9A-Fa-f]{8}),\\s*(0x[0-9A-Fa-f]{8})\\)"
         ).findAll(picker).map {
             it.groupValues[1] to listOf(it.groupValues[2], it.groupValues[3], it.groupValues[4])
         }.toMap()

@@ -445,7 +445,11 @@ internal fun SettingsActivity.InputBehaviorSection() {
                 // ladder names the numbers that matter, with Gboard's own 50 ms called out, and a
                 // value already stored off the ladder keeps its own row so nothing changes
                 // silently on upgrade. Range still comes from SettingsRanges (F-4).
-                val repeatOptions = RepeatIntervalChoices.optionsFor(longPressInterval)
+                // F-4 keeps the range here, at the control, so the ratchet still sees it.
+                val repeatOptions = RepeatIntervalChoices.optionsFor(
+                    longPressInterval,
+                    SettingsRanges.LONGPRESS_INTERVAL
+                )
                 SettingsDropdown(
                     title = stringResource(R.string.input_long_press_interval_title),
                     description = stringResource(R.string.input_long_press_interval_desc),
