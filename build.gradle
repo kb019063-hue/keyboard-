@@ -775,6 +775,11 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-11-28: the space bar prints the language only while a second language is in use,
     // which reconciles the two owner reports about the word "English" on the bar.
     'tribixbite.cleverkeys.SpaceBarLanguageLabelTest',
+    // 2026-11-28 (owner): the Gboard theme entry promised dark and delivered whatever the
+    // phone's light/dark mode was. Pinned ids for both looks, honest chips, styles pinned.
+    'tribixbite.cleverkeys.GboardThemeChoiceTest',
+    // 2026-11-28 (owner): "add it in settings where I can change to 50ms, or 35, 45".
+    'tribixbite.cleverkeys.RepeatIntervalChoicesTest',
         'tribixbite.cleverkeys.popover.SubkeyPopoverGeometryTest',
     'tribixbite.cleverkeys.popover.SubkeyPopoverSlotsTest',
     // Roadmap §4.1 (2026-10-08): theme-editor keyboard preview scene plan (trail effect

@@ -71,13 +71,24 @@ class ThemeProvider(
         return when (themeId) {
             // Gboard-glass. The pair's dark variant is the approximation used here; the theme
             // creator only needs a starting point and the picker shows its own swatches.
-            "gboard" -> darkKeyboardColorScheme(
+            "gboard", "gboarddark" -> darkKeyboardColorScheme(
                 primary = androidx.compose.ui.graphics.Color(0xFF8AB4F8)
             ).copy(
                 keyDefault = androidx.compose.ui.graphics.Color(0x26FFFFFF),
                 keyboardBackground = androidx.compose.ui.graphics.Color(0xC4141619),
                 keyLabel = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
                 swipeTrail = androidx.compose.ui.graphics.Color(0xFF8AB4F8)
+            )
+            // The pinned light half (2026-11-28). Before this, only the dark half existed here, so
+            // selecting Gboard light would have handed the theme creator and the swipe-trail
+            // colour the dark palette.
+            "gboardlight" -> lightKeyboardColorScheme(
+                primary = androidx.compose.ui.graphics.Color(0xFF1A73E8)
+            ).copy(
+                keyDefault = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+                keyboardBackground = androidx.compose.ui.graphics.Color(0xFFE7EAEE),
+                keyLabel = androidx.compose.ui.graphics.Color(0xFF1F1F1F),
+                swipeTrail = androidx.compose.ui.graphics.Color(0xFF1A73E8)
             )
             "harbor" -> darkKeyboardColorScheme(
                 primary = androidx.compose.ui.graphics.Color(0xFF2B6CB0)
@@ -398,6 +409,9 @@ class ThemeProvider(
         val BUILT_IN_THEME_IDS: List<String> = listOf(
             // 2026-10-30: the out-of-box look. One id, light or dark by the system mode.
             "gboard",
+            // 2026-11-28: the same two Gboard looks, pinned. A deliberate choice must not depend
+            // on the phone's light/dark mode — see Config.builtInThemeStyleId.
+            "gboarddark", "gboardlight",
             "harbor", "daybreak", "signal", "ember", "kiln",
             "cleverkeysdark", "cleverkeyslight", "dark", "light", "black", "altblack",
             "white", "rosepine", "cobalt", "pine", "desert", "jungle", "epaper",

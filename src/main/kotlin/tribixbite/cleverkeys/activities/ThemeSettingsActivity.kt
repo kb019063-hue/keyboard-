@@ -63,9 +63,15 @@ class ThemeSettingsActivity : ComponentActivity() {
          * These are the theme IDs that Config.kt's getThemeId() recognizes
          */
         val BUILTIN_THEMES = listOf(
-            // Swatch colours are the DARK variant of the glass pair (translucent over a neutral
-            // field reads as a smudge in a 40dp chip, so the chip shows the opaque equivalents).
-            BuiltinTheme("gboard", R.string.theme_builtin_gboard_name, R.string.theme_builtin_gboard_desc, 0xFF1A1C1F, 0xFF3C4043, 0xFFFFFFFF),
+            // 2026-11-28: three Gboard entries, and the chips now promise ONLY what the entry
+            // does. "gboard" used to be the single entry, drawn with the DARK pair's colours and
+            // described as "light or dark with the system" — so the owner picked what looked like
+            // Gboard's dark keyboard, and his light-mode phone gave him the light one. The pinned
+            // entries make dark a choice rather than a coincidence, and the auto entry's chip is
+            // deliberately neutral because it is not promising either palette.
+            BuiltinTheme("gboard", R.string.theme_builtin_gboard_name, R.string.theme_builtin_gboard_desc, 0xFF9AA0A6, 0xFFFFFFFF, 0xFF202124),
+            BuiltinTheme("gboarddark", R.string.theme_builtin_gboarddark_name, R.string.theme_builtin_gboarddark_desc, 0xFF141619, 0xFF3C4043, 0xFFFFFFFF),
+            BuiltinTheme("gboardlight", R.string.theme_builtin_gboardlight_name, R.string.theme_builtin_gboardlight_desc, 0xFFE7EAEE, 0xFFFFFFFF, 0xFF1F1F1F),
             BuiltinTheme("harbor", R.string.theme_builtin_harbor_name, R.string.theme_builtin_harbor_desc, 0xFF0C1826, 0xFF1A3352, 0xFFF4F7FB),
             BuiltinTheme("daybreak", R.string.theme_builtin_daybreak_name, R.string.theme_builtin_daybreak_desc, 0xFFE4EDF6, 0xFFF8FBFE, 0xFF142033),
             BuiltinTheme("signal", R.string.theme_builtin_signal_name, R.string.theme_builtin_signal_desc, 0xFF070B12, 0xFF101826, 0xFFA9CFFF),
