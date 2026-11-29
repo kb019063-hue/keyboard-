@@ -68,3 +68,37 @@ way the old style survives — the picker kills the process precisely so it does
   what the 2026-10-30 decision asked for.
 - No theme was renamed and no stored `theme` value was migrated: an install that says `gboard` keeps
   saying `gboard`, and keeps the behaviour it had.
+
+## Follow-up the same day: it applies live, and the list is banded
+
+Two things on the same screen were still in the owner's way.
+
+**Selecting a theme killed the app.** The apply path wrote both preference stores, broadcast
+`ACTION_THEME_CHANGED` (which the service answers by refreshing the config and rebuilding the whole
+input view — suggestion row included, mid-typing if need be), showed a toast — and then called
+`Process.killProcess()` 500 ms later. The kill had been redundant since Audit H-4, and it is what
+made trying a theme feel like a crash: the screen vanished and came back from scratch. It is gone,
+and so is the same kill behind the top-bar refresh icon, which now just re-sends the broadcast.
+`ThemeSwitchAndGroupingTest` refuses to let either return, and pins the three things a live switch
+actually needs: the broadcast, both preference stores, and a synchronous `commit()` (an `apply()`
+there races the receiver's re-read and can rebuild the keyboard from the old theme id).
+
+**The list was 26 cards in one scroll.** Now four bands, computed rather than hand-listed, in both
+the Theme Manager and the per-layout picker:
+
+| Band | What is in it | Decided by |
+| --- | --- | --- |
+| Gboard | `gboard`, `gboarddark`, `gboardlight` | the id prefix — one family, halves adjacent |
+| Material You | `monet`, `monetlight`, `monetdark` | the id prefix — a wallpaper theme has no fixed palette |
+| Dark | 11 themes | **tile** luminance < 0.5 |
+| Light | 9 themes | otherwise |
+
+The tile colour decides dark/light, not the field: `jungle` has a saturated teal field (dark by
+luminance) and near-white tiles, and it is a light theme — the rule that looked at the field
+would have filed it under Dark. The checks live in `ThemeSwitchAndGroupingTest`, which parses the
+real list out of the picker, so a newly added theme cannot land in no band or in a band its own
+swatch contradicts.
+
+The repeat-interval copy was rewritten in the same pass so the two numbers read as a pair: "Hold
+time before repeating" (how long you hold before it starts) and "Repeat speed" (how fast it then
+repeats), instead of "Long Press Timeout" and "Long Press Interval".
