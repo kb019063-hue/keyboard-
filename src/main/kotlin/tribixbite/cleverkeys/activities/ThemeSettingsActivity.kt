@@ -247,10 +247,12 @@ class ThemeSettingsActivity : ComponentActivity() {
                             notifyKeyboardThemeChanged(this)
 
                             // Short, because the result is now the keyboard itself rather than a
-                            // screen that comes back from the dead.
+                            // screen that comes back from the dead. The existing ("Applying
+                            // theme: %1$s") string is still the right words, and it is the one
+                            // the 21 locales already carry — a new key here would show English.
                             Toast.makeText(
                                 this,
-                                getString(R.string.theme_toast_applied, themeDisplayName),
+                                getString(R.string.theme_toast_applying, themeDisplayName),
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
