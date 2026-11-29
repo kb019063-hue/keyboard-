@@ -17,8 +17,10 @@ import tribixbite.cleverkeys.customization.SwipeDirection
  * coordinates, so what the user sees under the finger is what gets selected.
  *
  * A clamped grid leaves the resting finger over a slot instead of the centre. [isArmed] keeps the
- * selection neutral until the finger actually moves, so an open-then-release never inserts
- * something the user did not reach for.
+ * tracked position from selecting anything until the finger actually moves, so a clamped grid
+ * cannot grab a slot on a stray pixel of drift. What an unmoved press commits is the state's
+ * `primary` slot (2026-11-28: hold and release gives the alternate, as Gboard does), not the
+ * slot the finger happens to be lying over.
  */
 object SubkeyPopoverGeometry {
 
