@@ -62,14 +62,23 @@ data class LayoutThemeChoice(
  * Custom, then the decorative categories — with the ids Theme Manager stores in `theme`.
  */
 fun layoutThemeChoices(res: Resources, customThemes: List<CustomTheme>): List<LayoutThemeChoice> {
-    val builtInSection = res.getString(R.string.theme_section_builtin)
+    // Same four bands as the Theme Manager (2026-11-28), in the same order, so a theme is found
+    // in the same place in both pickers — including "Gboard dark" sitting next to "Gboard".
+    // sortedBy is stable, so the picker's own order survives inside a band.
     val builtIn = ThemeSettingsActivity.BUILTIN_THEMES
         .filter { !it.id.startsWith("monet") || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
+        .sortedBy { theme ->
+            BuiltinThemeGroups.ORDER.indexOf(
+                BuiltinThemeGroups.groupOf(theme.id, theme.keyColor)
+            )
+        }
         .map {
             LayoutThemeChoice(
                 id = it.id,
                 name = res.getString(it.nameRes),
-                section = builtInSection,
+                section = res.getString(
+                    builtinThemeGroupLabel(BuiltinThemeGroups.groupOf(it.id, it.keyColor))
+                ),
                 background = Color(it.backgroundColor),
                 key = Color(it.keyColor),
                 label = Color(it.labelColor),

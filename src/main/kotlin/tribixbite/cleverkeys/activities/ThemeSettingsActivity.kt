@@ -115,10 +115,11 @@ class ThemeSettingsActivity : ComponentActivity() {
 
     private lateinit var prefs: SharedPreferences
 
-    // commit() (not apply()) is required in onThemeSelected: the theme write is
-    // immediately followed by Process.killProcess()/System.exit() to force a clean
-    // restart, so the preference MUST be flushed to disk synchronously before the
-    // process dies — an async apply() could lose the write to the kill.
+    // commit() (not apply()) in onThemeSelected: the write is followed immediately by the
+    // ACTION_THEME_CHANGED broadcast, and the service's receiver re-reads the preferences as it
+    // rebuilds the input view. apply() would leave that read racing the disk write and the
+    // keyboard could rebuild from the OLD theme id — the one case where a stale theme would look
+    // exactly like the old "it didn't take" bug.
     @SuppressLint("ApplySharedPref")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -236,20 +237,22 @@ class ThemeSettingsActivity : ComponentActivity() {
                                 .putInt("swipe_trail_color", swipeTrailColor)
                                 .commit()
 
-                            // Send broadcast to notify service immediately (legacy support)
-                            val intent = Intent(CleverKeysService.ACTION_THEME_CHANGED)
-                            intent.setPackage(packageName) // Restrict to our own package
-                            sendBroadcast(intent)
-                            
-                            Toast.makeText(this, getString(R.string.theme_toast_applying, themeDisplayName), Toast.LENGTH_SHORT).show()
-                            
-                            // Restart the app to the LauncherActivity to ensure clean theme application
-                            // Delay slightly to allow toast to show and preference to commit
-                            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                // "Nuclear option": Kill the process to force a full restart
-                                android.os.Process.killProcess(android.os.Process.myPid())
-                                System.exit(0)
-                            }, 500)
+                            // The keyboard applies a theme LIVE (2026-11-28). This used to
+                            // end in Process.killProcess() half a second later, which threw the
+                            // settings screen away and left a blank beat between tapping a theme
+                            // and seeing it — and the kill had been unnecessary since Audit H-4:
+                            // CleverKeysService's ACTION_THEME_CHANGED receiver refreshes the
+                            // config and rebuilds the whole input view (suggestion row included,
+                            // mid-typing if need be) in the same process.
+                            notifyKeyboardThemeChanged(this)
+
+                            // Short, because the result is now the keyboard itself rather than a
+                            // screen that comes back from the dead.
+                            Toast.makeText(
+                                this,
+                                getString(R.string.theme_toast_applied, themeDisplayName),
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     )
                 }
@@ -304,9 +307,15 @@ fun ThemeSettingsScreen(
                 },
                 actions = {
                     IconButton(onClick = {
-                        // "Nuclear option": Kill the process to force a full restart
-                        android.os.Process.killProcess(android.os.Process.myPid())
-                        System.exit(0)
+                        // Same broadcast the selection path sends, as a manual escape hatch. It
+                        // used to kill the process — the one control on this screen that could
+                        // take the app down while the owner was still reading the list.
+                        notifyKeyboardThemeChanged(context)
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.theme_toast_reloaded),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.theme_restart_keyboard))
                     }
@@ -350,16 +359,38 @@ fun ThemeSettingsScreen(
                     true
                 }
             }
-            items(availableThemes) { builtinTheme ->
-                val builtinName = stringResource(builtinTheme.nameRes)
-                BuiltinThemeCard(
-                    theme = builtinTheme,
-                    isSelected = currentThemeId == builtinTheme.id,
-                    onSelect = {
-                        currentThemeId = builtinTheme.id
-                        onThemeSelected(builtinTheme.id, builtinName)
+            // Four short bands instead of 26 cards in one scroll (2026-11-28). The Gboard
+            // family goes first and its halves are adjacent, so "Gboard dark" sits next to the
+            // entry it is the dark half of — the ambiguity that produced the light-keyboard bug
+            // was partly a reading problem. Then the wallpaper-derived themes, then the rest
+            // split by the tile colour they advertise. The split is COMPUTED from the swatches
+            // (BuiltinThemeGroups), so a theme added to BUILTIN_THEMES cannot land in no band.
+            BuiltinThemeGroups.ORDER.forEach { group ->
+                val themesInGroup = availableThemes.filter { theme ->
+                    BuiltinThemeGroups.groupOf(theme.id, theme.keyColor) == group
+                }
+                if (themesInGroup.isNotEmpty()) {
+                    item {
+                        Text(
+                            stringResource(builtinThemeGroupLabel(group)),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
+                        )
                     }
-                )
+                    items(themesInGroup) { builtinTheme ->
+                        val builtinName = stringResource(builtinTheme.nameRes)
+                        BuiltinThemeCard(
+                            theme = builtinTheme,
+                            isSelected = currentThemeId == builtinTheme.id,
+                            onSelect = {
+                                currentThemeId = builtinTheme.id
+                                onThemeSelected(builtinTheme.id, builtinName)
+                            }
+                        )
+                    }
+                }
             }
 
             // Custom Themes Section (user-created)

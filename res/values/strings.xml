@@ -500,11 +500,16 @@
 
     <!-- ThemeSettingsActivity -->
     <string name="theme_settings_title">Keyboard Themes</string>
-    <string name="theme_restart_keyboard">Restart Keyboard</string>
+    <string name="theme_restart_keyboard">Reload keyboard</string>
     <string name="theme_create">Create Theme</string>
     <string name="theme_edit">Edit Theme</string>
     <string name="theme_section_builtin">Built-in Themes</string>
-    <string name="theme_builtin_desc">These themes apply directly to the keyboard</string>
+    <string name="theme_builtin_desc">Tap one and the keyboard changes straight away — no restart.</string>
+    <string name="theme_group_gboard">Gboard</string>
+    <string name="theme_group_system">Material You (wallpaper colours)</string>
+    <string name="theme_group_dark">Dark</string>
+    <string name="theme_group_light">Light</string>
+    <string name="theme_toast_reloaded">Keyboard reloaded</string>
     <string name="theme_section_custom">Custom Themes</string>
     <string name="theme_section_decorative">Decorative Themes</string>
     <string name="theme_decorative_desc">Designer color schemes for your keyboard</string>
@@ -906,10 +911,10 @@
     <string name="input_circle_gesture_desc">Sensitivity for loop/circle gestures</string>
     <string name="input_space_slider_title">Space Bar Slider Sensitivity</string>
     <string name="input_space_slider_desc">Sensitivity for cursor movement via space bar horizontal swipe</string>
-    <string name="input_long_press_timeout_title">Long Press Timeout</string>
-    <string name="input_long_press_timeout_desc">Duration to trigger long press (milliseconds)</string>
+    <string name="input_long_press_timeout_title">Hold time before repeating</string>
+    <string name="input_long_press_timeout_desc">How long you hold a key before it starts repeating. The speed below then decides how fast.</string>
     <string name="input_long_press_interval_title">Key repeat speed</string>
-    <string name="input_long_press_interval_desc">How fast a held key repeats — backspace is the one you feel. 25 ms is fastest, 50 ms matches Gboard.</string>
+    <string name="input_long_press_interval_desc">How fast the key repeats once it starts — backspace is the one you feel. 25 ms is fastest, 50 ms matches Gboard.</string>
     <string name="input_key_repeat_title">Key Repeat Enabled</string>
     <string name="input_key_repeat_desc">Allow keys to repeat when long-pressed</string>
     <string name="input_backspace_only_repeat_title">Backspace Only Repeat</string>

@@ -780,6 +780,9 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.GboardThemeChoiceTest',
     // 2026-11-28 (owner): "add it in settings where I can change to 50ms, or 35, 45".
     'tribixbite.cleverkeys.RepeatIntervalChoicesTest',
+    // 2026-11-28 (owner): theme switching is live again (no process kill) and the
+    // 26-card flat list is banded; both pinned against the picker's own source.
+    'tribixbite.cleverkeys.ThemeSwitchAndGroupingTest',
         'tribixbite.cleverkeys.popover.SubkeyPopoverGeometryTest',
     'tribixbite.cleverkeys.popover.SubkeyPopoverSlotsTest',
     // Roadmap §4.1 (2026-10-08): theme-editor keyboard preview scene plan (trail effect

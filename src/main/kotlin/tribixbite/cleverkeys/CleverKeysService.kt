@@ -469,13 +469,18 @@ class CleverKeysService : InputMethodService(),
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == ACTION_THEME_CHANGED) {
                     // 1. Refresh config to pick up new values (colors, etc.)
+                    //    A theme ID/name change already recreates the view:
+                    //    ConfigurationManager.refresh() fires onThemeChanged for it.
+                    val themeBefore = _config?.let { it.theme to it.themeName }
                     _configManager.refresh(resources)
-                    
-                    // 2. FORCE view recreation.
-                    // Even if the theme ID hasn't changed (e.g. editing custom theme colors),
-                    // we need to recreate the view to pick up the new colors.
-                    // Passing 0, 0 forces the logic in onThemeChanged to run.
-                    if (isInputViewShown) {
+                    val themeAfter = _config?.let { it.theme to it.themeName }
+
+                    // 2. FORCE view recreation when the id did NOT change (editing an active
+                    //    custom theme's colours) — that is the case the refresh cannot see.
+                    //    Doing it unconditionally rebuilt the whole view TWICE per switch, which
+                    //    is a visible hitch on the very action the owner just asked to feel
+                    //    instant. Passing 0, 0 forces the logic in onThemeChanged to run.
+                    if (isInputViewShown && (themeBefore == null || themeBefore == themeAfter)) {
                         onThemeChanged(0, 0)
                     }
                 }
