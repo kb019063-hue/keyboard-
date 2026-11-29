@@ -432,8 +432,12 @@ class PointersSubkeyPopoverTest {
      */
     @Test
     fun anUnassignableEmptySlot_isNeitherSelectedNorTicked() {
+        // Two visible slots: N (the preselect) and NE. With only one, moving onto it is not a
+        // selection CHANGE, so there would be no tick to look for — the popover already selected
+        // it when it opened (2026-11-28).
         val word = KeyboardData.Key.EMPTY
             .withKeyValue(0, KeyValue.makeStringKey("hello"))  // > 4 chars: not a mappable key code
+            .withKeyValue(SwipeDirection.N.subLabelIndex, KeyValue.makeStringKey("1"))
             .withKeyValue(SwipeDirection.NE.subLabelIndex, KeyValue.makeStringKey("3"))
         val ptr = hold(key = word)
         assertNull(ptr.popover!!.keyCode)
