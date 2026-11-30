@@ -339,16 +339,12 @@ class ClipboardHistoryService private constructor(ctx: Context) {
             }
         }
         return try {
-            val entries = _database.getActiveClipboardEntries()
             // Issue #71: Original 100-entry limit was for TransactionTooLargeException prevention,
             // but since ClipboardHistoryView accesses service in-process (no IPC), this isn't needed.
-            // Respect user's configured limit (0 = unlimited, otherwise use their setting)
-            val configLimit = Config.globalConfig().clipboard_history_limit
-            if (configLimit > 0 && entries.size > configLimit) {
-                entries.take(configLimit)
-            } else {
-                entries  // Return all entries (unlimited)
-            }
+            // Respect user's configured limit (0 = unlimited, otherwise use their setting) — applied
+            // in SQL, so a capped history stops reading at the cap instead of loading the full
+            // table and truncating in memory.
+            _database.getActiveClipboardEntries(Config.globalConfig().clipboard_history_limit)
         } catch (e: Exception) {
             android.util.Log.e("ClipboardHistory", "Error retrieving clipboard history: ${e.message}")
             emptyList()
@@ -362,11 +358,8 @@ class ClipboardHistoryService private constructor(ctx: Context) {
         // touched the OS clipboard by design) or superseded by a skipped capture (e.g. a
         // password manager's IS_SENSITIVE clip). Comparing against history[0] wiped the
         // user's real clipboard in both cases. Private rows never clear the OS clipboard.
-        val entryIsPrivate = try {
-            _database.getActiveClipboardEntries().firstOrNull { it.content == clip }?.isPrivate == true
-        } catch (e: Exception) {
-            false
-        }
+        // Targeted lookup — this used to load the FULL active table to test one row.
+        val entryIsPrivate = _database.isActiveHistoryEntryPrivate(clip)
         val osClipText = try {
             _cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
         } catch (e: Exception) {
@@ -566,11 +559,16 @@ class ClipboardHistoryService private constructor(ctx: Context) {
                 val exists = if (target == ClipboardTab.PINNED) _database.isPinned(entry.content)
                     else _database.isTodo(entry.content)
                 if (exists) { present++; continue }
+                // Lazy thumbnails: a selected entry holds a pending flag, not the blob —
+                // resolve the bytes from the source row inside this transaction.
+                val blob = entry.thumbnailBlob
+                    ?: if (entry.hasThumbnail) _database.findThumbnailBlob(entry.content, entry.timestamp)
+                    else null
                 val inserted = if (target == ClipboardTab.PINNED) {
-                    _database.pinEntry(entry.content, entry.timestamp, entry.mimeType, entry.thumbnailBlob,
+                    _database.pinEntry(entry.content, entry.timestamp, entry.mimeType, blob,
                         entry.mediaPath, entry.isPrivate, entry.sourcePackage)
                 } else {
-                    _database.addTodoEntry(entry.content, entry.timestamp, entry.mimeType, entry.thumbnailBlob,
+                    _database.addTodoEntry(entry.content, entry.timestamp, entry.mimeType, blob,
                         entry.mediaPath, entry.isPrivate, entry.sourcePackage)
                 }
                 if (inserted) added++ else failed++
@@ -675,7 +673,13 @@ class ClipboardHistoryService private constructor(ctx: Context) {
                  thumbnailBlob: ByteArray? = null, mediaPath: String? = null): Boolean {
         // #156 COPY semantics: preserve the private marker + provenance on the pinned copy.
         val (isPrivate, sourcePackage) = _database.getPrivateMarker(clip)
-        val added = _database.pinEntry(clip, createdTimestamp, mimeType, thumbnailBlob, mediaPath, isPrivate, sourcePackage)
+        // Lazy thumbnails: the view's entries no longer carry blob bytes, so a media copy
+        // resolves them from the source row. Text entries skip the lookup entirely.
+        val blob = thumbnailBlob
+            ?: if (mediaPath != null || mimeType != ClipboardEntry.MIME_TEXT_PLAIN)
+                _database.findThumbnailBlob(clip, createdTimestamp)
+            else null
+        val added = _database.pinEntry(clip, createdTimestamp, mimeType, blob, mediaPath, isPrivate, sourcePackage)
         if (added) _listener?.on_clipboard_history_change()
         return added
     }
@@ -699,7 +703,13 @@ class ClipboardHistoryService private constructor(ctx: Context) {
                   thumbnailBlob: ByteArray? = null, mediaPath: String? = null): Boolean {
         // #156 COPY semantics: preserve the private marker + provenance on the todo copy.
         val (isPrivate, sourcePackage) = _database.getPrivateMarker(clip)
-        val added = _database.addTodoEntry(clip, createdTimestamp, mimeType, thumbnailBlob, mediaPath, isPrivate, sourcePackage)
+        // Lazy thumbnails: resolve blob bytes from the source row when the caller holds a
+        // lazily-loaded (blob-less) entry — same rule as pinEntry.
+        val blob = thumbnailBlob
+            ?: if (mediaPath != null || mimeType != ClipboardEntry.MIME_TEXT_PLAIN)
+                _database.findThumbnailBlob(clip, createdTimestamp)
+            else null
+        val added = _database.addTodoEntry(clip, createdTimestamp, mimeType, blob, mediaPath, isPrivate, sourcePackage)
         if (added) _listener?.on_clipboard_history_change()
         return added
     }

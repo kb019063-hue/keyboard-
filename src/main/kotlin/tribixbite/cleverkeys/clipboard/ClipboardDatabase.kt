@@ -383,26 +383,42 @@ class ClipboardDatabase private constructor(context: Context) :
         }
     }
 
-    /** Get non-expired history entries with v4 media fields */
-    fun getActiveClipboardEntries(): List<ClipboardEntry> {
+    /**
+     * Get non-expired history entries with v4 media fields, newest first.
+     *
+     * Thumbnail BLOBs do NOT ride this query — the row's `thumbnail_blob IS NOT NULL`
+     * flag comes back as [ClipboardEntry.thumbnailPending] and the bytes are loaded on
+     * demand via [getThumbnailBlob]. A long-lived history otherwise pays for every
+     * stored thumbnail on every pane open.
+     *
+     * @param limit row cap (0 = unlimited). Applied in SQL, so a configured history
+     *   limit stops the read at the cap instead of loading the full table and
+     *   truncating in memory.
+     */
+    fun getActiveClipboardEntries(limit: Int = 0): List<ClipboardEntry> {
         val entries = mutableListOf<ClipboardEntry>()
         val currentTime = System.currentTimeMillis()
+        val limitClause = if (limit > 0) " LIMIT ?" else ""
         val query = """
             SELECT $COLUMN_CONTENT, $COLUMN_TIMESTAMP, $COLUMN_MIME_TYPE,
-                   $COLUMN_THUMBNAIL_BLOB, $COLUMN_MEDIA_PATH, $COLUMN_IS_PRIVATE, $COLUMN_SOURCE_PACKAGE, $COLUMN_ID
+                   ($COLUMN_THUMBNAIL_BLOB IS NOT NULL), $COLUMN_MEDIA_PATH, $COLUMN_IS_PRIVATE, $COLUMN_SOURCE_PACKAGE, $COLUMN_ID
             FROM $TABLE_CLIPBOARD
             WHERE $COLUMN_EXPIRY_TIMESTAMP > ?
-            ORDER BY $COLUMN_TIMESTAMP DESC
+            ORDER BY $COLUMN_TIMESTAMP DESC$limitClause
         """.trimIndent()
+        val args = if (limit > 0)
+            arrayOf(currentTime.toString(), limit.toString())
+        else
+            arrayOf(currentTime.toString())
         try {
-            readableDatabase.rawQuery(query, arrayOf(currentTime.toString())).use { cursor ->
+            readableDatabase.rawQuery(query, args).use { cursor ->
                 if (cursor.moveToFirst()) {
                     do {
                         entries.add(ClipboardEntry(
                             content = cursor.getString(0),
                             timestamp = cursor.getLong(1),
                             mimeType = cursor.getString(2) ?: ClipboardEntry.MIME_TEXT_PLAIN,
-                            thumbnailBlob = cursor.getBlob(3),
+                            thumbnailPending = cursor.getInt(3) != 0,
                             mediaPath = cursor.getString(4),
                             isPrivate = cursor.getInt(5) != 0,
                             sourcePackage = if (cursor.isNull(6)) null else cursor.getString(6),
@@ -416,6 +432,76 @@ class ClipboardDatabase private constructor(context: Context) :
         }
         if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Retrieved ${entries.size} active clipboard entries")
         return entries
+    }
+
+    /**
+     * Load one row's thumbnail blob — the on-demand half of the lazy-thumbnail scheme
+     * (see [getActiveClipboardEntries]). Returns null for text rows, missing rows and
+     * any read failure (the caller shows the MIME fallback icon).
+     */
+    fun getThumbnailBlob(tab: ClipboardTab, rowId: Long): ByteArray? {
+        if (rowId <= 0) return null
+        val table = when (tab) {
+            ClipboardTab.HISTORY -> TABLE_CLIPBOARD
+            ClipboardTab.PINNED -> TABLE_PINNED
+            ClipboardTab.TODOS -> TABLE_TODO
+        }
+        return try {
+            readableDatabase.rawQuery(
+                "SELECT $COLUMN_THUMBNAIL_BLOB FROM $table WHERE $COLUMN_ID = ?",
+                arrayOf(rowId.toString())
+            ).use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getBlob(0) else null
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Thumbnail fetch failed for $tab#$rowId: ${e.message}")
+            null
+        }
+    }
+
+    /**
+     * Find the thumbnail blob for the row holding ([content], [timestamp]) in ANY
+     * clipboard table. Copy paths (pin/todo) no longer receive blob bytes from the
+     * view's lazily-loaded entries, so the copy resolves them from the source row at
+     * insert time. Null when no matching row carries a thumbnail.
+     */
+    fun findThumbnailBlob(content: String, timestamp: Long): ByteArray? {
+        val tables = arrayOf(
+            TABLE_CLIPBOARD to COLUMN_TIMESTAMP,
+            TABLE_PINNED to COLUMN_PINNED_TIMESTAMP,
+            TABLE_TODO to COLUMN_ADDED_TIMESTAMP
+        )
+        for ((table, tsColumn) in tables) {
+            try {
+                readableDatabase.rawQuery(
+                    "SELECT $COLUMN_THUMBNAIL_BLOB FROM $table " +
+                        "WHERE $COLUMN_CONTENT = ? AND $tsColumn = ? AND $COLUMN_THUMBNAIL_BLOB IS NOT NULL LIMIT 1",
+                    arrayOf(content, timestamp.toString())
+                ).use { cursor ->
+                    if (cursor.moveToFirst()) return cursor.getBlob(0)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Thumbnail lookup failed in $table: ${e.message}")
+            }
+        }
+        return null
+    }
+
+    /**
+     * Whether the newest non-expired history row with exactly [content] is private —
+     * the targeted replacement for a full `getActiveClipboardEntries()` scan that ran
+     * per OS-clipboard-clear decision.
+     */
+    fun isActiveHistoryEntryPrivate(content: String): Boolean {
+        return try {
+            readableDatabase.rawQuery(
+                "SELECT $COLUMN_IS_PRIVATE FROM $TABLE_CLIPBOARD " +
+                    "WHERE $COLUMN_CONTENT = ? AND $COLUMN_EXPIRY_TIMESTAMP > ? LIMIT 1",
+                arrayOf(content, System.currentTimeMillis().toString())
+            ).use { cursor -> cursor.moveToFirst() && cursor.getInt(0) != 0 }
+        } catch (e: Exception) {
+            false
+        }
     }
 
     /**
@@ -469,7 +555,12 @@ class ClipboardDatabase private constructor(context: Context) :
                         cursor.getString(3) == entry.mediaPath &&
                         (cursor.getInt(4) != 0) == entry.isPrivate &&
                         cursor.getString(5) == entry.sourcePackage &&
-                        java.util.Arrays.equals(cursor.getBlob(6), entry.thumbnailBlob) &&
+                        // Lazy thumbnails: the entry no longer carries blob bytes, so a null
+                        // here means "not loaded", not "no thumbnail". Skip the byte compare
+                        // then — blobs are immutable after insert (media rows can't be edited
+                        // inline), so content+timestamp+mediaPath still pin the row's identity.
+                        (entry.thumbnailBlob == null ||
+                            java.util.Arrays.equals(cursor.getBlob(6), entry.thumbnailBlob)) &&
                         PinnedEntry.tagsFromJson(cursor.getString(7)) == entry.tags &&
                         (if (snapshot.tab == ClipboardTab.TODOS) cursor.getString(8) ?: TodoEntry.STATUS_ACTIVE else null) == entry.todoStatus
                 }
@@ -748,12 +839,14 @@ class ClipboardDatabase private constructor(context: Context) :
     /**
      * Get pinned entries as ClipboardEntry list (backward-compatible for existing views).
      * Ordered by position ASC (user-defined sort order). Includes v4 media fields.
+     * Thumbnails come back as [ClipboardEntry.thumbnailPending] flags, not blobs — see
+     * [getActiveClipboardEntries].
      */
     fun getPinnedEntries(): List<ClipboardEntry> {
         val entries = mutableListOf<ClipboardEntry>()
         val query = """
             SELECT $COLUMN_CONTENT, $COLUMN_PINNED_TIMESTAMP, $COLUMN_MIME_TYPE,
-                   $COLUMN_THUMBNAIL_BLOB, $COLUMN_MEDIA_PATH, $COLUMN_TAGS,
+                   ($COLUMN_THUMBNAIL_BLOB IS NOT NULL), $COLUMN_MEDIA_PATH, $COLUMN_TAGS,
                    $COLUMN_IS_PRIVATE, $COLUMN_SOURCE_PACKAGE, $COLUMN_ID
             FROM $TABLE_PINNED ORDER BY $COLUMN_POSITION ASC
         """.trimIndent()
@@ -765,7 +858,7 @@ class ClipboardDatabase private constructor(context: Context) :
                             content = cursor.getString(0),
                             timestamp = cursor.getLong(1),
                             mimeType = cursor.getString(2) ?: ClipboardEntry.MIME_TEXT_PLAIN,
-                            thumbnailBlob = cursor.getBlob(3),
+                            thumbnailPending = cursor.getInt(3) != 0,
                             mediaPath = cursor.getString(4),
                             tags = PinnedEntry.tagsFromJson(cursor.getString(5)),
                             isPrivate = cursor.getInt(6) != 0,
@@ -1072,12 +1165,14 @@ class ClipboardDatabase private constructor(context: Context) :
     /**
      * Get todo entries as ClipboardEntry list (backward-compatible for existing views).
      * Ordered by position ASC (user-defined sort order). Includes v4 media fields.
+     * Thumbnails come back as [ClipboardEntry.thumbnailPending] flags, not blobs — see
+     * [getActiveClipboardEntries].
      */
     fun getTodoEntries(): List<ClipboardEntry> {
         val entries = mutableListOf<ClipboardEntry>()
         val query = """
             SELECT $COLUMN_CONTENT, $COLUMN_ADDED_TIMESTAMP, $COLUMN_MIME_TYPE,
-                   $COLUMN_THUMBNAIL_BLOB, $COLUMN_MEDIA_PATH, $COLUMN_TAGS, $COLUMN_STATUS,
+                   ($COLUMN_THUMBNAIL_BLOB IS NOT NULL), $COLUMN_MEDIA_PATH, $COLUMN_TAGS, $COLUMN_STATUS,
                    $COLUMN_IS_PRIVATE, $COLUMN_SOURCE_PACKAGE, $COLUMN_ID
             FROM $TABLE_TODO ORDER BY $COLUMN_POSITION ASC
         """.trimIndent()
@@ -1089,7 +1184,7 @@ class ClipboardDatabase private constructor(context: Context) :
                             content = cursor.getString(0),
                             timestamp = cursor.getLong(1),
                             mimeType = cursor.getString(2) ?: ClipboardEntry.MIME_TEXT_PLAIN,
-                            thumbnailBlob = cursor.getBlob(3),
+                            thumbnailPending = cursor.getInt(3) != 0,
                             mediaPath = cursor.getString(4),
                             tags = TodoEntry.tagsFromJson(cursor.getString(5)),
                             todoStatus = cursor.getString(6) ?: TodoEntry.STATUS_ACTIVE,

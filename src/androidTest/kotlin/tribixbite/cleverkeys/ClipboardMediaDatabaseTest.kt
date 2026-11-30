@@ -65,12 +65,16 @@ class ClipboardMediaDatabaseTest {
                 testThumbnail, "media/kept.png", "clear-key-test")
             assertTrue(inserted)
             val entry = db.getActiveClipboardEntries().single()
-            db.pinEntry(content = entry.content, mimeType = entry.mimeType, thumbnailBlob = entry.thumbnailBlob,
+            // Lazy thumbnails: the list row carries the pending flag; bytes come from
+            // getThumbnailBlob by row id.
+            assertTrue(entry.thumbnailPending)
+            val thumb = db.getThumbnailBlob(ClipboardTab.HISTORY, entry.rowId)
+            db.pinEntry(content = entry.content, mimeType = entry.mimeType, thumbnailBlob = thumb,
                 mediaPath = entry.mediaPath, isPrivate = entry.isPrivate, sourcePackage = entry.sourcePackage)
-            db.addTodoEntry(content = entry.content, mimeType = entry.mimeType, thumbnailBlob = entry.thumbnailBlob,
+            db.addTodoEntry(content = entry.content, mimeType = entry.mimeType, thumbnailBlob = thumb,
                 mediaPath = entry.mediaPath, isPrivate = entry.isPrivate, sourcePackage = entry.sourcePackage)
             fun snapshot(entries: List<ClipboardEntry>): List<List<Any?>> = entries.map {
-                listOf(it.rowId, it.content, it.timestamp, it.mimeType, it.thumbnailBlob?.toList(),
+                listOf(it.rowId, it.content, it.timestamp, it.mimeType, it.thumbnailPending,
                     it.mediaPath, it.tags, it.todoStatus, it.isPrivate, it.sourcePackage, it.sizeBytes)
             }
             val historyBefore = snapshot(db.getActiveClipboardEntries())
@@ -92,9 +96,12 @@ class ClipboardMediaDatabaseTest {
             assertEquals(historyBefore, snapshot(db.getActiveClipboardEntries()))
             assertEquals(pinnedBefore, snapshot(db.getPinnedEntries()))
             assertEquals(todoBefore, snapshot(db.getTodoEntries()))
-            listOf(db.getActiveClipboardEntries(), db.getPinnedEntries(), db.getTodoEntries()).forEach {
-                assertArrayEquals(testThumbnail, it.single().thumbnailBlob)
-            }
+            assertArrayEquals(testThumbnail,
+                db.getThumbnailBlob(ClipboardTab.HISTORY, db.getActiveClipboardEntries().single().rowId))
+            assertArrayEquals(testThumbnail,
+                db.getThumbnailBlob(ClipboardTab.PINNED, db.getPinnedEntries().single().rowId))
+            assertArrayEquals(testThumbnail,
+                db.getThumbnailBlob(ClipboardTab.TODOS, db.getTodoEntries().single().rowId))
             assertTrue(db.isMediaPathReferenced("media/kept.png"))
         } finally {
             instrumentation.runOnMainSync { activity.finish() }
@@ -136,7 +143,11 @@ class ClipboardMediaDatabaseTest {
         assertEquals("image/png", entry.mimeType)
         assertTrue("Should be media", entry.isMedia)
         assertTrue("Should be image", entry.isImage)
-        assertNotNull("Should have thumbnail", entry.thumbnailBlob)
+        assertTrue("Should flag a pending thumbnail", entry.thumbnailPending)
+        assertTrue("Pending flag counts as having a thumbnail", entry.hasThumbnail)
+        assertNull("List queries no longer carry blob bytes", entry.thumbnailBlob)
+        assertArrayEquals("Blob loads on demand", testThumbnail,
+            db.getThumbnailBlob(ClipboardTab.HISTORY, entry.rowId))
         assertEquals("media/screenshot_xyz.png", entry.mediaPath)
     }
 
@@ -153,6 +164,7 @@ class ClipboardMediaDatabaseTest {
 
         val entry = db.getActiveClipboardEntries()[0]
         assertNull("Should not have thumbnail", entry.thumbnailBlob)
+        assertFalse("Should not flag a pending thumbnail", entry.thumbnailPending)
         assertFalse("Should not have thumbnail flag", entry.hasThumbnail)
         assertEquals("application/pdf", entry.mimeType)
     }
@@ -224,7 +236,9 @@ class ClipboardMediaDatabaseTest {
         assertEquals(1, pinned.size)
         assertEquals("image/jpeg", pinned[0].mimeType)
         assertTrue(pinned[0].isMedia)
-        assertNotNull(pinned[0].thumbnailBlob)
+        assertTrue(pinned[0].thumbnailPending)
+        assertArrayEquals(testThumbnail,
+            db.getThumbnailBlob(ClipboardTab.PINNED, pinned[0].rowId))
         assertEquals("media/pinned_photo.jpg", pinned[0].mediaPath)
     }
 

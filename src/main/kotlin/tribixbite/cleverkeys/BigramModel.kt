@@ -806,22 +806,6 @@ class BigramModel internal constructor() { // internal: a fresh instance per pur
         languageBigramProbs[language]?.toMap() ?: emptyMap()
 
     /**
-     * Add a bigram observation (for user adaptation)
-     */
-    fun addBigram(prevWord: String, word: String, weight: Float) {
-        var bigramProbs = languageBigramProbs[currentLanguage]
-        if (bigramProbs == null) {
-            bigramProbs = languageBigramProbs["en"] // Fallback to English
-        }
-
-        val bigramKey = "${prevWord.lowercase()}|${word.lowercase()}"
-        val currentProb = bigramProbs?.get(bigramKey) ?: 0.0f
-        // Simple exponential smoothing for adaptation
-        val newProb = 0.9f * currentProb + 0.1f * weight
-        bigramProbs?.put(bigramKey, newProb)
-    }
-
-    /**
      * Get statistics about the model
      */
     fun getStatistics(): String {
@@ -841,27 +825,5 @@ class BigramModel internal constructor() { // internal: a fresh instance per pur
             totalBigramCount,
             totalUnigramCount
         )
-    }
-
-    /**
-     * Get all words from current language dictionary
-     * Used by Dictionary Manager UI
-     * @return List of all words in current language
-     */
-    fun getAllWords(): List<String> {
-        val unigramMap = languageUnigramProbs[currentLanguage]
-        return unigramMap?.keys?.toList() ?: emptyList()
-    }
-
-    /**
-     * Get frequency for a specific word (0-1000 scale)
-     * @param word Word to look up
-     * @return Frequency score (probability * 1000)
-     */
-    fun getWordFrequency(word: String): Int {
-        val unigramMap = languageUnigramProbs[currentLanguage] ?: return 0
-        val prob = unigramMap[word.lowercase()] ?: return 0
-        // Convert probability (0.0-1.0) to frequency score (0-1000)
-        return (prob * 1000.0f).toInt()
     }
 }

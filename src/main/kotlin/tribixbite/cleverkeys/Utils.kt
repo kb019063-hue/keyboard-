@@ -26,8 +26,11 @@ object Utils {
      */
     @JvmStatic
     fun show_dialog_on_ime(dialog: AlertDialog, token: IBinder) {
-        val win = dialog.window
-        val lp = win!!.attributes
+        // Dialog creates its PhoneWindow in the constructor, so window is non-null in
+        // practice; the Elvis (instead of !!) keeps a pathological window-less dialog a
+        // silent no-op rather than an IME crash.
+        val win = dialog.window ?: return
+        val lp = win.attributes
         lp.token = token
         lp.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG
         win.attributes = lp

@@ -16,6 +16,9 @@ class LanguageDetector {
         // Detection thresholds
         private const val MIN_CONFIDENCE_THRESHOLD = 0.6f
         private const val MIN_TEXT_LENGTH = 10 // Minimum characters needed for detection
+
+        // Hoisted out of calculateCommonWordScore, which used to recompile it per call.
+        private val WORD_SPLIT_REGEX = Regex("\\s+")
     }
 
     /**
@@ -31,6 +34,10 @@ class LanguageDetector {
 
     // Language-specific common words
     private val languageCommonWords: MutableMap<String, Array<String>> = mutableMapOf()
+
+    /** Threshold [detectLanguage] commits at; see [setConfidenceThreshold]. */
+    @Volatile
+    private var minConfidenceThreshold = MIN_CONFIDENCE_THRESHOLD
 
     init {
         initializeLanguagePatterns()
@@ -116,7 +123,7 @@ class LanguageDetector {
         languageCharFreqs["fr"] = frChars
 
         val frWords = arrayOf(
-            "de", "le", "et", "à", "un", "il", "être", "et", "en", "avoir",
+            "de", "le", "et", "à", "un", "il", "être", "en", "avoir",
             "que", "pour", "dans", "ce", "son", "une", "sur", "avec", "ne", "se"
         )
         languageCommonWords["fr"] = frWords
@@ -225,7 +232,7 @@ class LanguageDetector {
             ?: return null
 
         // Check if confidence is high enough
-        if (bestScore >= MIN_CONFIDENCE_THRESHOLD) {
+        if (bestScore >= minConfidenceThreshold) {
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
                 Log.d(TAG, "Detected language: $bestLanguage (confidence: $bestScore)")
             }
@@ -248,7 +255,7 @@ class LanguageDetector {
             return null
         }
 
-        val text = words.filterNotNull().joinToString(" ")
+        val text = words.joinToString(" ")
         return detectLanguage(text)
     }
 
@@ -288,7 +295,7 @@ class LanguageDetector {
         if (words.isNullOrEmpty()) {
             return null
         }
-        val text = words.filterNotNull().joinToString(" ")
+        val text = words.joinToString(" ")
         return detectLanguageWithConfidence(text)
     }
 
@@ -348,18 +355,18 @@ class LanguageDetector {
     private fun calculateCommonWordScore(text: String, language: String): Float {
         val commonWords = languageCommonWords[language] ?: return 0.0f
 
-        val textWords = text.split("\\s+".toRegex())
+        // [text] arrives already lowercased from detectLanguage*, so no per-word
+        // lowercase here. Set membership makes each common-word probe O(1); the old
+        // nested scan was O(commonWords × textWords) per detection pass.
+        val textWords = WORD_SPLIT_REGEX.split(text).toHashSet()
         if (textWords.isEmpty()) {
             return 0.0f
         }
 
         var matches = 0
         for (commonWord in commonWords) {
-            for (textWord in textWords) {
-                if (commonWord == textWord.lowercase()) {
-                    matches++
-                    break // Only count each common word once
-                }
+            if (commonWord in textWords) {
+                matches++
             }
         }
 
@@ -382,10 +389,12 @@ class LanguageDetector {
     }
 
     /**
-     * Set the minimum confidence threshold for detection
+     * Set the minimum confidence threshold for detection (clamped to 0..1; NaN ignored).
+     * Only [detectLanguage] commits on this; [detectLanguageWithConfidence] reports the
+     * raw score either way.
      */
     fun setConfidenceThreshold(threshold: Float) {
-        // Note: This would require making MIN_CONFIDENCE_THRESHOLD non-final
-        // For now, keeping it as a constant for reliability
+        if (threshold.isNaN()) return
+        minConfidenceThreshold = threshold.coerceIn(0f, 1f)
     }
 }

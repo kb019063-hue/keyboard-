@@ -29,11 +29,15 @@ class ClipboardEntry(
     @JvmField val isPrivate: Boolean = false,
     @JvmField val sourcePackage: String? = null,
     @JvmField val rowId: Long = 0,
+    // The DB row carries a thumbnail this entry did not load (lazy thumbnails: list
+    // queries select an IS-NOT-NULL flag instead of the blob). Load the bytes on demand
+    // via ClipboardDatabase.getThumbnailBlob(tab, rowId).
+    @JvmField val thumbnailPending: Boolean = false,
     @JvmField val sizeBytes: Long = ClipboardSizePolicy.utf8Bytes(content) + (thumbnailBlob?.size ?: 0)
 ) {
     /** Immutable IO-enriched copy; payload size excludes SQLite overhead and shared-file accounting. */
     fun withSizeBytes(bytes: Long) = ClipboardEntry(content, timestamp, mimeType, thumbnailBlob,
-        mediaPath, tags, todoStatus, isPrivate, sourcePackage, rowId, bytes)
+        mediaPath, tags, todoStatus, isPrivate, sourcePackage, rowId, thumbnailPending, bytes)
 
     /** Whether this entry contains non-text media (image, video, PDF, etc.) */
     val isMedia: Boolean get() = mimeType != MIME_TEXT_PLAIN
@@ -47,8 +51,8 @@ class ClipboardEntry(
     /** Whether this entry is a PDF document */
     val isPdf: Boolean get() = mimeType == "application/pdf"
 
-    /** Whether this entry has a renderable thumbnail */
-    val hasThumbnail: Boolean get() = thumbnailBlob != null
+    /** Whether this entry has a renderable thumbnail (loaded bytes, or one pending in the DB row) */
+    val hasThumbnail: Boolean get() = thumbnailBlob != null || thumbnailPending
     /** Age of this entry as a locale-free value; resolve with [RelativeTime.format]. */
     fun relativeTime(): RelativeTime = RelativeTime.of(timestamp)
 
