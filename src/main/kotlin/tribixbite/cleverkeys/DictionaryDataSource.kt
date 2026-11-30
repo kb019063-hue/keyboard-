@@ -203,21 +203,22 @@ class MainDictionarySource(
 
         val lowerQuery = query.lowercase()
 
-        // Use prefix index if query starts at beginning of word (most common case)
-        if (lowerQuery.length <= PREFIX_INDEX_MAX_LENGTH) {
-            // Exact prefix match - use index
-            val candidates = prefixIndex?.get(lowerQuery) ?: emptyList()
-            // Filter for substring match (in case user typed middle of word)
-            return candidates.filter { it.word.contains(lowerQuery, ignoreCase = true) }
-        } else if (lowerQuery.length > PREFIX_INDEX_MAX_LENGTH) {
-            // Use first 3 chars from index, then filter
-            val prefix = lowerQuery.substring(0, PREFIX_INDEX_MAX_LENGTH)
-            val candidates = prefixIndex?.get(prefix) ?: emptyList()
-            return candidates.filter { it.word.contains(lowerQuery, ignoreCase = true) }
-        }
+        // The prefix index exists only as a side effect of getAllWords(), and a search can
+        // arrive before any load has completed: process-death restore re-applies the saved
+        // query on a cold source (#96), and a keystroke that superseded the cold-load job
+        // leaves prefixIndex null until something calls getAllWords() again. Both used to
+        // render a permanently-empty result list (the trailing full-search fallback this
+        // replaces was unreachable — the two length branches covered every non-blank
+        // query). Load on demand instead; getAllWords() is cache-backed, so this is a
+        // no-op once warm.
+        if (prefixIndex == null) getAllWords()
 
-        // Fallback to full search (should rarely happen)
-        return getAllWords().filter { it.word.contains(query, ignoreCase = true) }
+        // Narrow via the index on the first PREFIX_INDEX_MAX_LENGTH chars (the index maps
+        // 1..3-char prefixes; take() returns the whole string when shorter), then
+        // substring-filter the candidates so mid-word queries still match.
+        val prefix = lowerQuery.take(PREFIX_INDEX_MAX_LENGTH)
+        val candidates = prefixIndex?.get(prefix) ?: emptyList()
+        return candidates.filter { it.word.contains(lowerQuery, ignoreCase = true) }
     }
 
     /**

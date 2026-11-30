@@ -82,6 +82,12 @@ class ClipboardServiceHygieneTest {
 
     private fun historyOf(vararg entries: ClipboardEntry) {
         every { database.getActiveClipboardEntries() } returns entries.toList()
+        // The D-4 privacy probe is a targeted lookup now (it used to scan the list above);
+        // answer it from the same fixture rows (unstubbed content gets the relaxed
+        // default: false).
+        for (entry in entries) {
+            every { database.isActiveHistoryEntryPrivate(entry.content) } returns entry.isPrivate
+        }
     }
 
     // ----------------------------- D-4: clearing keyed on the REAL primary clip

@@ -85,23 +85,74 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
     // already correct) and nulls again when the pane is re-inflated after a theme change.
     var runtimeColors: ClipboardPaneThemePolicy.RuntimeColors? = null
 
-    // Track expanded state: entry timestamp -> isExpanded (survives reorder/delete)
-    // Uses timestamp (Long) as key instead of full content string to avoid duplicating
+    // Track expanded state: entry row key -> isExpanded (survives reorder/delete)
+    // Keyed by [entryKey] (row id) instead of full content string to avoid duplicating
     // large clipboard entries in memory just for expand/collapse tracking.
     private val expandedStates = mutableMapOf<Long, Boolean>()
 
-    // LRU cache for decoded media thumbnails. Keyed by entry timestamp.
+    // LRU cache for decoded media thumbnails. Keyed by [entryKey] (row id).
     // 80×80 ARGB_8888 = ~25KB per bitmap. 30 entries ≈ 750KB — well within limits.
     // Avoids re-decoding BitmapFactory.decodeByteArray on every getView() scroll.
     private val thumbnailCache = object : LruCache<Long, Bitmap>(30) {
         override fun sizeOf(key: Long, value: Bitmap): Int = 1  // count-based, not byte-based
     }
 
-    // D-6: memo for the play badge's animation check, keyed by entry timestamp. The real
+    // D-6: memo for the play badge's animation check, keyed by [entryKey]. The real
     // detector (ClipboardMediaManager.isAnimated) reads ~30 header bytes per file — cheap,
     // but getView runs per scroll frame, so resolve once per row. Cleared with the
     // thumbnail cache on tab switch.
     private val animatedCache = mutableMapOf<Long, Boolean>()
+
+    // Rows with a thumbnail fetch in flight (lazy thumbnails): prevents one DB read per
+    // getView() pass while a scroll keeps rebinding the same unloaded row.
+    private val thumbnailLoading = mutableSetOf<Long>()
+
+    /**
+     * Cache key for a row across [expandedStates], [thumbnailCache] and [animatedCache]:
+     * the DB row id — unique within a tab, unlike the timestamp, which collides for two
+     * entries captured (or imported with preserved timestamps) in the same millisecond
+     * and used to cross-show expand state and WRONG thumbnails between colliding rows.
+     * The caches live no longer than one tab (setTab clears them), so row ids from
+     * different tables never share a cache. Timestamp is the fallback for the synthetic
+     * rowId == 0 case, which no current data source produces.
+     */
+    private fun entryKey(entry: ClipboardEntry): Long =
+        if (entry.rowId != 0L) entry.rowId else entry.timestamp
+
+    /**
+     * Lazy thumbnails: fetch and decode a row's blob off the main thread, then rebind so
+     * the loaded image replaces the fallback icon. [thumbnailLoading] keeps a scrolling
+     * rebind loop from queueing one DB read per frame for the same row.
+     */
+    private fun requestThumbnailLoad(entry: ClipboardEntry, key: Long) {
+        if (entry.rowId <= 0L) return  // no DB identity to load by (no current source produces these)
+        if (!thumbnailLoading.add(key)) return  // already in flight
+        val tab = currentTab
+        val scope = viewScope
+        if (scope == null) {
+            thumbnailLoading.remove(key)
+            return
+        }
+        scope.launch {
+            val bitmap = try {
+                withContext(Dispatchers.IO) {
+                    ClipboardDatabase.getInstance(context).getThumbnailBlob(tab, entry.rowId)
+                        ?.let { blob -> BitmapFactory.decodeByteArray(blob, 0, blob.size) }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            thumbnailLoading.remove(key)
+            // A tab switch evicts the cache and rebinds from another table, whose row ids
+            // may collide with this one's — publish only when the row is still on screen.
+            if (bitmap != null && currentTab == tab) {
+                thumbnailCache.put(key, bitmap)
+                clipboardAdapter.notifyDataSetChanged()
+            }
+        }
+    }
 
     // #156 / ARC-011: memo for PackageManager label lookups behind the provenance line.
     // getView() runs per scroll frame, and getApplicationInfo() is a binder round-trip; the
@@ -387,10 +438,10 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         val pending = pendingDeletion
         if (pending == null) {
             service?.removeFromTab(currentTab, entry.content)
-            expandedStates.remove(entry.timestamp)
+            expandedStates.remove(entryKey(entry))
             loadDataAsync()
         } else {
-            expandedStates.remove(entry.timestamp)
+            expandedStates.remove(entryKey(entry))
             pending.begin(currentTab, entry.content)
         }
         return true
@@ -741,10 +792,10 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             expandedStates.clear()
         }
         // Prune expanded states for entries no longer visible on this page
-        val visibleTimestamps = paginatedHistory.map { it.timestamp }.toSet()
-        expandedStates.keys.retainAll(visibleTimestamps)
+        val visibleKeys = paginatedHistory.map { entryKey(it) }.toSet()
+        expandedStates.keys.retainAll(visibleKeys)
         thumbnailCache.evictAll()
-        animatedCache.keys.retainAll(visibleTimestamps)  // D-6: drop rows that left the page
+        animatedCache.keys.retainAll(visibleKeys)  // D-6: drop rows that left the page
 
         // Notify listener about pagination state
         onPaginationChangeListener?.invoke(
@@ -859,7 +910,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         }
         // Same per-tab service path as the swipe's deferred delete (media files cleaned up there).
         service?.removeFromTab(currentTab, entry.content)
-        expandedStates.remove(entry.timestamp)
+        expandedStates.remove(entryKey(entry))
         loadDataAsync()
     }
 
@@ -2012,18 +2063,40 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             // ── Media thumbnail rendering ──
             if (entry.isMedia) {
                 thumbnailContainer.visibility = VISIBLE
-                if (entry.hasThumbnail) {
-                    // Use LRU cache to avoid re-decoding on every scroll
-                    val bitmap = thumbnailCache.get(entry.timestamp)
-                        ?: BitmapFactory.decodeByteArray(
-                            entry.thumbnailBlob, 0, entry.thumbnailBlob!!.size
-                        )?.also { thumbnailCache.put(entry.timestamp, it) }
-                    thumbnailView.setImageBitmap(bitmap)
-                    thumbnailView.scaleType = ImageView.ScaleType.CENTER_CROP
-                } else {
-                    // No thumbnail — show MIME-type fallback icon
-                    thumbnailView.setImageResource(getMimeTypeIcon(entry.mimeType))
-                    thumbnailView.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                val thumbKey = entryKey(entry)
+                val cachedThumb = if (entry.hasThumbnail) thumbnailCache.get(thumbKey) else null
+                val inlineBlob = if (cachedThumb == null && entry.hasThumbnail) entry.thumbnailBlob else null
+                when {
+                    cachedThumb != null -> {
+                        thumbnailView.setImageBitmap(cachedThumb)
+                        thumbnailView.scaleType = ImageView.ScaleType.CENTER_CROP
+                    }
+                    inlineBlob != null -> {
+                        // Bytes came with the entry (media captured this session): decode once,
+                        // LRU-cache the bitmap so scrolling doesn't re-decode every frame.
+                        val bitmap = BitmapFactory.decodeByteArray(inlineBlob, 0, inlineBlob.size)
+                        if (bitmap != null) {
+                            thumbnailCache.put(thumbKey, bitmap)
+                            thumbnailView.setImageBitmap(bitmap)
+                            thumbnailView.scaleType = ImageView.ScaleType.CENTER_CROP
+                        } else {
+                            thumbnailView.setImageResource(getMimeTypeIcon(entry.mimeType))
+                            thumbnailView.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                        }
+                    }
+                    entry.thumbnailPending -> {
+                        // Lazy thumbnails: list queries carry only an IS-NOT-NULL flag. Show the
+                        // fallback icon now and pull the blob from the DB off the main thread;
+                        // the completion rebinds and lands the bitmap in the cache.
+                        thumbnailView.setImageResource(getMimeTypeIcon(entry.mimeType))
+                        thumbnailView.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                        requestThumbnailLoad(entry, thumbKey)
+                    }
+                    else -> {
+                        // No thumbnail — show MIME-type fallback icon
+                        thumbnailView.setImageResource(getMimeTypeIcon(entry.mimeType))
+                        thumbnailView.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                    }
                 }
                 // D-6: play badge for media that is ACTUALLY animated, per the header-parsing
                 // detector (memoized per row). The old heuristic — `gif || (webp && mediaPath
@@ -2031,7 +2104,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
                 val mime = entry.mimeType
                 val isAnimated = if (mime == "image/gif" || mime == "image/webp") {
                     entry.mediaPath?.let { path ->
-                        animatedCache.getOrPut(entry.timestamp) {
+                        animatedCache.getOrPut(thumbKey) {
                             service?.isMediaAnimated(path, mime) ?: false
                         }
                     } ?: false
@@ -2104,7 +2177,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
 
             // ── Expand state: single tap toggles text expansion + secondary row ──
             val isMultiLine = text.contains("\n")
-            val isExpanded = expandedStates[entry.timestamp] == true
+            val isExpanded = expandedStates[entryKey(entry)] == true
 
             // Set maxLines based on expanded state (applies to all entries)
             if (isExpanded) {
@@ -2226,14 +2299,14 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
 
             // Expand chevron also toggles
             expandButton.setOnClickListener {
-                expandedStates[entry.timestamp] = !isExpanded
+                expandedStates[entryKey(entry)] = !isExpanded
                 notifyDataSetChanged()
             }
 
             // The thumbnail is a media row's natural tap target — same toggle as the text.
             // Harmless for text rows (the container is GONE and receives no taps).
             thumbnailContainer.setOnClickListener {
-                expandedStates[entry.timestamp] = !isExpanded
+                expandedStates[entryKey(entry)] = !isExpanded
                 notifyDataSetChanged()
             }
 
@@ -2243,7 +2316,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             // owner asked for; the copy is one entry in the sheet now.
             textView.setOnLongClickListener {
                 if (isEditing()) return@setOnLongClickListener true  // Block during edit
-                showEntryActions(entry, pos) { expandedStates[entry.timestamp] = true
+                showEntryActions(entry, pos) { expandedStates[entryKey(entry)] = true
                     notifyDataSetChanged()
                 }
                 true
