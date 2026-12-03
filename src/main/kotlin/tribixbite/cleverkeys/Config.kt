@@ -647,6 +647,19 @@ object SettingsRanges {
     val SLIDER_SPEED_MAX: ClosedFloatingPointRange<Float> = 1f..10f
 
     /**
+     * Tap-prediction frequency scale (`prediction_frequency_scale`), the divisor in
+     * `UnifiedScore.combine`'s `1 + ln1p(frequency / frequencyScale)`. The floor is the
+     * slider's own minimum (100), NOT 0: a restored/imported value bypasses the slider, so an
+     * out-of-range `prediction_frequency_scale` reaches the read site unclamped. At `0` the
+     * division is `frequency / 0 = +Infinity` and `ln1p(+Infinity) = NaN`, which propagates to
+     * `finalScore = NaN` and `NaN.toInt() = 0` — EVERY candidate scores 0, so the prediction
+     * bar renders empty. A negative value makes the factor ≤ 0 (`ln1p(x < -1) = NaN`), the same
+     * empty-bar outcome. Same class as the [SLIDER_SENSITIVITY_PERCENT] / [SLIDER_SPEED_MAX]
+     * floors (F-3): a divisor must never be allowed to reach 0.
+     */
+    val PREDICTION_FREQUENCY_SCALE: ClosedFloatingPointRange<Float> = 100f..5000f
+
+    /**
      * GH #190: follow-finger selection step in dp (`selection_delete_step_dp`). Shared by
      * the slider, the backup validator and the Config clamp; the floor keeps the step
      * well above touch jitter.
@@ -1523,6 +1536,7 @@ class Config private constructor(
 
         prediction_context_boost = safeGetFloat(_prefs, "prediction_context_boost", Defaults.PREDICTION_CONTEXT_BOOST)
         prediction_frequency_scale = safeGetFloat(_prefs, "prediction_frequency_scale", Defaults.PREDICTION_FREQUENCY_SCALE)
+            .coerceIn(SettingsRanges.PREDICTION_FREQUENCY_SCALE.start, SettingsRanges.PREDICTION_FREQUENCY_SCALE.endInclusive)
         context_aware_predictions_enabled = _prefs.getBoolean("context_aware_predictions_enabled", Defaults.CONTEXT_AWARE_PREDICTIONS_ENABLED)
         personalized_learning_enabled = _prefs.getBoolean("personalized_learning_enabled", Defaults.PERSONALIZED_LEARNING_ENABLED)
         incognito_enabled = _prefs.getBoolean("incognito_enabled", Defaults.INCOGNITO_ENABLED)
