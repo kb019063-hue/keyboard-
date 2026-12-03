@@ -12,6 +12,7 @@ import io.mockk.unmockkAll
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import tribixbite.cleverkeys.prefs.ConfigSnapshot
 import tribixbite.cleverkeys.swipe.ctc.CtcFeaturizer
 import kotlin.math.abs
 
@@ -61,6 +62,22 @@ class SwipeCtcRawTraceTest {
     private fun letterKey(c: Char): KeyboardData.Key =
         KeyboardData.Key.EMPTY.withKeyValue(0, KeyValue.makeCharKey(c))
 
+    /**
+     * The frozen thresholds for [startSwipe], carrying the [Config] mock's gate values.
+     * R3-3 froze the recognizer's thresholds at gesture start, so the live-mock values must be
+     * handed in via the snapshot — the recognizer no longer re-reads `Config.globalConfig()`
+     * per sample.
+     */
+    private fun thresholdSnapshot(): ConfigSnapshot =
+        testConfigSnapshot(
+            swipe_smoothing_window = Defaults.SWIPE_SMOOTHING_WINDOW,
+            swipe_noise_threshold = Defaults.SWIPE_NOISE_THRESHOLD,
+            swipe_min_distance = 30f,
+            swipe_min_key_distance = 20f,
+            swipe_min_dwell_time = 0L,
+            swipe_high_velocity_threshold = 1_000_000f,
+        )
+
     /** Key centres on a 100 px pitch: a = 50, s = 150, d = 250 (y = 100). */
     private fun keyAt(x: Float) = when {
         x < 100f -> keyA
@@ -79,7 +96,7 @@ class SwipeCtcRawTraceTest {
     private fun swipeAToD(): ImprovedSwipeGestureRecognizer {
         now = 0L
         val recognizer = ImprovedSwipeGestureRecognizer(clock = { now })
-        recognizer.startSwipe(50f, 100f, keyA)
+        recognizer.startSwipe(50f, 100f, keyA, thresholdSnapshot())
         for (i in 1..20) {
             now += 8
             val x = 50f + 10f * i
@@ -169,7 +186,7 @@ class SwipeCtcRawTraceTest {
         // A lift in the same millisecond as the last accepted sample adds no duplicate.
         now = 0L
         val recognizer = ImprovedSwipeGestureRecognizer(clock = { now })
-        recognizer.startSwipe(50f, 100f, keyA)
+        recognizer.startSwipe(50f, 100f, keyA, thresholdSnapshot())
         for (i in 1..20) { now += 8; val x = 50f + 10f * i; recognizer.addPoint(x, 100f, keyAt(x)) }
         recognizer.recordLift(250f, 100f)
         val trace = assertNotNull(recognizer.endSwipe().rawTrace)

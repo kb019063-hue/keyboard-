@@ -11,6 +11,7 @@ import io.mockk.unmockkAll
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import tribixbite.cleverkeys.prefs.ConfigSnapshot
 
 /**
  * B-1 (2026-09-06 comprehensive audit, P1): swipe typing could never trigger on any
@@ -78,6 +79,22 @@ class SwipeNonLatinSwipeTypingTest {
         KeyboardData.Key.EMPTY.withKeyValue(0, KeyValue.makeCharKey(c))
 
     /**
+     * The frozen thresholds for [startSwipe], carrying the [Config] mock's gate values.
+     * R3-3 froze the recognizer's thresholds at gesture start, so the live-mock values must be
+     * handed in via the snapshot — the recognizer no longer re-reads `Config.globalConfig()`
+     * per sample.
+     */
+    private fun thresholdSnapshot(): ConfigSnapshot =
+        testConfigSnapshot(
+            swipe_smoothing_window = config.swipe_smoothing_window,
+            swipe_min_distance = config.swipe_min_distance,
+            swipe_min_key_distance = config.swipe_min_key_distance,
+            swipe_min_dwell_time = config.swipe_min_dwell_time,
+            swipe_noise_threshold = config.swipe_noise_threshold,
+            swipe_high_velocity_threshold = config.swipe_high_velocity_threshold,
+        )
+
+    /**
      * Drives the real touch-stream call sequence: touch-down on [first], six samples
      * marching 30 px per step, the second half over [second]. Total travel 180 px; the
      * finger enters [second]'s territory 120 px from the start, far past the 20 px
@@ -88,7 +105,7 @@ class SwipeNonLatinSwipeTypingTest {
         second: KeyboardData.Key,
     ): ImprovedSwipeGestureRecognizer {
         val recognizer = ImprovedSwipeGestureRecognizer()
-        recognizer.startSwipe(0f, 50f, first)
+        recognizer.startSwipe(0f, 50f, first, thresholdSnapshot())
         var x = 0f
         repeat(6) { i ->
             // Real wall clock: each sample must arrive with delta > 0 (equal-millisecond
@@ -144,7 +161,7 @@ class SwipeNonLatinSwipeTypingTest {
         val digit = letterKey('7')
         val backspace = KeyboardData.Key.EMPTY.withKeyValue(0, KeyValue.getKeyByName("backspace"))
         val recognizer = ImprovedSwipeGestureRecognizer()
-        recognizer.startSwipe(0f, 50f, digit)
+        recognizer.startSwipe(0f, 50f, digit, thresholdSnapshot())
         var x = 0f
         repeat(6) { i ->
             Thread.sleep(6)
