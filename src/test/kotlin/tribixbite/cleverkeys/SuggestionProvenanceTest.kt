@@ -95,6 +95,51 @@ class SuggestionProvenanceTest {
         assertEquals(ContextWinner.NONE, b.contextWinner)
     }
 
+    // -------------------------------------------------- R4-1: divisor floor
+
+    /**
+     * R4-1: a non-positive or non-finite `frequencyScale` (a `prediction_frequency_scale`
+     * that bypassed the slider, e.g. typed into SharedPreferences directly) must never make
+     * `frequency / frequencyScale` infinite/negative and `ln1p` of it NaN — which would zero
+     * every candidate's `finalScore` and empty the prediction bar. The scoring site floors the
+     * divisor, so the score stays finite and positive.
+     */
+    @Test
+    fun `a zero frequency scale never produces a NaN score`() {
+        val b = combine(frequency = 500, frequencyScale = 0f)
+        assertTrue("score must stay finite and positive, was ${b.finalScore}", b.finalScore > 0)
+        assertTrue("frequency factor must stay finite, was ${b.frequencyFactor}",
+            b.frequencyFactor.isFinite() && b.frequencyFactor >= 1.0f)
+    }
+
+    @Test
+    fun `a negative frequency scale never produces a NaN score`() {
+        val b = combine(frequency = 500, frequencyScale = -250f)
+        assertTrue("score must stay finite and positive, was ${b.finalScore}", b.finalScore > 0)
+        assertTrue("frequency factor must stay finite, was ${b.frequencyFactor}",
+            b.frequencyFactor.isFinite() && b.frequencyFactor >= 1.0f)
+    }
+
+    @Test
+    fun `a NaN frequency scale never produces a NaN score`() {
+        val b = combine(frequency = 500, frequencyScale = Float.NaN)
+        assertTrue("score must stay finite and positive, was ${b.finalScore}", b.finalScore > 0)
+    }
+
+    /**
+     * R4-1 traceability: the bound the Config read-site clamp and the backup validator now
+     * share must be exactly the slider's own (100–5000), so a value the UI can produce always
+     * round-trips and the divisor never reaches 0.
+     */
+    @Test
+    fun `the frequency-scale bound matches the slider and excludes zero`() {
+        assertEquals(100f, SettingsRanges.PREDICTION_FREQUENCY_SCALE.start, 0f)
+        assertEquals(5000f, SettingsRanges.PREDICTION_FREQUENCY_SCALE.endInclusive, 0f)
+        assertTrue("the floor must be positive", SettingsRanges.PREDICTION_FREQUENCY_SCALE.start > 0f)
+        assertTrue("the default must be in range",
+            Defaults.PREDICTION_FREQUENCY_SCALE in SettingsRanges.PREDICTION_FREQUENCY_SCALE)
+    }
+
     // -------------------------------------------------------- context source
 
     @Test

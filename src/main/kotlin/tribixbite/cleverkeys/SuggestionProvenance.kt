@@ -226,7 +226,14 @@ object UnifiedScore {
         }
 
         val personalizationMultiplier = 1.0f + (personalizationBoost * personalizationWeight / 4.0f)
-        val frequencyFactor = 1.0f + ln1p((frequency / frequencyScale).toDouble()).toFloat()
+        // R4-1: floor the divisor at a small positive value so a non-positive or non-finite
+        // `frequencyScale` (a restored/imported `prediction_frequency_scale` that bypassed the
+        // slider) can never make `frequency / frequencyScale` infinite/negative and `ln1p` of it
+        // NaN — which would zero EVERY candidate's `finalScore` and empty the prediction bar.
+        // `Config.refresh` already clamps the stored value into [SettingsRanges]; this is the
+        // scoring-site guard for the same divisor (the F-3 class: a divisor must never reach 0).
+        val safeFrequencyScale = if (frequencyScale.isFinite() && frequencyScale > 0f) frequencyScale else 1.0f
+        val frequencyFactor = 1.0f + ln1p((frequency / safeFrequencyScale).toDouble()).toFloat()
 
         val finalScore = prefixScore *
             adaptationMultiplier *

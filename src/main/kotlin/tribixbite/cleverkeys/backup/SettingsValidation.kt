@@ -488,7 +488,9 @@ object SettingsValidation {
 
             // Prediction weights
             "prediction_context_boost" -> value in 0.5f..5.0f
-            "prediction_frequency_scale" -> value in 100.0f..5000.0f
+            // R4-1: shared with the slider and the new Config read-site clamp (was an inline
+            // 100..5000 literal) — a divisor into ln1p, so 0/negative must never be accepted.
+            "prediction_frequency_scale" -> value in SettingsRanges.PREDICTION_FREQUENCY_SCALE
 
             // Auto-correction threshold
             "autocorrect_char_match_threshold" -> value in 0.5f..0.9f
