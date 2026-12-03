@@ -25,10 +25,19 @@ import tribixbite.cleverkeys.prefs.ConfigSnapshot
  * mid-swipe-config-read inconsistency elsewhere by snapshotting; the recognizer now captures
  * its thresholds from the [ConfigSnapshot] passed to [startSwipe].
  *
- * This drives the REAL recognizer with the SAME touch stream under two configurations that
- * differ only mid-gesture, and asserts the frozen-threshold recognizer's outcome is
- * independent of the change. (The pre-fix behaviour — where the mid-swipe flip flipped the
- * outcome — is reproduced in `.arena-krun/SwipeThresholdReplica.py`.)
+ * This drives the REAL recognizer with the SAME touch stream under two runs that differ only
+ * in a mid-gesture mutation of the live [Config], and asserts the frozen-threshold recognizer's
+ * outcome is independent of that mutation. (The pre-fix behaviour — where the mid-swipe flip
+ * flipped the outcome — is reproduced in `.arena-krun/SwipeThresholdReplica.py`.)
+ *
+ * The frozen snapshot is a bare [testConfigSnapshot]: the new swipe-threshold fields are
+ * defaulted in [ConfigSnapshot] and the fixture forwards the defaults, so the recognizer
+ * freezes `Defaults.*` regardless of what the live [Config] mock holds. The mock's post-start
+ * mutations therefore must NOT affect the in-flight gesture — which is exactly what the test
+ * asserts. The drive is calibrated to register as a swipe under the real `Defaults`
+ * (travel 180 px > 72 px min-distance; 30 px steps > 15 px key-travel and 1.26 px noise; a
+ * 7 ms inter-sample clock hits the dwell gate boundary and ~4286 px/s velocity clears the
+ * 1000 px/s fast-swipe gate).
  */
 class SwipeThresholdFreezeTest {
 
@@ -45,12 +54,6 @@ class SwipeThresholdFreezeTest {
 
         mockkObject(Config.Companion)
         config = mockk(relaxed = true)
-        config.swipe_smoothing_window = 1
-        config.swipe_min_distance = 30f          // candidacy: total travel required
-        config.swipe_min_key_distance = 20f      // registrar gate 4: travel between keys
-        config.swipe_min_dwell_time = 0L         // gate 2 (dwell/velocity) can never fire
-        config.swipe_noise_threshold = 1f
-        config.swipe_high_velocity_threshold = 1_000_000f
         every { Config.globalConfig() } returns config
     }
 
@@ -60,32 +63,27 @@ class SwipeThresholdFreezeTest {
     private fun letterKey(c: Char): KeyboardData.Key =
         KeyboardData.Key.EMPTY.withKeyValue(0, KeyValue.makeCharKey(c))
 
-    /** Capture the live [Config]'s swipe thresholds into a frozen [ConfigSnapshot]. */
-    private fun captureSnapshot(): ConfigSnapshot =
-        testConfigSnapshot(
-            swipe_min_distance = config.swipe_min_distance,
-            swipe_min_dwell_time = config.swipe_min_dwell_time,
-            swipe_min_key_distance = config.swipe_min_key_distance,
-            swipe_noise_threshold = config.swipe_noise_threshold,
-            swipe_high_velocity_threshold = config.swipe_high_velocity_threshold,
-            swipe_smoothing_window = config.swipe_smoothing_window,
-        )
+    /** A frozen [ConfigSnapshot] for [startSwipe]; forwards the [ConfigSnapshot] defaults. */
+    private fun captureSnapshot(): ConfigSnapshot = testConfigSnapshot()
 
     /**
-     * Drive a two-key swipe: six 30 px samples over [first]/[second], snapshot frozen at
-     * [startSwipe]. [midGestureChange], when given, mutates the live config after the third
-     * sample to simulate a settings change landing mid-gesture.
+     * Drive a two-key swipe on an injected 7 ms-per-sample clock (deterministic dwell +
+     * velocity), freezing the thresholds at [startSwipe] via a bare-defaults snapshot.
+     * [midGestureChange], when given, mutates the live [Config] mock after the third sample to
+     * simulate a settings change landing mid-gesture.
      */
     private fun driveWithFrozenThresholds(
         midGestureChange: (Config.() -> Unit)?,
     ): Boolean {
-        val recognizer = ImprovedSwipeGestureRecognizer()
+        var t = 0L
+        val recognizer = ImprovedSwipeGestureRecognizer(clock = { t })
         val first = letterKey('a')
         val second = letterKey('b')
         recognizer.startSwipe(0f, 50f, first, captureSnapshot())
         var x = 0f
         repeat(6) { i ->
             if (i == 3) midGestureChange?.invoke(config)
+            t += 7 // delta > 0 and < 500ms pause cutoff; lands on the dwell boundary
             x += 30f
             recognizer.addPoint(x, 50f, if (i >= 3) second else first)
         }
@@ -94,7 +92,7 @@ class SwipeThresholdFreezeTest {
 
     @Test
     fun thresholdsFrozenAtStartSwipe_midGestureConfigChangeDoesNotMoveGoalposts() {
-        // Baseline: config unchanged for the whole gesture.
+        // Baseline: live config unchanged for the whole gesture.
         val baseline = driveWithFrozenThresholds(midGestureChange = null)
         assertThat(baseline).isTrue()
 
@@ -104,6 +102,7 @@ class SwipeThresholdFreezeTest {
             midGestureChange = {
                 swipe_noise_threshold = 100f   // every 30px sample now reads as "noise"
                 swipe_min_distance = 10_000f   // cumulative travel can never reach this
+                swipe_min_key_distance = 10_000f
             },
         )
 
