@@ -73,20 +73,18 @@ class SwipeMLDataStore private constructor(context: Context) :
                 val db = writableDatabase
 
                 // Check if trace_id already exists
-                val cursor = db.query(
+                val alreadyExists = db.query(
                     TABLE_SWIPES, arrayOf(COL_ID),
                     "$COL_TRACE_ID=?", arrayOf(data.traceId),
                     null, null, null
-                )
+                ).use { cursor -> cursor.count > 0 }
 
-                if (cursor.count > 0) {
-                    cursor.close()
+                if (alreadyExists) {
                     if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
                         Log.w(TAG, "Trace ID already exists: ${data.traceId}")
                     }
                     return@execute
                 }
-                cursor.close()
 
                 // Store the data
                 val values = ContentValues().apply {
@@ -160,16 +158,17 @@ class SwipeMLDataStore private constructor(context: Context) :
             null, null, null, null, "$COL_TIMESTAMP ASC"
         )
 
-        while (cursor.moveToNext()) {
-            try {
-                val jsonStr = cursor.getString(0)
-                val json = JSONObject(jsonStr)
-                dataList.add(SwipeMLData(json))
-            } catch (e: Exception) {
-                Log.e(TAG, "Error parsing stored JSON", e)
+        cursor.use { c ->
+            while (c.moveToNext()) {
+                try {
+                    val jsonStr = c.getString(0)
+                    val json = JSONObject(jsonStr)
+                    dataList.add(SwipeMLData(json))
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing stored JSON", e)
+                }
             }
         }
-        cursor.close()
 
         if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
             Log.d(TAG, "Loaded ${dataList.size} swipe entries")
@@ -190,16 +189,17 @@ class SwipeMLDataStore private constructor(context: Context) :
             null, null, "$COL_TIMESTAMP ASC"
         )
 
-        while (cursor.moveToNext()) {
-            try {
-                val jsonStr = cursor.getString(0)
-                val json = JSONObject(jsonStr)
-                dataList.add(SwipeMLData(json))
-            } catch (e: Exception) {
-                Log.e(TAG, "Error parsing stored JSON", e)
+        cursor.use { c ->
+            while (c.moveToNext()) {
+                try {
+                    val jsonStr = c.getString(0)
+                    val json = JSONObject(jsonStr)
+                    dataList.add(SwipeMLData(json))
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing stored JSON", e)
+                }
             }
         }
-        cursor.close()
 
         return dataList
     }
@@ -217,16 +217,17 @@ class SwipeMLDataStore private constructor(context: Context) :
             "$COL_TIMESTAMP DESC", limit.toString()
         )
 
-        while (cursor.moveToNext()) {
-            try {
-                val jsonStr = cursor.getString(0)
-                val json = JSONObject(jsonStr)
-                dataList.add(SwipeMLData(json))
-            } catch (e: Exception) {
-                Log.e(TAG, "Error parsing stored JSON", e)
+        cursor.use { c ->
+            while (c.moveToNext()) {
+                try {
+                    val jsonStr = c.getString(0)
+                    val json = JSONObject(jsonStr)
+                    dataList.add(SwipeMLData(json))
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing stored JSON", e)
+                }
             }
         }
-        cursor.close()
 
         return dataList
     }
@@ -249,16 +250,17 @@ class SwipeMLDataStore private constructor(context: Context) :
             "$COL_TIMESTAMP DESC", "$offset, $limit"
         )
 
-        while (cursor.moveToNext()) {
-            try {
-                val jsonStr = cursor.getString(0)
-                val json = JSONObject(jsonStr)
-                dataList.add(SwipeMLData(json))
-            } catch (e: Exception) {
-                Log.e(TAG, "Error parsing stored JSON", e)
+        cursor.use { c ->
+            while (c.moveToNext()) {
+                try {
+                    val jsonStr = c.getString(0)
+                    val json = JSONObject(jsonStr)
+                    dataList.add(SwipeMLData(json))
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing stored JSON", e)
+                }
             }
         }
-        cursor.close()
 
         return dataList
     }
@@ -268,18 +270,14 @@ class SwipeMLDataStore private constructor(context: Context) :
      */
     fun countSearchResults(query: String): Int {
         val db = readableDatabase
-        val cursor = if (query.isEmpty()) {
+
+        return if (query.isEmpty()) {
             db.rawQuery("SELECT COUNT(*) FROM $TABLE_SWIPES", null)
         } else {
             db.rawQuery("SELECT COUNT(*) FROM $TABLE_SWIPES WHERE $COL_TARGET_WORD LIKE ?", arrayOf("%$query%"))
+        }.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getInt(0) else 0
         }
-
-        var count = 0
-        if (cursor.moveToFirst()) {
-            count = cursor.getInt(0)
-        }
-        cursor.close()
-        return count
     }
 
     /**
@@ -295,16 +293,17 @@ class SwipeMLDataStore private constructor(context: Context) :
             "$COL_TIMESTAMP DESC", "$offset, $limit"
         )
 
-        while (cursor.moveToNext()) {
-            try {
-                val jsonStr = cursor.getString(0)
-                val json = JSONObject(jsonStr)
-                dataList.add(SwipeMLData(json))
-            } catch (e: Exception) {
-                Log.e(TAG, "Error parsing stored JSON", e)
+        cursor.use { c ->
+            while (c.moveToNext()) {
+                try {
+                    val jsonStr = c.getString(0)
+                    val json = JSONObject(jsonStr)
+                    dataList.add(SwipeMLData(json))
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing stored JSON", e)
+                }
             }
         }
-        cursor.close()
 
         return dataList
     }
