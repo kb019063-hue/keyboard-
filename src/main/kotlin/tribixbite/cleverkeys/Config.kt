@@ -1778,7 +1778,13 @@ class Config private constructor(
         swipe_trail_color = swipe_trail_color,
         swipe_trail_width = swipe_trail_width,
         swipe_trail_glow_radius = swipe_trail_glow_radius,
-        version = version
+        version = version,
+        swipe_min_distance = swipe_min_distance,
+        swipe_min_dwell_time = swipe_min_dwell_time,
+        swipe_min_key_distance = swipe_min_key_distance,
+        swipe_noise_threshold = swipe_noise_threshold,
+        swipe_high_velocity_threshold = swipe_high_velocity_threshold,
+        swipe_smoothing_window = swipe_smoothing_window
     )
 
     fun get_current_layout(): Int {

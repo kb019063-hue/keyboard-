@@ -1512,6 +1512,10 @@ tasks.register('runMockTests', JavaExec) {
     // Cyrillic/Greek/Hebrew KeyValue keys — possible off-device because the test classpath
     // shadows the android.jar PointF stub (src/test/kotlin/android/graphics/PointF.kt).
     'tribixbite.cleverkeys.SwipeNonLatinSwipeTypingTest',
+    // R3-3: the recognizer freezes its word-swipe thresholds at startSwipe (from the passed
+    // ConfigSnapshot); a mid-gesture settings change must not move the goalposts under a
+    // gesture already in flight. Mocks Config.globalConfig() like SwipeNonLatinSwipeTypingTest.
+    'tribixbite.cleverkeys.SwipeThresholdFreezeTest',
     // Short-word CTC fix (2026-10-07): CTC featurizes the recognizer's unsmoothed samples
     // plus one finger-lift sample (a final stop on `d` reaches the encoder at `d`); the
     // geometric engine keeps the smoothed path.

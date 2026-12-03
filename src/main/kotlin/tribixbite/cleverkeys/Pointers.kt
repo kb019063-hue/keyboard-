@@ -782,7 +782,9 @@ class Pointers(
             val currentMods = getModifiers(isOtherPointerDown())
             val shiftActive = currentMods.has(KeyValue.Modifier.SHIFT)
             val shiftLocked = _handler.isShiftLocked()
-            _swipeRecognizer.startSwipe(x, y, key, shiftActive, shiftLocked)
+            // R3-3: hand the recognizer the same ConfigSnapshot this pointer was created
+            // under, so its thresholds are frozen at the gesture's start (never re-read live).
+            _swipeRecognizer.startSwipe(x, y, key, snap, shiftActive, shiftLocked)
             _handler.onSwipeStart(x, y, key, snap, _swipeRecognizer)
         }
 

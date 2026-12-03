@@ -1,5 +1,6 @@
 package tribixbite.cleverkeys.prefs
 
+import tribixbite.cleverkeys.Defaults
 import tribixbite.cleverkeys.PercentOfKey
 
 /**
@@ -144,7 +145,24 @@ data class ConfigSnapshot(
      * `Config.active_secondary_language`: the secondary the decoders actually use (null on a
      * bound layout or with Multi-Language off) — never the raw preference (audit M7).
      */
-    val active_secondary_language: String?
+    val active_secondary_language: String?,
+
+    // ---- Word-swipe thresholds — ImprovedSwipeGestureRecognizer (R3-3). Defaulted so every
+    // existing named-argument construction, including the test fixture, keeps compiling;
+    // `Config.buildSnapshot()` always passes them explicitly. Captured at gesture start so a
+    // settings change mid-swipe cannot move the goalposts under an in-flight gesture. ----
+    /** Minimum total path distance (px) for a gesture to be considered swipe typing. */
+    val swipe_min_distance: Float = Defaults.SWIPE_MIN_DISTANCE,
+    /** Minimum dwell time (ms) for a key to register during a swipe. */
+    val swipe_min_dwell_time: Long = Defaults.SWIPE_MIN_DWELL_TIME.toLong(),
+    /** Minimum travel (px) from the last registration point for a key to register. */
+    val swipe_min_key_distance: Float = Defaults.SWIPE_MIN_KEY_DISTANCE,
+    /** Minimum per-sample distance (px) below which movement is treated as noise. */
+    val swipe_noise_threshold: Float = Defaults.SWIPE_NOISE_THRESHOLD,
+    /** Velocity (px/s) above which the dwell gate is relaxed for fast swipes. */
+    val swipe_high_velocity_threshold: Float = Defaults.SWIPE_HIGH_VELOCITY_THRESHOLD,
+    /** Raw-path moving-average window (1 = off). Clamped into [SettingsRanges] by the recognizer. */
+    val swipe_smoothing_window: Int = Defaults.SWIPE_SMOOTHING_WINDOW
 ) {
     /**
      * Runtime themes (decorative/custom) resolve their colours through `KeyboardColorScheme`

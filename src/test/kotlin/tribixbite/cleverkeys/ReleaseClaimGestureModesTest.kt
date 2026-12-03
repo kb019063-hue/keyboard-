@@ -408,7 +408,7 @@ class ReleaseClaimGestureModesTest {
         pointers.onTouchDown(50f, 60f, 0, letterKey)
 
         verify(exactly = 1) {
-            recognizer.startSwipe(50f, 60f, letterKey, true, false)
+            recognizer.startSwipe(50f, 60f, letterKey, any(), true, false)
         }
     }
 
@@ -420,7 +420,7 @@ class ReleaseClaimGestureModesTest {
         pointers.onTouchDown(50f, 60f, 0, letterKey)
 
         verify(exactly = 1) {
-            recognizer.startSwipe(50f, 60f, letterKey, false, true)
+            recognizer.startSwipe(50f, 60f, letterKey, any(), false, true)
         }
     }
 
@@ -432,7 +432,7 @@ class ReleaseClaimGestureModesTest {
         pointers.onTouchDown(50f, 60f, 0, letterKey)
 
         verify(exactly = 1) {
-            recognizer.startSwipe(50f, 60f, letterKey, false, false)
+            recognizer.startSwipe(50f, 60f, letterKey, any(), false, false)
         }
     }
 
@@ -445,7 +445,7 @@ class ReleaseClaimGestureModesTest {
 
         // v1.2.8: shift is read HERE, while autocap-after-period still holds it. Reading it
         // at swipe END would miss it, because committing the word clears the latch.
-        verify(exactly = 1) { recognizer.startSwipe(50f, 60f, letterKey, true, false) }
+        verify(exactly = 1) { recognizer.startSwipe(50f, 60f, letterKey, any(), true, false) }
         assertWithMessage("the captured state belongs to the gesture's first event")
             .that(ptrs.last().downX).isEqualTo(50f)
     }
@@ -458,7 +458,7 @@ class ReleaseClaimGestureModesTest {
 
         pointers.onTouchDown(50f, 60f, 0, letterKey)
 
-        verify(exactly = 0) { recognizer.startSwipe(any(), any(), any(), any(), any()) }
+        verify(exactly = 0) { recognizer.startSwipe(any(), any(), any(), any(), any(), any()) }
     }
 
     // ------------------------------------------------------------------------------ plumbing
