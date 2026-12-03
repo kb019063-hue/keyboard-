@@ -3,6 +3,7 @@ package tribixbite.cleverkeys
 import android.graphics.PointF
 import android.util.Log
 import tribixbite.cleverkeys.gesture.ContinuousSwipe
+import tribixbite.cleverkeys.prefs.ConfigSnapshot
 import tribixbite.cleverkeys.swipe.KeyLetter
 import java.util.ArrayList
 import kotlin.collections.List // Ensure kotlin.collections.List is used
@@ -55,23 +56,24 @@ open class ImprovedSwipeGestureRecognizer(
     private var _lastPointTime: Long = 0
     private var _totalDistance: Float = 0f
 
-    // Thresholds for improved filtering
-    private val SMOOTHING_WINDOW: Int
-        get() = Config.globalConfig().swipe_smoothing_window.coerceIn(SettingsRanges.SWIPE_SMOOTHING_WINDOW)
+    // ---- Word-swipe thresholds, frozen at [startSwipe] (R3-3) ----
+    //
+    // These used to be `get() = Config.globalConfig().swipe_*` properties, re-read on EVERY
+    // move sample (and, through [SwipeKeyRegistrar]'s lambdas, every key-registration gate).
+    // A settings change landing mid-swipe then moved the goalposts under a gesture already in
+    // flight — noise/key-distance/dwell criteria tightening or loosening between the first and
+    // last sample — which is exactly the mid-swipe inconsistency ARC-072 removed elsewhere by
+    // snapshotting. The recognizer now holds the gesture's thresholds in fields captured once
+    // from a [ConfigSnapshot] at [startSwipe], the same pattern [Pointers.Pointer] uses.
+    private var SMOOTHING_WINDOW: Int = Defaults.SWIPE_SMOOTHING_WINDOW
+    private var MIN_SWIPE_DISTANCE: Float = Defaults.SWIPE_MIN_DISTANCE
+    private var MIN_KEY_DISTANCE: Float = Defaults.SWIPE_MIN_KEY_DISTANCE
+    private var MIN_DWELL_TIME_MS: Long = Defaults.SWIPE_MIN_DWELL_TIME.toLong()
+    private var NOISE_THRESHOLD: Float = Defaults.SWIPE_NOISE_THRESHOLD
+    private var HIGH_VELOCITY_THRESHOLD: Float = Defaults.SWIPE_HIGH_VELOCITY_THRESHOLD
+
     // Equal to ContinuousSwipe.MAX_LIFT_GAP_MS, the clamp on the finger-lift sample.
     private val MAX_POINT_INTERVAL_MS = 500L
-
-    // Configurable thresholds from settings
-    private val MIN_SWIPE_DISTANCE: Float
-        get() = Config.globalConfig().swipe_min_distance
-    private val MIN_KEY_DISTANCE: Float
-        get() = Config.globalConfig().swipe_min_key_distance
-    private val MIN_DWELL_TIME_MS: Long
-        get() = Config.globalConfig().swipe_min_dwell_time
-    private val NOISE_THRESHOLD: Float
-        get() = Config.globalConfig().swipe_noise_threshold
-    private val HIGH_VELOCITY_THRESHOLD: Float
-        get() = Config.globalConfig().swipe_high_velocity_threshold
 
     // For velocity-based filtering
     private var _recentVelocity: Float = 0f
@@ -94,11 +96,30 @@ open class ImprovedSwipeGestureRecognizer(
     
     /**
      * Start tracking a new swipe gesture
+     * @param snapshot the configuration this gesture observes, captured at its start so a
+     * settings change mid-swipe cannot move the thresholds under a gesture already in flight
+     * (R3-3). Defaulted to a fresh live snapshot so existing callers/tests that do not pass one
+     * behave exactly as before.
      * @param shiftActive v1.2.8: Capture shift state at swipe start for proper autocap
      * @param shiftLocked v1.2.8: Capture shift lock state at swipe start for caps lock
      */
-    fun startSwipe(x: Float, y: Float, key: KeyboardData.Key?, shiftActive: Boolean = false, shiftLocked: Boolean = false) {
+    fun startSwipe(
+        x: Float,
+        y: Float,
+        key: KeyboardData.Key?,
+        snapshot: ConfigSnapshot = Config.globalConfig().snapshot,
+        shiftActive: Boolean = false,
+        shiftLocked: Boolean = false,
+    ) {
         reset()
+        // R3-3: freeze the gesture's thresholds from the start-of-swipe snapshot, once.
+        SMOOTHING_WINDOW = snapshot.swipe_smoothing_window.coerceIn(SettingsRanges.SWIPE_SMOOTHING_WINDOW)
+        MIN_SWIPE_DISTANCE = snapshot.swipe_min_distance
+        MIN_KEY_DISTANCE = snapshot.swipe_min_key_distance
+        MIN_DWELL_TIME_MS = snapshot.swipe_min_dwell_time
+        NOISE_THRESHOLD = snapshot.swipe_noise_threshold
+        HIGH_VELOCITY_THRESHOLD = snapshot.swipe_high_velocity_threshold
+
         // v1.2.8: Store shift state at start - critical for autocap after period
         _shiftActiveAtStart = shiftActive
         _shiftLockedAtStart = shiftLocked
