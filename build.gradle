@@ -1599,6 +1599,9 @@ tasks.register('runMockTests', JavaExec) {
     'tribixbite.cleverkeys.clipboard.ClipboardSelectionTest',
     // 2026-10-07 (Saga/Chrome device report): IME dialogs never take window focus.
     'tribixbite.cleverkeys.ImeDialogWindowTest',
+    // R2-1/R2-2 (2026-11-30): emoji/symbol word-gluing, code-point-safe deleteLastChar, and
+    // locale-independent capitalize_string. Loads Utils (android.app imports) -> mock runner.
+    'tribixbite.cleverkeys.WordBoundaryAndCaseTest',
     // 2026-10-07: the selection outlives views/panes/input-view teardown in a service-scoped
     // holder that also runs confirmed bulk actions to completion; Merge/Clean/Add-to planning
     // and service execution.
