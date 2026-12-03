@@ -85,7 +85,7 @@ class SwipeNonLatinSwipeTypingTest {
      * per sample.
      */
     private fun thresholdSnapshot(): ConfigSnapshot =
-        testConfigSnapshot(
+        testConfigSnapshot().copy(
             swipe_smoothing_window = config.swipe_smoothing_window,
             swipe_min_distance = config.swipe_min_distance,
             swipe_min_key_distance = config.swipe_min_key_distance,

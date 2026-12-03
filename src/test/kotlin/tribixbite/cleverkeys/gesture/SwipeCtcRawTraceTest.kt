@@ -69,7 +69,7 @@ class SwipeCtcRawTraceTest {
      * per sample.
      */
     private fun thresholdSnapshot(): ConfigSnapshot =
-        testConfigSnapshot(
+        testConfigSnapshot().copy(
             swipe_smoothing_window = Defaults.SWIPE_SMOOTHING_WINDOW,
             swipe_noise_threshold = Defaults.SWIPE_NOISE_THRESHOLD,
             swipe_min_distance = 30f,
