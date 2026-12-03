@@ -501,6 +501,29 @@ class ConfigDefaultsTest {
         assertThat(Defaults.PREDICTION_FREQUENCY_SCALE).isWithin(0.01f).of(100.0f)
     }
 
+    // R5-1: the read-site clamps added for the prediction-score multipliers use these
+    // SettingsRanges bounds; pin that each default lies inside its range (so a fresh install
+    // is never clamped) and that the range excludes the degenerate values that would NaN or
+    // explode the score (see R4-1 for the divisor, R5-1 for the multipliers).
+    @Test
+    fun `prediction context boost default lies inside its shared range`() {
+        assertThat(Defaults.PREDICTION_CONTEXT_BOOST in SettingsRanges.PREDICTION_CONTEXT_BOOST).isTrue()
+        assertThat(SettingsRanges.PREDICTION_CONTEXT_BOOST.start).isGreaterThan(0f)
+    }
+
+    @Test
+    fun `personalization weight default lies inside its shared range`() {
+        assertThat(Defaults.PERSONALIZATION_WEIGHT in SettingsRanges.PERSONALIZATION_WEIGHT).isTrue()
+        assertThat(SettingsRanges.PERSONALIZATION_WEIGHT.start).isAtLeast(0f)
+    }
+
+    @Test
+    fun `prediction frequency scale default lies inside its shared range`() {
+        assertThat(Defaults.PREDICTION_FREQUENCY_SCALE in SettingsRanges.PREDICTION_FREQUENCY_SCALE).isTrue()
+        // A divisor: the floor must be strictly positive (R4-1).
+        assertThat(SettingsRanges.PREDICTION_FREQUENCY_SCALE.start).isGreaterThan(0f)
+    }
+
     // =========================================================================
     // Autocorrect (wiki: typing/autocorrect.md)
     // =========================================================================
@@ -700,6 +723,13 @@ class ConfigDefaultsTest {
     @Test
     fun `secondary prediction weight default is 0_9`() {
         assertThat(Defaults.SECONDARY_PREDICTION_WEIGHT).isWithin(0.01f).of(0.9f)
+    }
+
+    // R5-1: the secondary-dictionary score weight is read with a NaN-safe clamp into this range.
+    @Test
+    fun `secondary prediction weight default lies inside its shared range`() {
+        assertThat(Defaults.SECONDARY_PREDICTION_WEIGHT in SettingsRanges.SECONDARY_PREDICTION_WEIGHT).isTrue()
+        assertThat(SettingsRanges.SECONDARY_PREDICTION_WEIGHT.start).isGreaterThan(0f)
     }
 
     // =========================================================================
