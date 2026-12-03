@@ -14,7 +14,12 @@ object Utils {
         if (s.length < 1) return s
         // Make sure not to cut a code point in half
         val i = s.offsetByCodePoints(0, 1)
-        return s.substring(0, i).uppercase(Locale.getDefault()) + s.substring(i)
+        // Locale.ROOT (R2-2): matches the Char shift path's locale-independent
+        // `uppercaseChar()` in KeyModifier.applyShift. `Locale.getDefault()` made a
+        // String key's capitalization depend on the device locale — under Turkish/
+        // Azerbaijani a leading "i" would capitalize to dotted "İ" while the Char
+        // path yields "I". Language-aware casing is not wanted for a key label.
+        return s.substring(0, i).uppercase(Locale.ROOT) + s.substring(i)
     }
 
     /**

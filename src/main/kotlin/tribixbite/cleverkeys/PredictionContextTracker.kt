@@ -578,10 +578,26 @@ class PredictionContextTracker {
      * Deletes the last character from the current word.
      * Used when user taps backspace during typing.
      * Does nothing if current word is empty.
+     *
+     * Code-point aware (R2-1): removes a full supplementary character (a low surrogate
+     * preceded by its high surrogate) rather than one UTF-16 unit, so backspacing an
+     * emoji that ended the word can never leave a lone high surrogate behind. On the
+     * ordinary typing path the word is letters-only, so this is a no-op change there;
+     * it is defence in depth for any supplementary char that still reaches the word
+     * (e.g. an SMP letter outside the BMP).
      */
     fun deleteLastChar() {
         if (currentWord.isNotEmpty()) {
-            currentWord.deleteCharAt(currentWord.length - 1)
+            val last = currentWord.length - 1
+            if (last > 0 &&
+                Character.isLowSurrogate(currentWord[last]) &&
+                Character.isHighSurrogate(currentWord[last - 1])
+            ) {
+                currentWord.deleteCharAt(last) // low surrogate
+                currentWord.deleteCharAt(last - 1) // its high surrogate
+            } else {
+                currentWord.deleteCharAt(last)
+            }
         }
     }
 
@@ -865,10 +881,41 @@ class PredictionContextTracker {
             return before?.isLetter() == true && after?.isLetter() == true
         }
 
+        // Combining marks (Mn/Mc/Me) ride on their base letter and must stay attached so
+        // normalizeForPrediction can strip them (café ← cafe + U+0301). Treat as word chars.
+        val type = Character.getType(char)
+        if (type == Character.NON_SPACING_MARK.toInt() ||
+            type == Character.COMBINING_SPACING_MARK.toInt() ||
+            type == Character.ENCLOSING_MARK.toInt()
+        ) return true
+
+        // Everything else that is not an explicit boundary — the old fallthrough — admitted
+        // emoji, symbols, misc punctuation and individual surrogate code units as word chars
+        // (BUG-HUNT-2026-11-30-R2 R2-1). That glued "hello😀" into one token (never a dictionary
+        // hit, poisoned the learned bigram) and, worse, let deleteLastChar() split an emoji
+        // surrogate pair and leave a lone high surrogate in currentWord. Exclude them by Unicode
+        // general category now.
+        //
+        // Note: `char` here is one UTF-16 unit, so a supplementary code point arrives as its
+        // lone high/low surrogate, which Char.isLetter() cannot classify (it returns false for a
+        // half code point). The SURROGATE exclusion therefore also drops NON-BMP *letters* (e.g.
+        // Deseret, Linear B). That is an accepted trade-off: those scripts are vanishingly rare
+        // in swipe/typing corpora, and it is exactly what guarantees no lone surrogate can ever
+        // sit in currentWord — so deleteLastChar()'s code-point-safe path is pure defence in
+        // depth and the learned store can never hold a malformed token. The emoji case (the
+        // actual bug) is fully fixed regardless.
+        if (type == Character.OTHER_SYMBOL.toInt() || // So — emoji, pictographs
+            type == Character.MATH_SYMBOL.toInt() || // Sm
+            type == Character.CURRENCY_SYMBOL.toInt() || // Sc
+            type == Character.MODIFIER_SYMBOL.toInt() || // Sk
+            type == Character.OTHER_PUNCTUATION.toInt() || // Po — misc symbols/pictographs
+            type == Character.SURROGATE.toInt() || // lone surrogate halves (supplementary chars)
+            type == Character.UNASSIGNED.toInt()
+        ) return false
+
         // Check against explicit word boundaries
         return char !in WORD_BOUNDARIES && !char.isWhitespace()
     }
-
     /**
      * Normalizes text for prediction lookup.
      * Removes diacritics/accents so "café" matches "cafe" in dictionary.
