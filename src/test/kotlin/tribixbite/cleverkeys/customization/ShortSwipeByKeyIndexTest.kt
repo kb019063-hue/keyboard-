@@ -214,4 +214,60 @@ class ShortSwipeByKeyIndexTest {
         assertThat(index["a"]!![SwipeDirection.S]).isSameInstanceAs(all[1])
         assertThat(index["b"]!![SwipeDirection.E]).isSameInstanceAs(all[2])
     }
+
+    // --- R6-1: uppercase stored keyCode regression ------------------------------
+
+    /**
+     * R6-1: a mapping whose STORED keyCode is uppercase (hand-edited backup, legacy entry,
+     * cross-device restore) must still render. The draw loop queries by the lowercased key
+     * (Keyboard2View pre-lowercases; getMappingsForKey lowercases again). Before the fix,
+     * [ShortSwipeCustomizations.convert] passed the raw JSON keyCode through unchanged, so the
+     * index grouped it under "A" while the query was "a" — a silent miss. The fix lowercases
+     * keyCode at the deserialization boundary, so this now resolves.
+     */
+    @Test
+    fun `uppercase stored keyCode is reachable via the lowercase draw-loop query`() {
+        // Build the DTO the way Gson would from `{"mappings": {"A": {"N": {...}}}}`.
+        val dto = ShortSwipeCustomizations(
+            mappings = mapOf(
+                "A" to mapOf(
+                    SwipeDirection.N.name to DirectionMapping(
+                        displayText = "x",
+                        actionType = "text",
+                        actionValue = "hello",
+                    )
+                )
+            )
+        )
+        val converted = dto.convert()
+        assertThat(converted.skipped).isEqualTo(0)
+        // The deserialized mapping's keyCode is normalized to lowercase...
+        assertThat(converted.mappings.single().keyCode).isEqualTo("a")
+        // ...so the render index groups it where the draw loop's lowercase query finds it.
+        val index = ShortSwipeCustomizationManager.buildByKeyIndex(converted.mappings)
+        assertThat(index["a"]).containsKey(SwipeDirection.N)
+        assertThat(indexedGetMappingsForKey(converted.mappings, "a")).containsKey(SwipeDirection.N)
+    }
+
+    /**
+     * The direction map's case (the inner key, matched against SwipeDirection.name) is unchanged
+     * by the fix — SwipeDirection names are uppercase constants, so a lowercase direction name in
+     * the file still resolves to its enum entry, and the bug only ever affected the outer keyCode.
+     */
+    @Test
+    fun `mixed-case stored keyCode normalizes and merges with an existing lowercase entry`() {
+        val dto = ShortSwipeCustomizations(
+            mappings = mapOf(
+                "SpAcE" to mapOf(
+                    SwipeDirection.E.name to DirectionMapping(
+                        displayText = "x", actionType = "text", actionValue = "v"
+                    )
+                )
+            )
+        )
+        val converted = dto.convert().mappings
+        assertThat(converted.single().keyCode).isEqualTo("space")
+        assertThat(indexedGetMappingsForKey(converted, "space")).containsKey(SwipeDirection.E)
+        assertThat(indexedGetMappingsForKey(converted, "SPACE")).containsKey(SwipeDirection.E)
+    }
 }
