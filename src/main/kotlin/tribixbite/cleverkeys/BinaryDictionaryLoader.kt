@@ -141,7 +141,10 @@ internal object BinaryDictionaryParser {
      * Parse [buffer] (little-endian, positioned at 0) into [outDictionary] and
      * [outPrefixIndex], clearing both first on success of the header check.
      *
-     * @throws java.io.IOException on a truncated/corrupt body (section offsets outside the buffer).
+     * @throws java.io.IOException on a truncated/corrupt body: a section offset outside the
+     * buffer, or a count/index field that is negative, exceeds the canonical word budget
+     * ([tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT]), or is
+     * inconsistent with the bytes that remain.
      */
     fun parseWithPrefixIndex(
         buffer: ByteBuffer,
@@ -183,6 +186,17 @@ internal object BinaryDictionaryParser {
         outPrefixIndex: MutableMap<String, MutableSet<String>>
     ): Int {
         val wordCount = buffer.int
+        // Bound wordCount before any word/frequency array is allocated from it. The V1
+        // `DICT` magic skips `readBinaryAssetFully`'s CKDT count pre-check (GH #184), so a
+        // forged 32-byte header here could otherwise declare `Int.MAX_VALUE` and the
+        // `Array(wordCount)` below would throw `OutOfMemoryError` — an Error the callers'
+        // `catch (Exception)` does NOT catch. This mirrors `CkdtDictionaryReader.MAX_WORD_COUNT`.
+        if (wordCount !in 0..tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT) {
+            throw IOException(
+                "Unsupported V1 dictionary word count $wordCount (max " +
+                    "${tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT})"
+            )
+        }
         val dictOffset = buffer.int
         val freqOffset = buffer.int
         val prefixOffset = buffer.int
@@ -216,11 +230,28 @@ internal object BinaryDictionaryParser {
             val prefix = String(prefixBytes, Charsets.UTF_8)
 
             val matchCount = buffer.int
+            // Every match index is a uint32 reference into `words`; a count beyond wordCount is
+            // necessarily corrupt, and one beyond `remaining()/4` points past EOF. Without this,
+            // a forged count makes `HashSet(matchCount)` allocate a huge backing table.
+            if (matchCount !in 0..wordCount || matchCount > buffer.remaining() / 4) {
+                throw IOException(
+                    "Invalid V1 prefix match count $matchCount for prefix '$prefix' " +
+                        "(wordCount=$wordCount, remaining=${buffer.remaining()})"
+                )
+            }
             // HashSet, not LinkedHashSet (mutableSetOf default): ~16 bytes/entry less.
             val matchingWords = HashSet<String>(matchCount)
             for (j in 0 until matchCount) {
                 checkDictionaryLoadInterrupted()
-                matchingWords.add(words[buffer.int])
+                val wordIndex = buffer.int
+                // The index is an untrusted file reference into `words`: a value outside
+                // 0..wordCount is a corrupt entry, not a reason to ArrayIndexOutOfBounds.
+                if (wordIndex !in 0 until wordCount) {
+                    throw IOException(
+                        "Invalid V1 prefix word index $wordIndex (wordCount=$wordCount)"
+                    )
+                }
+                matchingWords.add(words[wordIndex])
             }
             outPrefixIndex[prefix] = matchingWords
         }
@@ -858,7 +889,9 @@ object BinaryDictionaryLoader {
             for (j in 0 until canonicalCount) {
                 checkDictionaryLoadInterrupted()
                 val canonicalIdx = buffer.int
-                if (canonicalIdx < wordCount) {
+                // Guard BOTH ends: a forged negative index passes `canonicalIdx < wordCount` and
+                // would throw IndexOutOfBoundsException out of the positive-only check.
+                if (canonicalIdx in 0 until wordCount) {
                     outIndex.addWord(canonicals[canonicalIdx], ranks[canonicalIdx])
                 }
             }
