@@ -330,7 +330,14 @@ data class ShortSwipeCustomizations(
                         )
                     } else null
                     ShortSwipeMapping(
-                        keyCode = keyCode,
+                        // Normalize the key code at the deserialization boundary. Every other
+                        // producer (the six factory methods) and every consumer ([getMappingsForKey]
+                        // lowercases its query; [buildByKeyIndex] groups on the raw value; the
+                        // [keyCode] KDoc) already treats lowercase as canonical — this is the one
+                        // path that did not. A stored uppercase keyCode (hand-edited backup, legacy
+                        // entry, cross-device restore) otherwise groups under "A" while the draw
+                        // loop queries "a": the index misses and the mapping silently never renders.
+                        keyCode = keyCode.lowercase(),
                         direction = direction,
                         displayText = upgraded?.displayText ?: mapping.displayText,
                         actionType = actionType,
