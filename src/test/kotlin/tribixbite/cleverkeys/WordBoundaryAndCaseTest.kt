@@ -25,8 +25,11 @@ class WordBoundaryAndCaseTest {
         tracker.appendToCurrentWord("ab𐐀")
         tracker.deleteLastChar()
         // The whole supplementary code point must go — no dangling high surrogate.
-        assertThat(tracker.getCurrentWord()).isEqualTo("ab")
-        assertThat(tracker.getCurrentWord().codePoints().anyMatch { Character.isSurrogate(it.toChar()) }).isFalse()
+        val word = tracker.getCurrentWord()
+        assertThat(word).isEqualTo("ab")
+        for (c in word) {
+            assertThat(Character.isSurrogate(c)).isFalse()
+        }
     }
 
     @Test
@@ -80,7 +83,8 @@ class WordBoundaryAndCaseTest {
         // '𝔞' (U+1D51E) is a supplementary letter; capitalizing must not cut the pair.
         val out = Utils.capitalize_string("𝔞bc")
         assertThat(out.length).isEqualTo("𝔞bc".length)
-        assertThat(out.codePoints().count()).isEqualTo(3)
+        // codePoints().count() is a Long; compare against a Long to avoid a Truth type mismatch.
+        assertThat(out.codePoints().count()).isEqualTo(3L)
     }
 
     @Test
