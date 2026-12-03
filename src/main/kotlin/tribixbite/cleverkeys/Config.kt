@@ -660,6 +660,24 @@ object SettingsRanges {
     val PREDICTION_FREQUENCY_SCALE: ClosedFloatingPointRange<Float> = 100f..5000f
 
     /**
+     * Prediction-score multipliers surfaced as settings sliders but read without a clamp, so a
+     * value written into SharedPreferences directly (Tasker/automation intent, `adb`, a bypassed
+     * slider) could be out of range — and NaN/±Infinity would propagate into the final score
+     * (`NaN.toInt() = 0` empties the prediction bar; an extreme multiplier collapses or explodes
+     * the ranking). Bounds are the sliders' own; the Config read site clamps with the
+     * NaN-safe idiom (`if (it.isNaN()) Defaults.X else it.coerceIn(range)`). Same class as the
+     * [PREDICTION_FREQUENCY_SCALE] divisor floor (R4-1).
+     */
+    /** `prediction_context_boost` slider (0.5–5.0), scales the context-model multiplier. */
+    val PREDICTION_CONTEXT_BOOST: ClosedFloatingPointRange<Float> = 0.5f..5.0f
+
+    /** `personalization_weight` slider (0–2.0), scales the personalization multiplier. */
+    val PERSONALIZATION_WEIGHT: ClosedFloatingPointRange<Float> = 0f..2f
+
+    /** `pref_secondary_prediction_weight` slider (0.5–1.5), secondary-dictionary score weight. */
+    val SECONDARY_PREDICTION_WEIGHT: ClosedFloatingPointRange<Float> = 0.5f..1.5f
+
+    /**
      * GH #190: follow-finger selection step in dp (`selection_delete_step_dp`). Shared by
      * the slider, the backup validator and the Config clamp; the floor keeps the step
      * well above touch jitter.
@@ -1535,6 +1553,7 @@ class Config private constructor(
         )
 
         prediction_context_boost = safeGetFloat(_prefs, "prediction_context_boost", Defaults.PREDICTION_CONTEXT_BOOST)
+            .let { if (it.isNaN()) Defaults.PREDICTION_CONTEXT_BOOST else it.coerceIn(SettingsRanges.PREDICTION_CONTEXT_BOOST) }
         prediction_frequency_scale = safeGetFloat(_prefs, "prediction_frequency_scale", Defaults.PREDICTION_FREQUENCY_SCALE)
             .coerceIn(SettingsRanges.PREDICTION_FREQUENCY_SCALE.start, SettingsRanges.PREDICTION_FREQUENCY_SCALE.endInclusive)
         context_aware_predictions_enabled = _prefs.getBoolean("context_aware_predictions_enabled", Defaults.CONTEXT_AWARE_PREDICTIONS_ENABLED)
@@ -1552,6 +1571,7 @@ class Config private constructor(
         next_word_prediction_enabled = _prefs.getBoolean("next_word_prediction_enabled", Defaults.NEXT_WORD_PREDICTION_ENABLED)
         context_source = safeGetString(_prefs, "context_source", Defaults.CONTEXT_SOURCE)
         personalization_weight = safeGetFloat(_prefs, "personalization_weight", Defaults.PERSONALIZATION_WEIGHT)
+            .let { if (it.isNaN()) Defaults.PERSONALIZATION_WEIGHT else it.coerceIn(SettingsRanges.PERSONALIZATION_WEIGHT) }
         personalization_max_words = safeGetInt(_prefs, "personalization_max_words", Defaults.PERSONALIZATION_MAX_WORDS)
         learning_aggression = safeGetString(_prefs, "learning_aggression", Defaults.LEARNING_AGGRESSION)
 
@@ -1566,6 +1586,7 @@ class Config private constructor(
         language_detection_sensitivity = safeGetFloat(_prefs, "pref_language_detection_sensitivity", Defaults.LANGUAGE_DETECTION_SENSITIVITY)
         // v1.1.94: Secondary prediction weight (0.5-1.5)
         secondary_prediction_weight = safeGetFloat(_prefs, "pref_secondary_prediction_weight", Defaults.SECONDARY_PREDICTION_WEIGHT)
+            .let { if (it.isNaN()) Defaults.SECONDARY_PREDICTION_WEIGHT else it.coerceIn(SettingsRanges.SECONDARY_PREDICTION_WEIGHT) }
 
         autocorrect_enabled = _prefs.getBoolean("autocorrect_enabled", Defaults.AUTOCORRECT_ENABLED)
         autocorrect_min_word_length = safeGetInt(_prefs, "autocorrect_min_word_length", Defaults.AUTOCORRECT_MIN_WORD_LENGTH)

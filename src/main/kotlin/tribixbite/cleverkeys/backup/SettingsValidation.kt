@@ -487,7 +487,9 @@ object SettingsValidation {
             "selection_delete_vertical_speed" -> value in SettingsRanges.SELECTION_DELETE_VERTICAL_SPEED
 
             // Prediction weights
-            "prediction_context_boost" -> value in 0.5f..5.0f
+            // R5-1: shared with the slider and the new Config read-site clamp (was an inline
+            // 0.5..5.0 literal) — a score multiplier, so NaN/extreme must never be accepted.
+            "prediction_context_boost" -> value in SettingsRanges.PREDICTION_CONTEXT_BOOST
             // R4-1: shared with the slider and the new Config read-site clamp (was an inline
             // 100..5000 literal) — a divisor into ln1p, so 0/negative must never be accepted.
             "prediction_frequency_scale" -> value in SettingsRanges.PREDICTION_FREQUENCY_SCALE
