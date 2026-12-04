@@ -837,6 +837,9 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.ClipboardFixesJvmTest',
     'tribixbite.cleverkeys.ClipboardEditJvmTest',
     'tribixbite.cleverkeys.Issue78SuggestionReplaceTest',
+    // gh #192 (2026-11-30, R10): swipe-replace with auto-space OFF must not delete the
+    // user's space before the word — the "+1" is gated on the real trailing-space decision.
+    'tribixbite.cleverkeys.SwipeReplaceDeleteCountTest',
     'tribixbite.cleverkeys.Issue118EmojiOverflowTest',
     // ARC-106 (2026-09-01): nameToEmoji literal has no silently-overwritten duplicate keys;
     // emoji own bare names, displaced emoticons keep a qualified key containing the bare name.

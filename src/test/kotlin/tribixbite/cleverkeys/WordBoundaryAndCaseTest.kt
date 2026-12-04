@@ -40,6 +40,32 @@ class WordBoundaryAndCaseTest {
         assertThat(tracker.getCurrentWord()).isEqualTo("hell")
     }
 
+    // =========================================================================
+    // Horizontal ellipsis — punctuation, never offered for the dictionary (GH #201, R10)
+    // =========================================================================
+    // The WORD-TRACKER side was already fixed by R2-1: `isWordChar` excludes Po
+    // (U+2026), so `extractWordPrefix`/`extractWordSuffix` never glue `word…`
+    // into a token. The remaining gap was the add-to-dictionary / autocorrect
+    // GUARD, which tokenises the editor on whitespace only and did not treat an
+    // ellipsis-neighbour token as non-prose — so "wait…" was offered to save.
+    // These pin the guard fix (… added to NON_PROSE_CHARS) against the tracker
+    // staying correct.
+
+    @Test
+    fun `ellipsis-neighbour tokens are not prose, so they never prompt add-to-dictionary`() {
+        // A completed word followed/preceded by U+2026 in the EDITOR is punctuation
+        // glue, not a new word: the add-to-dictionary prompt would otherwise offer
+        // "wait…" for saving (GH #201).
+        val guard = tribixbite.cleverkeys.autocorrect.AutocorrectContextGuard
+        assertThat(guard.isNonProseContext("wait… ")).isTrue()
+        assertThat(guard.isNonProseContext("just…wow ")).isTrue()
+        assertThat(guard.isNonProseContext("…wow ")).isTrue()
+        // Control: a plain word still prompts (the flag did not widen to all prose).
+        assertThat(guard.isNonProseContext("hello ")).isFalse()
+        // Control: the ASCII "..." is already non-prose via '.' (unchanged behaviour).
+        assertThat(guard.isNonProseContext("wait... ")).isTrue()
+    }
+
     @Test
     fun `deleteLastChar on empty word is a no-op`() {
         val tracker = PredictionContextTracker()

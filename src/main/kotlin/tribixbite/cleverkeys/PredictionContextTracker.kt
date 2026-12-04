@@ -364,6 +364,13 @@ class PredictionContextTracker {
      * Appends text to the current partial word.
      * Used when user types individual characters.
      *
+     * NOTE: verbatim — the typing caller already passes single letters, and tests
+     * rely on this buffer holding supplementary code points verbatim (see
+     * WordBoundaryAndCaseTest's deleteLastChar surrogate-pair case). Word-boundary
+     * filtering is the job of the extraction loops ([extractWordPrefix] /
+     * [extractWordSuffix] via [isWordChar]) and the typing path's letter gate,
+     * not of this buffer.
+     *
      * @param text Text to append (usually single character)
      *
      * Example:
