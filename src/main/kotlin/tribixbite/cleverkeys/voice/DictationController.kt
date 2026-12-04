@@ -163,6 +163,17 @@ internal class DictationController(
     private var serviceLanguagePreference: String? = null
     private var languagesQueried = false
 
+    /**
+     * The best partial transcript of the current session ([DictationPolicy.rememberPartial]).
+     *
+     * Some recognisers deliver the whole utterance as partials and then end with
+     * ERROR_NO_MATCH/ERROR_SPEECH_TIMEOUT and no final result; with partials discarded, that
+     * shape reports "didn't catch that" after hearing every word. The best partial is the
+     * fallback commit for exactly that ending ([DictationPolicy.onSessionFailed]). Reset at the
+     * press and carried across the silent language retry — one press is one session.
+     */
+    private var bestPartial: String? = null
+
     /** The tag this session put in EXTRA_LANGUAGE, or null when the service chose for itself. */
     private var forcedLanguage: String? = null
     private var retriedWithDefault = false
@@ -223,6 +234,16 @@ internal class DictationController(
                 sessionActive = true
                 retriedWithDefault = false
                 forcedLanguage = null
+                bestPartial = null
+                // Arm the watchdog at the press, not only when listening starts (2026-11-11
+                // part 2, D-c): the first press of a process defers the actual start behind
+                // the language-support query, and a recogniser that hangs THERE used to leave
+                // sessionActive=true with no timer — a dead session no press could end.
+                // startListeningWithNegotiatedLanguage re-arms it with a fresh window once
+                // audio is really open, so a slow query cannot eat the session's allowance.
+                sessionStartedAt = SystemClock.uptimeMillis()
+                main.removeCallbacks(watchdog)
+                main.postDelayed(watchdog, DictationPolicy.SESSION_WATCHDOG_MS)
                 main.post { startListening() }
             }
             DictationPolicy.Press.STOP_LISTENING -> main.post { stopListening() }
@@ -251,6 +272,7 @@ internal class DictationController(
         if (!sessionActive && recognizer == null && !focusHeld) return
         sessionActive = false
         main.removeCallbacks(watchdog)
+        bestPartial = null
         abandonAudioFocus()
         main.post {
             try {
@@ -265,6 +287,7 @@ internal class DictationController(
     fun destroy() {
         sessionActive = false
         main.removeCallbacks(watchdog)
+        bestPartial = null
         sink = null
         abandonAudioFocus()
         main.post {
@@ -382,10 +405,12 @@ internal class DictationController(
     /**
      * Ask the recogniser which language tags it advertises, once.
      *
-     * `ACTION_GET_LANGUAGE_DETAILS` is an ordered broadcast the recognition service answers with
-     * `EXTRA_SUPPORTED_LANGUAGES` and `EXTRA_LANGUAGE_PREFERENCE`. It is best-effort by design: a
-     * service that ignores it leaves both fields empty, and [VoiceLanguagePolicy.pick] then passes
-     * the wanted tag straight through, exactly as before this fix.
+     * The query itself lives in [RecognitionSupportQuery]: the version that sat here from
+     * 2026-11-04 until the mic round read the reply from the sent intent instead of the ordered
+     * broadcast's result extras, and sent it untargeted — so it has never once returned an answer
+     * (BUG-HUNT-2026-11-11-PART-2, D-b). [VoiceLanguagePolicy.pick] treats an empty answer as
+     * "pass the wanted tag through", so a recogniser that still will not say degrades to exactly
+     * the old behaviour instead of failing.
      */
     private fun queryLanguagesOnce(onDone: () -> Unit) {
         if (languagesQueried) {
@@ -393,31 +418,11 @@ internal class DictationController(
             return
         }
         languagesQueried = true
-        try {
-            val intent = Intent(RecognizerIntent.ACTION_GET_LANGUAGE_DETAILS).apply {
-                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
-            }
-            val receiver = object : android.content.BroadcastReceiver() {
-                override fun onReceive(ctx: Context?, broadcast: Intent?) {
-                    // 2026-11-21: this used to call `context.unregisterReceiver(this)`, guarded by a
-                    // catch that logged the failure. That call is always wrong here and always
-                    // threw: this receiver is a `sendOrderedBroadcast` RESULT receiver, not one
-                    // registered with `registerReceiver`, and `Context.unregisterReceiver` throws
-                    // IllegalArgumentException when "the receiver was not previously registered".
-                    // The result receiver is owned by the broadcast and needs no release.
-                    val list = broadcast?.getStringArrayListExtra(
-                        RecognizerIntent.EXTRA_SUPPORTED_LANGUAGES
-                    )
-                    supportedLanguages = list?.mapNotNull { VoiceLanguagePolicy.normalise(it) }
-                        ?: emptyList()
-                    serviceLanguagePreference =
-                        broadcast?.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE)
-                    onDone()
-                }
-            }
-            context.sendOrderedBroadcast(intent, null, receiver, main, 0, null, null)
-        } catch (t: Throwable) {
-            Log.w(TAG, "language query threw: $t")
+        RecognitionSupportQuery.query(context, main) { supported, preference ->
+            supportedLanguages = supported
+            serviceLanguagePreference = preference
+            // No log line of its own: startListening's per-session line already carries
+            // offered=${supportedLanguages.size} and preference=$serviceLanguagePreference.
             onDone()
         }
     }
@@ -496,6 +501,11 @@ internal class DictationController(
     private fun deliver(results: Bundle?, isFinal: Boolean) {
         val active = sessionActive
         val heard = results?.getStringArrayList(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!isFinal) {
+            // Never committed (the policy owns that), but remembered: on a recogniser that only
+            // ever delivers partials, this is the transcript the session would otherwise lose.
+            bestPartial = DictationPolicy.rememberPartial(bestPartial, heard)
+        }
         when (DictationPolicy.onTranscript(heard, isFinal, active)) {
             DictationPolicy.Delivery.COMMIT -> {
                 commit(heard!!.trim())
@@ -503,8 +513,20 @@ internal class DictationController(
             }
             DictationPolicy.Delivery.DISCARD -> {
                 if (isFinal && active) {
+                    // A FINAL bundle with no usable text. Some recognisers report the session's
+                    // whole transcript through partials and then finish like this; the partial
+                    // is committed rather than reporting "didn't catch that" after hearing it.
+                    val partial = bestPartial
                     endSession()
-                    sink?.showMessage(context.getString(R.string.voice_typing_nothing_heard))
+                    if (DictationPolicy.onSessionFailed(
+                            DictationPolicy.Failure.NOTHING_HEARD, partial
+                        ) == DictationPolicy.EndOfSession.COMMIT_PARTIAL
+                    ) {
+                        Log.w(TAG, "blank final result; committing best partial (${partial!!.length} chars)")
+                        commit(partial)
+                    } else {
+                        sink?.showMessage(context.getString(R.string.voice_typing_nothing_heard))
+                    }
                 }
             }
         }
@@ -526,6 +548,7 @@ internal class DictationController(
         sessionActive = false
         main.removeCallbacks(watchdog)
         abandonAudioFocus()
+        bestPartial = null
     }
 
     /** The language to dictate in: the keyboard's current locale as a BCP-47 tag. */
@@ -556,12 +579,22 @@ internal class DictationController(
         SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "ERROR_RECOGNIZER_BUSY"
         SpeechRecognizer.ERROR_SERVER -> "ERROR_SERVER"
         SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "ERROR_SPEECH_TIMEOUT"
+        DictationPolicy.ERROR_TOO_MANY_REQUESTS -> "ERROR_TOO_MANY_REQUESTS"
+        DictationPolicy.ERROR_LANGUAGE_UNSUPPORTED -> "ERROR_LANGUAGE_UNSUPPORTED"
+        DictationPolicy.ERROR_LANGUAGE_UNAVAILABLE -> "ERROR_LANGUAGE_UNAVAILABLE"
+        DictationPolicy.ERROR_CANNOT_CHECK_SUPPORT -> "ERROR_CANNOT_CHECK_SUPPORT"
+        DictationPolicy.ERROR_LANGUAGE_TIMEOUT -> "ERROR_LANGUAGE_TIMEOUT"
         else -> "ERROR_$code"
     }
 
     private fun reportFailure(errorCode: Int) {
         val failure = DictationPolicy.onFailure(errorCode)
         Log.w(TAG, "recognition error=$errorCode (${errorName(errorCode)}) failure=$failure")
+        // A late error for a session that is already over — stopped deliberately, committed,
+        // cancelled, watchdog-expired — must not shout at the user (a cancel that the service
+        // reports as ERROR_CLIENT used to show "voice input could not start" AFTER the user had
+        // moved on) nor condemn the fresh recogniser the next press is about to build.
+        if (!sessionActive) return
         // One silent retry, only when a language tag was forced AND the failure is one a language
         // mismatch produces. The microphone stays open from the user's point of view: the bar
         // keeps saying "Listening…" rather than failing a session they can see.
@@ -589,13 +622,28 @@ internal class DictationController(
             Log.w(TAG, "service-default retry failed as well; language override disabled " +
                 "for this session's lifetime")
         }
+        // R7 wedge fix: a recogniser that answered BUSY or CLIENT is the broken instance itself,
+        // and keeping it fails every later press identically (the watchdog only releases a
+        // recogniser that goes SILENT). Drop it so the next press builds a fresh one.
+        val dropRecognizer = DictationPolicy.shouldDropRecognizer(errorCode)
+        // R7 partial fallback: the recogniser heard speech but never delivered a final result —
+        // commit the best partial rather than reporting a session that demonstrably heard.
+        val action = DictationPolicy.onSessionFailed(failure, bestPartial)
+        val partial = bestPartial
         endSession()
+        if (dropRecognizer) releaseRecognizer()
+        if (action == DictationPolicy.EndOfSession.COMMIT_PARTIAL && partial != null) {
+            Log.w(TAG, "no final result; committing best partial (${partial.length} chars)")
+            commit(partial)
+            return
+        }
         val message = when (failure) {
             DictationPolicy.Failure.NOTHING_HEARD -> R.string.voice_typing_nothing_heard
             DictationPolicy.Failure.PERMISSION -> R.string.voice_typing_permission_needed
             DictationPolicy.Failure.BUSY -> R.string.voice_typing_busy
             DictationPolicy.Failure.SERVICE_UNREACHABLE -> R.string.voice_typing_service_unreachable
             DictationPolicy.Failure.MICROPHONE -> R.string.voice_typing_microphone
+            DictationPolicy.Failure.LANGUAGE_MISSING -> R.string.voice_typing_language_missing
             DictationPolicy.Failure.UNKNOWN -> R.string.voice_typing_failed
         }
         // The reason travels with the message: "Didn't catch that" alone cannot tell a language
@@ -614,6 +662,11 @@ internal class DictationController(
         SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "busy"
         SpeechRecognizer.ERROR_SERVER -> "service error"
         SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "nothing heard"
+        DictationPolicy.ERROR_TOO_MANY_REQUESTS -> "too many requests"
+        DictationPolicy.ERROR_LANGUAGE_UNSUPPORTED -> "language not supported"
+        DictationPolicy.ERROR_LANGUAGE_UNAVAILABLE -> "language pack not ready"
+        DictationPolicy.ERROR_CANNOT_CHECK_SUPPORT -> "cannot check support"
+        DictationPolicy.ERROR_LANGUAGE_TIMEOUT -> "nothing heard"
         else -> "error $code"
     }
 

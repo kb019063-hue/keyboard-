@@ -104,4 +104,51 @@ class VoiceLanguagePolicyTest {
             )
         )
     }
+
+    /**
+     * 2026-12-03 mic round: the two API 30 language errors are the recogniser SAYING the forced
+     * tag is the problem, so they are the strongest retry-with-default signal there is. Added to
+     * the retry set after the 2026-11-04 table was written against the pre-30 codes.
+     */
+    @Test
+    fun `language unsupported and unavailable retry once with the service default`() {
+        assertTrue(
+            VoiceLanguagePolicy.shouldRetryWithDefault(
+                DictationPolicy.ERROR_LANGUAGE_UNSUPPORTED, languageWasForced = true, alreadyRetried = false
+            )
+        )
+        assertTrue(
+            VoiceLanguagePolicy.shouldRetryWithDefault(
+                DictationPolicy.ERROR_LANGUAGE_UNAVAILABLE, languageWasForced = true, alreadyRetried = false
+            )
+        )
+        assertFalse(
+            "no forced tag: the default attempt would be identical",
+            VoiceLanguagePolicy.shouldRetryWithDefault(
+                DictationPolicy.ERROR_LANGUAGE_UNAVAILABLE, languageWasForced = false, alreadyRetried = false
+            )
+        )
+        assertFalse(
+            "one retry per press",
+            VoiceLanguagePolicy.shouldRetryWithDefault(
+                DictationPolicy.ERROR_LANGUAGE_UNSUPPORTED, languageWasForced = true, alreadyRetried = true
+            )
+        )
+    }
+
+    @Test
+    fun `rate limits and language timeouts are not language mismatches`() {
+        // TOO_MANY_REQUESTS: a retry adds load to the thing that just refused us. LANGUAGE_TIMEOUT
+        // means silence, not a wrong tag.
+        assertFalse(
+            VoiceLanguagePolicy.shouldRetryWithDefault(
+                DictationPolicy.ERROR_TOO_MANY_REQUESTS, languageWasForced = true, alreadyRetried = false
+            )
+        )
+        assertFalse(
+            VoiceLanguagePolicy.shouldRetryWithDefault(
+                DictationPolicy.ERROR_LANGUAGE_TIMEOUT, languageWasForced = true, alreadyRetried = false
+            )
+        )
+    }
 }

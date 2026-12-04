@@ -85,6 +85,14 @@ object DictationPolicy {
         /** The microphone itself would not open: another app is recording, or the input is dead. */
         MICROPHONE,
 
+        /**
+         * The recogniser has no model for the language it was asked for (API 30+:
+         * ERROR_LANGUAGE_UNSUPPORTED / ERROR_LANGUAGE_UNAVAILABLE). Before these codes were
+         * mapped they surfaced as UNKNOWN ("voice input could not start") — true but useless,
+         * when the fix is one download away in the recogniser's offline-pack settings.
+         */
+        LANGUAGE_MISSING,
+
         /** Anything the table does not recognise; reported generically rather than swallowed. */
         UNKNOWN
     }
@@ -100,6 +108,15 @@ object DictationPolicy {
     const val ERROR_NO_MATCH = 7
     const val ERROR_RECOGNIZER_BUSY = 8
     const val ERROR_INSUFFICIENT_PERMISSIONS = 9
+    // API 23+.
+    const val ERROR_TOO_MANY_REQUESTS = 10
+    // API 30+.
+    const val ERROR_LANGUAGE_UNSUPPORTED = 11
+    const val ERROR_LANGUAGE_UNAVAILABLE = 12
+    // API 33+: the answer to SpeechRecognizer.checkRecognitionSupport, not a session error.
+    const val ERROR_CANNOT_CHECK_SUPPORT = 13
+    // API 33+: endpointed with no speech detected in the requested language.
+    const val ERROR_LANGUAGE_TIMEOUT = 14
 
     /**
      * @param permissionRefused the microphone was already asked for once and is still not granted,
@@ -183,13 +200,71 @@ object DictationPolicy {
     }
 
     fun onFailure(errorCode: Int): Failure = when (errorCode) {
-        ERROR_SPEECH_TIMEOUT, ERROR_NO_MATCH -> Failure.NOTHING_HEARD
+        ERROR_SPEECH_TIMEOUT, ERROR_NO_MATCH, ERROR_LANGUAGE_TIMEOUT -> Failure.NOTHING_HEARD
         ERROR_INSUFFICIENT_PERMISSIONS -> Failure.PERMISSION
-        ERROR_RECOGNIZER_BUSY -> Failure.BUSY
+        ERROR_RECOGNIZER_BUSY, ERROR_TOO_MANY_REQUESTS -> Failure.BUSY
         // Offline is the common case of these three, and it is NOT "no recogniser installed".
         ERROR_NETWORK_TIMEOUT, ERROR_NETWORK, ERROR_SERVER -> Failure.SERVICE_UNREACHABLE
         ERROR_AUDIO -> Failure.MICROPHONE
+        ERROR_LANGUAGE_UNSUPPORTED, ERROR_LANGUAGE_UNAVAILABLE -> Failure.LANGUAGE_MISSING
         // ERROR_CLIENT and anything a future framework adds: report it, never swallow it.
         else -> Failure.UNKNOWN
     }
+
+    /**
+     * Whether this error means the recogniser *instance* is suspect and must be dropped, so the
+     * next press builds a fresh one.
+     *
+     * A wedged service keeps answering every later startListening with ERROR_RECOGNIZER_BUSY —
+     * the wedge the 60 s watchdog exists to escape. But the watchdog only fires when NO callback
+     * arrives; a recogniser that answers BUSY (or ERROR_CLIENT, the binding itself having failed)
+     * promptly was kept, so every later press reused the same broken instance and failed the same
+     * way forever — one bad session permanently disabled the mic key until the process died.
+     * Dropping the instance on those two codes is the recovery; other failures are session-scoped
+     * and the instance is fine.
+     */
+    fun shouldDropRecognizer(errorCode: Int): Boolean =
+        errorCode == ERROR_RECOGNIZER_BUSY || errorCode == ERROR_CLIENT
+
+    /**
+     * The best partial transcript heard in a session so far: the longest non-blank one.
+     *
+     * Partials are never committed as they arrive (the strip belongs to the prediction engine),
+     * but they are the only transcript some recognisers ever produce: several builds deliver the
+     * whole utterance as partials and then end with ERROR_NO_MATCH / ERROR_SPEECH_TIMEOUT and no
+     * final result. Remembering the longest one is what lets [onSessionFailed] turn that dead end
+     * into typed text. Longest, not latest: recognisers grow partials, but a few emit a shorter
+     * "correction" last, and the longest prefix is the one closest to a full utterance.
+     */
+    fun rememberPartial(current: String?, incoming: String?): String? {
+        val inc = incoming?.trim()?.takeIf { it.isNotEmpty() } ?: return current
+        val cur = current?.takeIf { it.isNotEmpty() }
+        return if (cur == null || inc.length > cur.length) inc else cur
+    }
+
+    /** What the controller should do with a session that ended in failure. */
+    enum class EndOfSession {
+        /** Show the failure's message in the suggestion bar. */
+        REPORT_FAILURE,
+
+        /**
+         * The recogniser heard speech but never delivered a final result — commit the best partial
+         * instead of reporting "didn't catch that". Typed text the user can see (and fix) beats a
+         * failure message for a session that demonstrably heard them.
+         */
+        COMMIT_PARTIAL
+    }
+
+    /**
+     * Only NOTHING_HEARD may fall back to a partial: it means the recogniser got audio it could
+     * not finish decoding, which is exactly the quirky-recogniser shape [rememberPartial] exists
+     * for. A permission, microphone, busy or language failure is reported — committing a
+     * half-decoded guess there would hide a problem the user can fix.
+     */
+    fun onSessionFailed(failure: Failure, bestPartial: String?): EndOfSession =
+        if (failure == Failure.NOTHING_HEARD && !bestPartial.isNullOrBlank()) {
+            EndOfSession.COMMIT_PARTIAL
+        } else {
+            EndOfSession.REPORT_FAILURE
+        }
 }
