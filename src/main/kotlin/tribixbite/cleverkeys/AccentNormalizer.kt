@@ -165,3 +165,59 @@ object AccentNormalizer {
         return forms.map { it.first }
     }
 }
+
+/**
+ * File [word] in a prefix index (`MutableMap<String, MutableSet<String>>`, the primary
+ * dictionary's prefix → words structure) under its 1..[maxLen] lowercase prefixes — AND, for
+ * accent-carrying words, under their accent-stripped prefixes too (GH #202).
+ *
+ * Why the dual filing: the prefix index is the tap-prediction candidate source, and Spanish
+ * speakers type "es" expecting "está" — but "está" filed only under "é"/"és"/"ést" is
+ * unreachable from an unaccented keystroke stream (the secondary-language
+ * `NormalizedPrefixIndex` has always normalized at insert; the primary index did not).
+ * Filing the canonical word under the normalized prefixes makes "es" retrieve "está" while
+ * keeping the displayed/committed form canonical (accented). Words already ASCII pay nothing:
+ * the non-ASCII gate skips both the normalize() call and the second filing.
+ *
+ * Pure JVM; shared by `BinaryDictionaryParser` (V2 binary), `WordPredictor`'s JSON-fallback /
+ * custom-word index builders, and `AsyncDictionaryLoader`'s JSON path, so every source that
+ * feeds the SAME lookup path stays behavior-identical.
+ */
+internal fun MutableMap<String, MutableSet<String>>.addWordToPrefixIndex(word: String, maxLen: Int) {
+    val limit = minOf(maxLen, word.length)
+    for (len in 1..limit) {
+        getOrPut(word.substring(0, len).lowercase()) { HashSet() }.add(word)
+    }
+    if (word.any { it.code > 127 }) {
+        val normalized = AccentNormalizer.normalize(word) // already lowercase
+        if (normalized != word.lowercase()) {
+            val nLimit = minOf(maxLen, normalized.length)
+            for (len in 1..nLimit) {
+                getOrPut(normalized.substring(0, len)) { HashSet() }.add(word)
+            }
+        }
+    }
+}
+
+/**
+ * The exact inverse of [addWordToPrefixIndex] — removes [word] from its raw lowercase prefix
+ * buckets AND its accent-stripped ones, pruning emptied buckets. Removal must stay symmetric
+ * with the dual filing or a removed custom word (e.g. an accented "café" the user deleted)
+ * would keep surfacing from the normalized bucket.
+ */
+internal fun MutableMap<String, MutableSet<String>>.removeWordFromPrefixIndex(word: String, maxLen: Int) {
+    fun removeUnder(prefix: String) {
+        val bucket = this[prefix] ?: return
+        bucket.remove(word)
+        if (bucket.isEmpty()) remove(prefix)
+    }
+    val limit = minOf(maxLen, word.length)
+    for (len in 1..limit) removeUnder(word.substring(0, len).lowercase())
+    if (word.any { it.code > 127 }) {
+        val normalized = AccentNormalizer.normalize(word)
+        if (normalized != word.lowercase()) {
+            val nLimit = minOf(maxLen, normalized.length)
+            for (len in 1..nLimit) removeUnder(normalized.substring(0, len))
+        }
+    }
+}

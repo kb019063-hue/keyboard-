@@ -341,11 +341,10 @@ internal object BinaryDictionaryParser {
             val rank = buffer.get().toInt() and 0xFF
             outDictionary[word] = frequencyForRank(rank)
 
-            val maxPrefixLen = kotlin.math.min(V2_PREFIX_MAX_LENGTH, word.length)
-            for (len in 1..maxPrefixLen) {
-                val prefix = word.substring(0, len).lowercase()
-                outPrefixIndex.getOrPut(prefix) { HashSet() }.add(word)
-            }
+            // GH #202: dual-files accent-carrying words under their accent-stripped prefixes
+            // ("está" under "es" as well as "és"), or the primary-language tap path can never
+            // surface them for an unaccented keystroke stream.
+            outPrefixIndex.addWordToPrefixIndex(word, V2_PREFIX_MAX_LENGTH)
         }
         return wordCount
     }

@@ -370,6 +370,64 @@ class WordPredictorFuzzyTypingTest {
         assertTrue("worst per-keystroke median prediction CPU time ${worst.second}µs ('${worst.first}') exceeds 15ms", worst.second < 15_000)
     }
 
+    // ── GH #202: accent-carrying words reachable from unaccented typing ────
+
+    /**
+     * Swap the predictor's primary dictionary to the REAL shipped Spanish V2 binary,
+     * parsed by the production parser (so the prefix index carries the GH #202
+     * dual-filing: accented canonicals under both raw and accent-stripped prefixes).
+     * `resetState` (the @Before) has already installed the English fixture; this
+     * overrides exactly the two fields a language switch replaces.
+     */
+    private fun useSpanishDictionary() {
+        val file = java.io.File("src/main/assets/dictionaries/es_enhanced.bin")
+        val dict = HashMap<String, Int>(70_000)
+        val index = HashMap<String, MutableSet<String>>()
+        val buffer = java.nio.ByteBuffer.wrap(file.readBytes())
+            .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val result = BinaryDictionaryParser.parseWithPrefixIndex(buffer, dict, index)
+        assertTrue("es_enhanced.bin must parse through the production parser: $result",
+            result is BinaryDictionaryParser.Result.Loaded)
+        setField("dictionary", AtomicReference<MutableMap<String, Int>>(dict))
+        setField("prefixIndex", AtomicReference(index))
+        setField("cachedMaxFreqForSize", -1)
+    }
+
+    @Test
+    fun gh202_typingEst_offersEstaWithAccent() {
+        useSpanishDictionary()
+        val result = bar("est")
+        assertTrue("typing 'est' must offer 'está' (got ${result.words})", "está" in result.words)
+        // The unaccented completions must not be displaced.
+        assertTrue("typing 'est' must still offer 'esta' (got ${result.words})", "esta" in result.words)
+    }
+
+    @Test
+    fun gh202_typingRapi_offersRapidoFirst() {
+        useSpanishDictionary()
+        // >3-char typed prefix: exercises getPrefixCandidates' accent-tolerant filter.
+        val result = bar("rapi")
+        assertEquals("typing 'rapi' must lead with 'rápido' (got ${result.words})",
+            "rápido", result.words.firstOrNull())
+    }
+
+    @Test
+    fun gh202_typingSolo_offersBothSoloForms() {
+        useSpanishDictionary()
+        val result = bar("solo")
+        assertTrue("typing 'solo' must still offer 'solo' (got ${result.words})", "solo" in result.words)
+        assertTrue("typing 'solo' must also offer 'sólo' (got ${result.words})", "sólo" in result.words)
+    }
+
+    @Test
+    fun gh202_typingCafe_leadsWithAccentedCafe() {
+        useSpanishDictionary()
+        // 'café' outranks unaccented 'cafe' on dictionary frequency once both are reachable.
+        val result = bar("cafe")
+        assertEquals("typing 'cafe' must lead with 'café' (got ${result.words})",
+            "café", result.words.firstOrNull())
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────
 
     /**
