@@ -13,13 +13,16 @@ package tribixbite.cleverkeys.autocorrect
  * reveals the true context (`foo.teh`, `https://teh.example`, `user@teh`).
  *
  * Rule: skip autocorrect when that token contains a URL/path/identifier
- * character (`. / : @ # ? & = % ~ \`) or a digit. Apostrophes and hyphens are
- * deliberately NOT flagged — `well-knwon` and contraction typing should keep
- * autocorrecting.
+ * character (`. / : @ # ? & = % ~ \`), a digit, or an ellipsis (`…`, U+2026).
+ * An ellipsis glued to a word ("wait…", "…wow", "just…wow") marks trailing/
+ * leading punctuation, not a prose word, so the glued token must neither be
+ * autocorrected nor offered for add-to-dictionary (GH #201). Apostrophes and
+ * hyphens are deliberately NOT flagged — `well-knwon` and contraction typing
+ * should keep autocorrecting.
  */
 object AutocorrectContextGuard {
 
-    private const val NON_PROSE_CHARS = "./:@#?&=%~\\"
+    private const val NON_PROSE_CHARS = "./:@#?&=%~\\…"
 
     /**
      * @param textBeforeCursor editor text ending at the cursor, i.e. ending

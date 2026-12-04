@@ -361,16 +361,15 @@ class PredictionContextTracker {
     private var lastAutocorrectOriginalWord: String? = null
 
     /**
-     * Appends text to the current partial word, keeping only word characters.
+     * Appends text to the current partial word.
      * Used when user types individual characters.
      *
-     * GH #201 (R10): previously verbatim. The one caller (SuggestionHandler typing)
-     * already passes single letters, but cursor-sync word ADOPTION and the autocorrect
-     * learn path feed editor text that can carry U+2026 (…) and other punctuation —
-     * gluing "space…" / "…space" into one token (then offered for add-to-dictionary).
-     * Filtering here through [isWordChar] (which excludes Po/So/Sm/Sc/Sk and
-     * surrogates) makes a glued token impossible at the source, for every caller.
-     * Letters and combining marks are unchanged; apostrophes survive only between letters.
+     * NOTE: verbatim — the typing caller already passes single letters, and tests
+     * rely on this buffer holding supplementary code points verbatim (see
+     * WordBoundaryAndCaseTest's deleteLastChar surrogate-pair case). Word-boundary
+     * filtering is the job of the extraction loops ([extractWordPrefix] /
+     * [extractWordSuffix] via [isWordChar]) and the typing path's letter gate,
+     * not of this buffer.
      *
      * @param text Text to append (usually single character)
      *
@@ -378,12 +377,9 @@ class PredictionContextTracker {
      * - appendToCurrentWord("h") → currentWord = "h"
      * - appendToCurrentWord("e") → currentWord = "he"
      * - appendToCurrentWord("l") → currentWord = "hel"
-     * - appendToCurrentWord("…") → currentWord unchanged (ellipsis is punctuation)
      */
     fun appendToCurrentWord(text: String) {
-        for (i in text.indices) {
-            if (isWordChar(text[i], text, i)) currentWord.append(text[i])
-        }
+        currentWord.append(text)
     }
 
     /**
