@@ -40,6 +40,49 @@ class WordBoundaryAndCaseTest {
         assertThat(tracker.getCurrentWord()).isEqualTo("hell")
     }
 
+    // =========================================================================
+    // Horizontal ellipsis — punctuation, never glued into a word (GH #201, R10)
+    // =========================================================================
+
+    @Test
+    fun `ellipsis stays out of the tracked word`() {
+        val tracker = PredictionContextTracker()
+        // U+2026 is Unicode Po (OTHER_PUNCTUATION): typed alongside letters it
+        // must NOT be appended ("wait…"), and "…typing" must not adopt it into
+        // a glued token either ("…next"). Plain letters and dots still track.
+        val cases = listOf(
+            "wait…" to "wait",
+            "…next" to "next",
+            "well…" to "well",
+            "wait.…" to "wait",
+        )
+        for ((typed, expected) in cases) {
+            tracker.clearCurrentWord()
+            tracker.appendToCurrentWord(typed)
+            assertThat(tracker.getCurrentWord()).isEqualTo(expected)
+        }
+    }
+
+    @Test
+    fun `three-dot sequence still stays out of the tracked word`() {
+        // The ASCII approximation "..." must behave exactly like "…".
+        val tracker = PredictionContextTracker()
+        tracker.appendToCurrentWord("wait...")
+        assertThat(tracker.getCurrentWord()).isEqualTo("wait")
+    }
+
+    @Test
+    fun `ellipsis-neighbour tokens are not prose words, so they never prompt add-to-dictionary`() {
+        // A completed word followed by U+2026 in the EDITOR (autocorrect bar) is
+        // punctuation glue, not a new word: the add-to-dictionary prompt would
+        // otherwise offer "wait…" for saving. The guard tokenises on whitespace
+        // only, so it must see the ellipsis as non-prose.
+        assertThat(autocorrect.AutocorrectContextGuard.isNonProseContext("wait… ")).isTrue()
+        assertThat(autocorrect.AutocorrectContextGuard.isNonProseContext("just…wow ")).isTrue()
+        // And a plain word still prompts (control: the flag did not widen).
+        assertThat(autocorrect.AutocorrectContextGuard.isNonProseContext("hello ")).isFalse()
+    }
+
     @Test
     fun `deleteLastChar on empty word is a no-op`() {
         val tracker = PredictionContextTracker()

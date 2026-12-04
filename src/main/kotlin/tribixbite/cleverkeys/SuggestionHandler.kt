@@ -1673,7 +1673,28 @@ class SuggestionHandler(
                     vlog { "REPLACE: Deleting auto-inserted word: '${contextTracker.getLastAutoInsertedWord()}'" }
                     val rejectedWord = contextTracker.getLastAutoInsertedWord().orEmpty()
 
-                    var deleteCount = (contextTracker.getLastAutoInsertedWord()?.length ?: 0) + 1 // Word + trailing space
+                    // GH #192: the "+1" assumed the swipe's auto-space commit had
+                    // appended a trailing space — but that happens only when
+                    // auto_space_after_suggestion is enabled AND there was no space
+                    // already after the cursor (SmartAutoSpace.decideTrailingSpace).
+                    // With the pref OFF the "+1" deleted the space the USER had typed
+                    // before swiping ("hello " + swipe + tap → "helloworld"). Gate the
+                    // "+1" on the very decision the commit used so delete and insert
+                    // agree; hasSpaceAfter is read from the live editor right here.
+                    val hasSpaceAfterAtSwipe = try {
+                        inputConnection.getTextAfterCursor(1, 0)
+                            ?.firstOrNull()?.isWhitespace() == true
+                    } catch (e: Exception) {
+                        false
+                    }
+                    val swipeAddedTrailingSpace = SmartAutoSpace.addsTrailingSpace(
+                        autoSpaceAfterEnabled = config.auto_space_after_suggestion,
+                        isSwipeAutoInsert = true,
+                        hasSpaceAfter = hasSpaceAfterAtSwipe
+                    )
+                    var deleteCount =
+                        (contextTracker.getLastAutoInsertedWord()?.length ?: 0) +
+                            (if (swipeAddedTrailingSpace) 1 else 0) // word + its trailing space (only if one was inserted)
                     var deletedLeadingSpace = false
 
                     if (inTermuxApp) {

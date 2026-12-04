@@ -361,8 +361,16 @@ class PredictionContextTracker {
     private var lastAutocorrectOriginalWord: String? = null
 
     /**
-     * Appends text to the current partial word.
+     * Appends text to the current partial word, keeping only word characters.
      * Used when user types individual characters.
+     *
+     * GH #201 (R10): previously verbatim. The one caller (SuggestionHandler typing)
+     * already passes single letters, but cursor-sync word ADOPTION and the autocorrect
+     * learn path feed editor text that can carry U+2026 (…) and other punctuation —
+     * gluing "space…" / "…space" into one token (then offered for add-to-dictionary).
+     * Filtering here through [isWordChar] (which excludes Po/So/Sm/Sc/Sk and
+     * surrogates) makes a glued token impossible at the source, for every caller.
+     * Letters and combining marks are unchanged; apostrophes survive only between letters.
      *
      * @param text Text to append (usually single character)
      *
@@ -370,9 +378,12 @@ class PredictionContextTracker {
      * - appendToCurrentWord("h") → currentWord = "h"
      * - appendToCurrentWord("e") → currentWord = "he"
      * - appendToCurrentWord("l") → currentWord = "hel"
+     * - appendToCurrentWord("…") → currentWord unchanged (ellipsis is punctuation)
      */
     fun appendToCurrentWord(text: String) {
-        currentWord.append(text)
+        for (i in text.indices) {
+            if (isWordChar(text[i], text, i)) currentWord.append(text[i])
+        }
     }
 
     /**
