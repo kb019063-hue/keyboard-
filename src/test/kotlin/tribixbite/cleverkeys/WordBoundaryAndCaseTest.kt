@@ -77,10 +77,10 @@ class WordBoundaryAndCaseTest {
         // punctuation glue, not a new word: the add-to-dictionary prompt would
         // otherwise offer "wait…" for saving. The guard tokenises on whitespace
         // only, so it must see the ellipsis as non-prose.
-        assertThat(autocorrect.AutocorrectContextGuard.isNonProseContext("wait… ")).isTrue()
-        assertThat(autocorrect.AutocorrectContextGuard.isNonProseContext("just…wow ")).isTrue()
+        assertThat(tribixbite.cleverkeys.autocorrect.AutocorrectContextGuard.isNonProseContext("wait… ")).isTrue()
+        assertThat(tribixbite.cleverkeys.autocorrect.AutocorrectContextGuard.isNonProseContext("just…wow ")).isTrue()
         // And a plain word still prompts (control: the flag did not widen).
-        assertThat(autocorrect.AutocorrectContextGuard.isNonProseContext("hello ")).isFalse()
+        assertThat(tribixbite.cleverkeys.autocorrect.AutocorrectContextGuard.isNonProseContext("hello ")).isFalse()
     }
 
     @Test
