@@ -163,6 +163,59 @@ class DictionaryBinFormatTest {
             .isEqualTo(16)
     }
 
+    @Test
+    fun requireRemaining_rejectsAShortBufferBeforeABulkRead() {
+        val buffer = java.nio.ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        // 8 bytes remain; a 9-byte read must be refused as IOException, not BufferUnderflowException.
+        val thrown = try {
+            buffer.requireRemaining(9, "frequency")
+            null
+        } catch (e: java.io.IOException) {
+            e
+        }
+        assertWithMessage(
+            "a bulk read past the buffer must raise IOException (which the loaders catch and " +
+                "route to the JSON fallback), not BufferUnderflowException (which flies past it)"
+        ).that(thrown).isNotNull()
+        assertWithMessage("the message must name the section").that(thrown!!.message)
+            .contains("frequency")
+        // Exactly-enough must pass and not consume anything.
+        buffer.requireRemaining(8, "frequency")
+        assertWithMessage("requireRemaining must not advance the position").that(buffer.position())
+            .isEqualTo(0)
+    }
+
+    @Test
+    fun readLengthPrefixedWord_rejectsALengthPastTheBuffer() {
+        // A buffer holding a 2-byte length prefix of 100 but only 3 payload bytes: the corrupt
+        // length must be caught BEFORE `ByteArray(100)` + `get(...)` underflows.
+        val buffer = java.nio.ByteBuffer.allocate(5).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        buffer.putShort(100.toShort())
+        buffer.put(byteArrayOf(0x61, 0x62, 0x63)) // "abc", but the header promised 100 bytes
+        buffer.flip()
+        val thrown = try {
+            buffer.readLengthPrefixedWord("V2 canonical")
+            null
+        } catch (e: java.io.IOException) {
+            e
+        }
+        assertWithMessage(
+            "a corrupt word length must raise IOException (clean load failure), not " +
+                "BufferUnderflowException / NegativeArraySizeException (which the loaders do not catch)"
+        ).that(thrown).isNotNull()
+    }
+
+    @Test
+    fun readLengthPrefixedWord_readsAWellFormedEntry() {
+        val ascii = java.nio.ByteBuffer.allocate(7).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        ascii.putShort(5.toShort())
+        ascii.put("hello".toByteArray(Charsets.UTF_8))
+        ascii.flip()
+        assertWithMessage("a well-formed entry must decode to its UTF-8 string")
+            .that(ascii.readLengthPrefixedWord("V1 dictionary")).isEqualTo("hello")
+        assertWithMessage("the entry must be fully consumed").that(ascii.remaining()).isEqualTo(0)
+    }
+
     /** CKDT headers are little-endian; DataInputStream reads big-endian. */
     private fun readLeInt(ds: DataInputStream): Int = Integer.reverseBytes(ds.readInt())
 }
