@@ -1,6 +1,9 @@
 package tribixbite.cleverkeys.voice
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import tribixbite.cleverkeys.voice.DictationPolicy.Press
 import tribixbite.cleverkeys.voice.VoiceTypingConfig.Mode
@@ -201,5 +204,95 @@ class DictationPolicyTest {
         assertEquals(DictationPolicy.Failure.MICROPHONE, DictationPolicy.onFailure(DictationPolicy.ERROR_AUDIO))
         assertEquals(DictationPolicy.Failure.UNKNOWN, DictationPolicy.onFailure(DictationPolicy.ERROR_CLIENT))
         assertEquals(DictationPolicy.Failure.UNKNOWN, DictationPolicy.onFailure(999))
+    }
+
+    // --- 2026-12-03 mic round (R7) ---------------------------------------------
+
+    @Test
+    fun `the api 23-33 error codes map onto something the user can act on`() {
+        // TOO_MANY_REQUESTS is a rate limit: the same guidance as BUSY.
+        assertEquals(
+            DictationPolicy.Failure.BUSY,
+            DictationPolicy.onFailure(DictationPolicy.ERROR_TOO_MANY_REQUESTS)
+        )
+        // These two are the recogniser saying the LANGUAGE is the problem. Before this mapping
+        // they fell through to UNKNOWN ("could not start") — useless when the fix is downloading
+        // an offline pack.
+        assertEquals(
+            DictationPolicy.Failure.LANGUAGE_MISSING,
+            DictationPolicy.onFailure(DictationPolicy.ERROR_LANGUAGE_UNSUPPORTED)
+        )
+        assertEquals(
+            DictationPolicy.Failure.LANGUAGE_MISSING,
+            DictationPolicy.onFailure(DictationPolicy.ERROR_LANGUAGE_UNAVAILABLE)
+        )
+        // Endpointed with no speech in the requested language: heard nothing.
+        assertEquals(
+            DictationPolicy.Failure.NOTHING_HEARD,
+            DictationPolicy.onFailure(DictationPolicy.ERROR_LANGUAGE_TIMEOUT)
+        )
+        // Only ever the support-query callback's code; still never swallowed.
+        assertEquals(
+            DictationPolicy.Failure.UNKNOWN,
+            DictationPolicy.onFailure(DictationPolicy.ERROR_CANNOT_CHECK_SUPPORT)
+        )
+    }
+
+    @Test
+    fun `busy and client errors condemn the recogniser instance, session errors do not`() {
+        // The wedge loop: a recogniser that answers BUSY keeps answering BUSY, so the instance
+        // must be dropped. Before this predicate existed only the watchdog released one, and the
+        // watchdog never runs for a recogniser that DOES call back — one busy error poisoned the
+        // mic key until the process died.
+        assertTrue(DictationPolicy.shouldDropRecognizer(DictationPolicy.ERROR_RECOGNIZER_BUSY))
+        assertTrue(DictationPolicy.shouldDropRecognizer(DictationPolicy.ERROR_CLIENT))
+        assertFalse(DictationPolicy.shouldDropRecognizer(DictationPolicy.ERROR_NO_MATCH))
+        assertFalse(DictationPolicy.shouldDropRecognizer(DictationPolicy.ERROR_SPEECH_TIMEOUT))
+        assertFalse(DictationPolicy.shouldDropRecognizer(DictationPolicy.ERROR_AUDIO))
+        assertFalse(DictationPolicy.shouldDropRecognizer(DictationPolicy.ERROR_LANGUAGE_UNAVAILABLE))
+    }
+
+    @Test
+    fun `the best partial is the longest non-blank one heard`() {
+        assertNull(DictationPolicy.rememberPartial(null, null))
+        assertNull(DictationPolicy.rememberPartial(null, "   "))
+        assertEquals("he", DictationPolicy.rememberPartial(null, "he"))
+        assertEquals("hello", DictationPolicy.rememberPartial("he", "hello"))
+        // A shorter later "correction" must not shrink the remembered transcript.
+        assertEquals("hello", DictationPolicy.rememberPartial("hello", "he"))
+        assertEquals("hello", DictationPolicy.rememberPartial("hello", null))
+        assertEquals("hello", DictationPolicy.rememberPartial("hello", "  "))
+    }
+
+    @Test
+    fun `a nothing-heard failure commits the partial when one was heard`() {
+        // The recogniser that only ever delivers partials: the session ends in NO_MATCH with the
+        // whole utterance in bestPartial, and "didn't catch that" would be a lie.
+        assertEquals(
+            DictationPolicy.EndOfSession.COMMIT_PARTIAL,
+            DictationPolicy.onSessionFailed(DictationPolicy.Failure.NOTHING_HEARD, "hello there")
+        )
+        assertEquals(
+            DictationPolicy.EndOfSession.REPORT_FAILURE,
+            DictationPolicy.onSessionFailed(DictationPolicy.Failure.NOTHING_HEARD, null)
+        )
+        assertEquals(
+            DictationPolicy.EndOfSession.REPORT_FAILURE,
+            DictationPolicy.onSessionFailed(DictationPolicy.Failure.NOTHING_HEARD, "   ")
+        )
+        // Only NOTHING_HEARD falls back: a partial committed over a permission, language or
+        // microphone failure would hide a problem the user can fix.
+        assertEquals(
+            DictationPolicy.EndOfSession.REPORT_FAILURE,
+            DictationPolicy.onSessionFailed(DictationPolicy.Failure.LANGUAGE_MISSING, "hello")
+        )
+        assertEquals(
+            DictationPolicy.EndOfSession.REPORT_FAILURE,
+            DictationPolicy.onSessionFailed(DictationPolicy.Failure.MICROPHONE, "hello")
+        )
+        assertEquals(
+            DictationPolicy.EndOfSession.REPORT_FAILURE,
+            DictationPolicy.onSessionFailed(DictationPolicy.Failure.PERMISSION, "hello")
+        )
     }
 }

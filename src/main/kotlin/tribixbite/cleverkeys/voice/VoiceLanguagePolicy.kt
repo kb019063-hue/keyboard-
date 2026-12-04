@@ -97,7 +97,11 @@ object VoiceLanguagePolicy {
      * Only when a language was forced (otherwise the second attempt would be identical), only
      * once per press, and only for the failures a language mismatch actually produces: the
      * recogniser heard something and could not decode it, or the service rejected the request.
-     * A microphone or permission failure would fail the same way twice, so it is reported at once.
+     * LANGUAGE_UNSUPPORTED / LANGUAGE_UNAVAILABLE (API 30+) are the service *saying* the forced
+     * tag is the problem — the strongest retry signal there is. A microphone or permission
+     * failure would fail the same way twice, so it is reported at once; TOO_MANY_REQUESTS and
+     * LANGUAGE_TIMEOUT are not language mismatches either (rate limit, and silence in the
+     * requested language), so they are not retried.
      */
     fun shouldRetryWithDefault(
         errorCode: Int,
@@ -112,7 +116,9 @@ object VoiceLanguagePolicy {
             DictationPolicy.ERROR_SPEECH_TIMEOUT,
             DictationPolicy.ERROR_SERVER,
             DictationPolicy.ERROR_NETWORK,
-            DictationPolicy.ERROR_NETWORK_TIMEOUT -> true
+            DictationPolicy.ERROR_NETWORK_TIMEOUT,
+            DictationPolicy.ERROR_LANGUAGE_UNSUPPORTED,
+            DictationPolicy.ERROR_LANGUAGE_UNAVAILABLE -> true
             else -> false
         }
     }

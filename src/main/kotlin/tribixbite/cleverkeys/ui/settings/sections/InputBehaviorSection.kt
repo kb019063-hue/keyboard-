@@ -31,6 +31,7 @@ import tribixbite.cleverkeys.ui.settings.SettingsSwitch
 import tribixbite.cleverkeys.ui.settings.openExtraKeysConfig
 import tribixbite.cleverkeys.ui.settings.openLayoutManager
 import tribixbite.cleverkeys.ui.settings.saveSetting
+import tribixbite.cleverkeys.voice.DictationDiagnostics
 import tribixbite.cleverkeys.voice.VoiceTypingConfig
 import kotlin.math.roundToInt
 
@@ -87,6 +88,17 @@ internal fun SettingsActivity.InputBehaviorSection() {
                         saveSetting(VoiceTypingConfig.PREF_SELF_TEST, enabled)
                     }
                 )
+                // The self-check runs the same chain the mic key depends on (recogniser,
+                // permission, advertised languages, audio focus) and shows which link broke —
+                // the report that turns "the mic doesn't work" into a diagnosis. The result is a
+                // plain dialog (the pattern SettingsResetPresets uses), not Compose state, because
+                // the answer arrives asynchronously from the language query.
+                Button(
+                    onClick = { runVoiceTypingSelfCheck() },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.voice_typing_self_check_button))
+                }
 
                 // Phase 1: Typing/Prediction Settings
                 SettingsSwitch(
@@ -629,4 +641,23 @@ internal fun SettingsActivity.InputBehaviorSection() {
                     }
                 )
             }
+}
+
+/**
+ * Voice typing self-check (2026-12-03 mic round). Runs [DictationDiagnostics] and shows the
+ * report in a plain AlertDialog — the same pattern SettingsResetPresets uses — because the
+ * language-query answer arrives asynchronously and Compose state would outlive the dialog for
+ * no benefit. The dialog updates in place when the report lands.
+ */
+private fun SettingsActivity.runVoiceTypingSelfCheck() {
+    val dialog = android.app.AlertDialog.Builder(this)
+        .setTitle(R.string.voice_typing_self_check_title)
+        .setMessage(R.string.voice_typing_self_check_running)
+        .setPositiveButton(R.string.common_close, null)
+        .show()
+    DictationDiagnostics.collect(this) { report ->
+        // The user may have closed the dialog while the query ran; setting text on it then is
+        // harmless (the view is simply not shown again).
+        dialog.setMessage(report)
+    }
 }

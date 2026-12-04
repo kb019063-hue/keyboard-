@@ -216,6 +216,13 @@
          could not reach its service. Telling an offline user to look for a missing app was wrong. -->
     <string name="voice_typing_service_unreachable">Couldn\'t reach the speech service. Check your connection, or download this language for offline dictation.</string>
     <string name="voice_typing_microphone">The microphone is not available — another app may be using it.</string>
+    <!-- API 30+ ERROR_LANGUAGE_UNSUPPORTED / _UNAVAILABLE: the recogniser exists, it just has no
+         model for the asked language. One download away, so say where. -->
+    <string name="voice_typing_language_missing">The speech recogniser has no model for this language. Download it in the recogniser\'s offline speech settings, or switch the keyboard\'s language.</string>
+    <string name="voice_typing_self_check_title">Voice Typing Self-Check</string>
+    <string name="voice_typing_self_check_desc">Runs every check the mic key depends on — recogniser, permission, languages, audio focus — and shows exactly which link in the chain is broken.</string>
+    <string name="voice_typing_self_check_button">Run voice typing self-check</string>
+    <string name="voice_typing_self_check_running">Running the checks…</string>
     <string name="voice_typing_permission_off">Microphone access is off. Turn it on in Android Settings &gt; Apps &gt; Mr. Brown\'s Keyboard &gt; Permissions.</string>
     <string name="voice_typing_nothing_available">No voice input on this device: no speech recogniser and no voice keyboard enabled</string>
     <string name="voice_typing_permission_needed">Dictation needs microphone permission</string>
