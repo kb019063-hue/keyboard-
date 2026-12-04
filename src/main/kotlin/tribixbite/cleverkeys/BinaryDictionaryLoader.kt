@@ -93,6 +93,53 @@ internal fun ByteBuffer.seekSection(offset: Int, sectionName: String) {
 }
 
 /**
+ * Require that at least [needed] bytes remain before a bulk read.
+ *
+ * Every byte count that follows comes from the file itself and is therefore untrusted: a
+ * truncated or corrupt asset declares more entries than its body holds, and the next bulk read
+ * (`get(ByteArray)`, `getInt`, …) then throws `BufferUnderflowException` — an unchecked
+ * exception the loaders' `catch (IOException)` handlers do not catch, so it escapes past the
+ * JSON-fallback branch instead of failing the load cleanly. Checking up front converts that
+ * crash (or silent fallback skip) into the load failure the callers expect.
+ *
+ * @throws IOException if fewer than [needed] bytes remain.
+ */
+internal fun ByteBuffer.requireRemaining(needed: Int, sectionName: String) {
+    if (needed < 0 || remaining() < needed) {
+        throw IOException(
+            "$sectionName section needs $needed more byte(s) but only ${remaining()} remain — " +
+                "truncated or corrupt binary dictionary"
+        )
+    }
+}
+
+/**
+ * Read a uint16-length-prefixed UTF-8 word's raw bytes, bounds-checked.
+ *
+ * The 2-byte length prefix is read out of the file and is therefore untrusted: a corrupt value
+ * is not bounded by `buffer.remaining()`, and `ByteArray(wordLen)` + `buffer.get(wordBytes)`
+ * on such a value throws `BufferUnderflowException` — an unchecked exception the loaders'
+ * `catch (IOException)` handlers miss. Bounded against `remaining()` up front, a truncated body
+ * surfaces as the clean `IOException` load failure the parser contract promises instead.
+ *
+ * @throws IOException if the length prefix or its bytes run past the buffer.
+ */
+internal fun ByteBuffer.readLengthPrefixedWordBytes(sectionName: String): ByteArray {
+    requireRemaining(2, "$sectionName word length")
+    val wordLen = short.toInt() and 0xFFFF // Unsigned short
+    requireRemaining(wordLen, "$sectionName word")
+    val wordBytes = ByteArray(wordLen)
+    get(wordBytes)
+    return wordBytes
+}
+
+/**
+ * Read a uint16-length-prefixed UTF-8 word as a [String]; see [readLengthPrefixedWordBytes].
+ */
+internal fun ByteBuffer.readLengthPrefixedWord(sectionName: String): String =
+    String(readLengthPrefixedWordBytes(sectionName), Charsets.UTF_8)
+
+/**
  * Android-free parse of a V1 (`DICT`) or V2 (`CKDT`) binary dictionary into a word →
  * frequency map plus a 1–3 character prefix index — the TAP-typing dictionary that
  * `WordPredictor` (sync `loadDictionary`) and `AsyncDictionaryLoader` both load through
@@ -206,14 +253,12 @@ internal object BinaryDictionaryParser {
         buffer.seekSection(dictOffset, "dictionary")
         val words = Array(wordCount) {
             checkDictionaryLoadInterrupted()
-            val wordLen = buffer.short.toInt() and 0xFFFF // Unsigned short
-            val wordBytes = ByteArray(wordLen)
-            buffer.get(wordBytes)
-            String(wordBytes, Charsets.UTF_8)
+            buffer.readLengthPrefixedWord("V1 dictionary")
         }
 
         // Load frequencies
         buffer.seekSection(freqOffset, "frequency")
+        buffer.requireRemaining(wordCount * 4, "V1 frequency")
         for (i in 0 until wordCount) {
             checkDictionaryLoadInterrupted()
             outDictionary[words[i]] = buffer.int
@@ -221,14 +266,18 @@ internal object BinaryDictionaryParser {
 
         // Load prefix index
         buffer.seekSection(prefixOffset, "prefix index")
+        buffer.requireRemaining(4, "V1 prefix count")
         val prefixCount = buffer.int
         for (i in 0 until prefixCount) {
             checkDictionaryLoadInterrupted()
+            buffer.requireRemaining(1, "V1 prefix length")
             val prefixLen = buffer.get().toInt() and 0xFF // Unsigned byte
+            buffer.requireRemaining(prefixLen, "V1 prefix")
             val prefixBytes = ByteArray(prefixLen)
             buffer.get(prefixBytes)
             val prefix = String(prefixBytes, Charsets.UTF_8)
 
+            buffer.requireRemaining(4, "V1 prefix match count")
             val matchCount = buffer.int
             // Every match index is a uint32 reference into `words`; a count beyond wordCount is
             // necessarily corrupt, and one beyond `remaining()/4` points past EOF. Without this,
@@ -269,16 +318,26 @@ internal object BinaryDictionaryParser {
         outPrefixIndex: MutableMap<String, MutableSet<String>>
     ): Int {
         val wordCount = buffer.int
+        // Same forged-count budget as parseV1 (#184): the `CKDT` magic only trips
+        // `readBinaryAssetFully`'s CKDT pre-check when `count` sits at the v1.5.x slot (byte 12),
+        // which V2's language code occupies. A V2 header whose count lands elsewhere (or a
+        // hand-built buffer, as in the JVM harnesses) skips that pre-check, so the word array
+        // the caller sizes from this count could otherwise be driven to `OutOfMemoryError` — an
+        // Error the callers' `catch (Exception)` does NOT catch.
+        if (wordCount !in 0..tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT) {
+            throw IOException(
+                "Unsupported V2 dictionary word count $wordCount (max " +
+                    "${tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT})"
+            )
+        }
         val canonicalOffset = buffer.int
         buffer.position(buffer.position() + 28) // Skip normalized/accent offsets + reserved
 
         buffer.seekSection(canonicalOffset, "canonical")
         for (i in 0 until wordCount) {
             checkDictionaryLoadInterrupted()
-            val wordLen = buffer.short.toInt() and 0xFFFF
-            val wordBytes = ByteArray(wordLen)
-            buffer.get(wordBytes)
-            val word = String(wordBytes, Charsets.UTF_8)
+            val word = buffer.readLengthPrefixedWord("V2 canonical")
+            buffer.requireRemaining(1, "V2 canonical rank")
             val rank = buffer.get().toInt() and 0xFF
             outDictionary[word] = frequencyForRank(rank)
 
@@ -446,6 +505,16 @@ object BinaryDictionaryLoader {
      */
     private fun loadDictionaryV1(buffer: ByteBuffer): Map<String, Int> {
         val wordCount = buffer.int
+        // The `DICT` magic skips `readBinaryAssetFully`'s CKDT count pre-check (GH #184), so a
+        // forged 32-byte header here could otherwise declare `Int.MAX_VALUE` and the
+        // `Array(wordCount)` below would throw `OutOfMemoryError` — an Error the callers'
+        // `catch (Exception)` does NOT catch. Mirrors the parser's parseV1 budget.
+        if (wordCount !in 0..tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT) {
+            throw IOException(
+                "Unsupported V1 dictionary word count $wordCount (max " +
+                    "${tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT})"
+            )
+        }
         val dictOffset = buffer.int
         val freqOffset = buffer.int
         val prefixOffset = buffer.int
@@ -455,14 +524,12 @@ object BinaryDictionaryLoader {
         buffer.seekSection(dictOffset, "dictionary")
         val words = Array(wordCount) {
             checkDictionaryLoadInterrupted()
-            val wordLen = buffer.short.toInt() and 0xFFFF // Unsigned short
-            val wordBytes = ByteArray(wordLen)
-            buffer.get(wordBytes)
-            String(wordBytes, Charsets.UTF_8)
+            buffer.readLengthPrefixedWord("V1 dictionary")
         }
 
         // Load frequencies
         buffer.seekSection(freqOffset, "frequency")
+        buffer.requireRemaining(wordCount * 4, "V1 frequency")
         val dictionary = mutableMapOf<String, Int>()
         for (i in 0 until wordCount) {
             checkDictionaryLoadInterrupted()
@@ -490,6 +557,16 @@ object BinaryDictionaryLoader {
         val language = String(langBytes, Charsets.UTF_8).trim('\u0000')
 
         val wordCount = buffer.int
+        // Same forged-count budget as the parser's parseV2: a `CKDT` count outside the v1.5.x
+        // slot skips `readBinaryAssetFully`'s CKDT pre-check, and a runaway count drives the
+        // per-word loop into `BufferUnderflowException` (an unchecked exception the surrounding
+        // `catch (IOException)` misses). See parseV2.
+        if (wordCount !in 0..tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT) {
+            throw IOException(
+                "Unsupported V2 dictionary word count $wordCount (max " +
+                    "${tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT})"
+            )
+        }
         val canonicalOffset = buffer.int
         val normalizedOffset = buffer.int
         val accentMapOffset = buffer.int
@@ -501,10 +578,8 @@ object BinaryDictionaryLoader {
 
         for (i in 0 until wordCount) {
             checkDictionaryLoadInterrupted()
-            val wordLen = buffer.short.toInt() and 0xFFFF
-            val wordBytes = ByteArray(wordLen)
-            buffer.get(wordBytes)
-            val word = String(wordBytes, Charsets.UTF_8)
+            val word = buffer.readLengthPrefixedWord("V2 canonical")
+            buffer.requireRemaining(1, "V2 canonical rank")
             val rank = buffer.get().toInt() and 0xFF
 
             dictionary[word] = BinaryDictionaryParser.frequencyForRank(rank)
@@ -773,6 +848,16 @@ object BinaryDictionaryLoader {
      */
     private fun loadV1IntoNormalizedIndex(buffer: ByteBuffer, outIndex: NormalizedPrefixIndex) {
         val wordCount = buffer.int
+        // The `DICT` magic skips `readBinaryAssetFully`'s CKDT count pre-check (GH #184), so a
+        // forged 32-byte header here could otherwise declare `Int.MAX_VALUE` and the
+        // `Array(wordCount)` below would throw `OutOfMemoryError` — an Error the callers'
+        // `catch (Exception)` does NOT catch. Mirrors the parser's parseV1 budget.
+        if (wordCount !in 0..tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT) {
+            throw IOException(
+                "Unsupported V1 dictionary word count $wordCount (max " +
+                    "${tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT})"
+            )
+        }
         val dictOffset = buffer.int
         val freqOffset = buffer.int
         buffer.position(buffer.position() + 12) // Skip prefix offset + reserved
@@ -781,14 +866,12 @@ object BinaryDictionaryLoader {
         buffer.seekSection(dictOffset, "dictionary")
         val words = Array(wordCount) {
             checkDictionaryLoadInterrupted()
-            val wordLen = buffer.short.toInt() and 0xFFFF
-            val wordBytes = ByteArray(wordLen)
-            buffer.get(wordBytes)
-            String(wordBytes, Charsets.UTF_8)
+            buffer.readLengthPrefixedWord("V1 dictionary")
         }
 
         // Load frequencies and find max for rank conversion
         buffer.seekSection(freqOffset, "frequency")
+        buffer.requireRemaining(wordCount * 4, "V1 frequency")
         val frequencies = IntArray(wordCount)
         var maxFreq = 1
         for (i in 0 until wordCount) {
@@ -845,6 +928,16 @@ object BinaryDictionaryLoader {
         val language = String(langBytes, Charsets.UTF_8).trim('\u0000')
 
         val wordCount = buffer.int
+        // Same forged-count budget as parseV2: a `CKDT` count outside the v1.5.x slot skips
+        // `readBinaryAssetFully`'s CKDT pre-check, and `Array(wordCount)`/`IntArray(wordCount)`
+        // below would otherwise throw `OutOfMemoryError` — an Error the callers'
+        // `catch (Exception)` does NOT catch.
+        if (wordCount !in 0..tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT) {
+            throw IOException(
+                "Unsupported V2 dictionary word count $wordCount (max " +
+                    "${tribixbite.cleverkeys.swipe.geometric.CkdtDictionaryReader.MAX_WORD_COUNT})"
+            )
+        }
         val canonicalOffset = buffer.int
         val normalizedOffset = buffer.int
         val accentMapOffset = buffer.int
@@ -857,15 +950,14 @@ object BinaryDictionaryLoader {
 
         for (i in 0 until wordCount) {
             checkDictionaryLoadInterrupted()
-            val wordLen = buffer.short.toInt() and 0xFFFF
-            val wordBytes = ByteArray(wordLen)
-            buffer.get(wordBytes)
-            canonicals[i] = String(wordBytes, Charsets.UTF_8)
+            canonicals[i] = buffer.readLengthPrefixedWord("V2 canonical")
+            buffer.requireRemaining(1, "V2 canonical rank")
             ranks[i] = buffer.get().toInt() and 0xFF
         }
 
         // Load normalized words
         buffer.seekSection(normalizedOffset, "normalized")
+        buffer.requireRemaining(4, "V2 normalized count")
         val normalizedCount = buffer.int
         // A forged secondary count must not bypass the canonical-header budget.
         if (normalizedCount !in 0..wordCount || normalizedCount > buffer.remaining() / 2) {
@@ -875,19 +967,18 @@ object BinaryDictionaryLoader {
 
         for (i in 0 until normalizedCount) {
             checkDictionaryLoadInterrupted()
-            val wordLen = buffer.short.toInt() and 0xFFFF
-            val wordBytes = ByteArray(wordLen)
-            buffer.get(wordBytes)
-            normalizeds[i] = String(wordBytes, Charsets.UTF_8)
+            normalizeds[i] = buffer.readLengthPrefixedWord("V2 normalized")
         }
 
         // Load accent map and populate index
         buffer.seekSection(accentMapOffset, "accent map")
         for (i in 0 until normalizedCount) {
             checkDictionaryLoadInterrupted()
+            buffer.requireRemaining(1, "V2 accent-map entry count")
             val canonicalCount = buffer.get().toInt() and 0xFF
             for (j in 0 until canonicalCount) {
                 checkDictionaryLoadInterrupted()
+                buffer.requireRemaining(4, "V2 accent-map canonical index")
                 val canonicalIdx = buffer.int
                 // Guard BOTH ends: a forged negative index passes `canonicalIdx < wordCount` and
                 // would throw IndexOutOfBoundsException out of the positive-only check.
