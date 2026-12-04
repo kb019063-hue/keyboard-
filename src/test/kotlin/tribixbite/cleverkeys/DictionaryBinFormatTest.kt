@@ -216,6 +216,43 @@ class DictionaryBinFormatTest {
         assertWithMessage("the entry must be fully consumed").that(ascii.remaining()).isEqualTo(0)
     }
 
+    @Test
+    fun spanishBinary_prefixIndexFilesAccentedWordsUnderStrippedPrefixes() {
+        // GH #202: "Prediction in spanish does not work for words with accents — write 'es'
+        // for 'ésta', 'ra' for 'rápido'". The tap predictor's candidate source is the 1–3
+        // char prefix index the parser builds; an accented canonical filed ONLY under its
+        // accented prefixes is unreachable from an unaccented keystroke stream. The parser
+        // must dual-file: raw prefixes (typing the accent explicitly keeps working) AND the
+        // accent-stripped prefixes.
+        val dict = HashMap<String, Int>()
+        val index = HashMap<String, MutableSet<String>>()
+        val buffer = java.nio.ByteBuffer.wrap(File(assetsDir, "es_enhanced.bin").readBytes())
+            .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val result = BinaryDictionaryParser.parseWithPrefixIndex(buffer, dict, index)
+        assertWithMessage("es_enhanced.bin must parse through the production parser: $result")
+            .that(result).isInstanceOf(BinaryDictionaryParser.Result.Loaded::class.java)
+
+        for ((prefix, word) in listOf(
+            "es" to "está", "es" to "ésta", "rap" to "rápido", "sol" to "sólo", "caf" to "café"
+        )) {
+            assertWithMessage(
+                "GH #202: '$word' must be filed under its accent-stripped prefix '$prefix' " +
+                    "or Spanish typing can never surface it"
+            ).that(index[prefix]).contains(word)
+        }
+        // Raw accented filing must be KEPT — typing the accent explicitly still works.
+        // ('ésta' accents the FIRST letter → raw prefixes é/és/ést; 'está' accents the LAST →
+        // its raw prefixes are e/es/est, which is also why 'es' already retrieved it — its
+        // #202 failure happened at the filter/scorer stage instead.)
+        assertWithMessage("typing the accent explicitly must keep working")
+            .that(index["és"]).contains("ésta")
+        assertWithMessage("final-accent words keep their raw ASCII filing")
+            .that(index["est"]).contains("está")
+        // And the unaccented twins stay filed where they always were.
+        assertWithMessage("unaccented twins must keep their raw filing")
+            .that(index["es"]).contains("esta")
+    }
+
     /** CKDT headers are little-endian; DataInputStream reads big-endian. */
     private fun readLeInt(ds: DataInputStream): Int = Integer.reverseBytes(ds.readInt())
 }

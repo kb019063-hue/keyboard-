@@ -1976,11 +1976,7 @@ class WordPredictor : Predictor {
                         ?: targetDict[withoutApostrophe]
                         ?: 5000
 
-                    val maxLen = min(PREFIX_INDEX_MAX_LENGTH, withoutApostrophe.length)
-                    for (len in 1..maxLen) {
-                        val prefix = withoutApostrophe.substring(0, len)
-                        targetPrefixIndex.getOrPut(prefix) { HashSet() }.add(withoutApostrophe)
-                    }
+                    targetPrefixIndex.addWordToPrefixIndex(withoutApostrophe, PREFIX_INDEX_MAX_LENGTH)
                     count++
                 }
 
@@ -2059,11 +2055,7 @@ class WordPredictor : Predictor {
                         ?: 5000
 
                     // Add to prefix index so typing "don" finds "dont" → "don't"
-                    val maxLen = min(PREFIX_INDEX_MAX_LENGTH, withoutApostrophe.length)
-                    for (len in 1..maxLen) {
-                        val prefix = withoutApostrophe.substring(0, len)
-                        currentPrefixIndex.getOrPut(prefix) { HashSet() }.add(withoutApostrophe)
-                    }
+                    currentPrefixIndex.addWordToPrefixIndex(withoutApostrophe, PREFIX_INDEX_MAX_LENGTH)
 
                     count++
                 }
@@ -2178,11 +2170,7 @@ class WordPredictor : Predictor {
 
         for (word in dictionary.get().keys) {
             // Index prefixes of length 1 to PREFIX_INDEX_MAX_LENGTH (3)
-            val maxLen = min(PREFIX_INDEX_MAX_LENGTH, word.length)
-            for (len in 1..maxLen) {
-                val prefix = word.substring(0, len)
-                prefixIndex.get().getOrPut(prefix) { HashSet() }.add(word)
-            }
+            prefixIndex.get().addWordToPrefixIndex(word, PREFIX_INDEX_MAX_LENGTH)
         }
     }
 
@@ -2191,11 +2179,7 @@ class WordPredictor : Predictor {
      */
     private fun addToPrefixIndex(words: Set<String>) {
         for (word in words) {
-            val maxLen = min(PREFIX_INDEX_MAX_LENGTH, word.length)
-            for (len in 1..maxLen) {
-                val prefix = word.substring(0, len)
-                prefixIndex.get().getOrPut(prefix) { HashSet() }.add(word)
-            }
+            prefixIndex.get().addWordToPrefixIndex(word, PREFIX_INDEX_MAX_LENGTH)
         }
     }
 
@@ -2205,18 +2189,8 @@ class WordPredictor : Predictor {
      */
     private fun removeFromPrefixIndex(words: Set<String>) {
         for (word in words) {
-            val maxLen = min(PREFIX_INDEX_MAX_LENGTH, word.length)
-            for (len in 1..maxLen) {
-                val prefix = word.substring(0, len)
-                val prefixWords = prefixIndex.get()[prefix]
-                prefixWords?.let {
-                    it.remove(word)
-                    // Clean up empty prefix sets to save memory
-                    if (it.isEmpty()) {
-                        prefixIndex.get().remove(prefix)
-                    }
-                }
-            }
+            // Symmetric with the GH #202 dual filing (raw + accent-stripped buckets).
+            prefixIndex.get().removeWordFromPrefixIndex(word, PREFIX_INDEX_MAX_LENGTH)
         }
     }
 
@@ -2340,11 +2314,7 @@ class WordPredictor : Predictor {
      */
     private fun addToPrefixIndexForMap(words: Set<String>, targetIndex: MutableMap<String, MutableSet<String>>) {
         for (word in words) {
-            val maxLen = min(PREFIX_INDEX_MAX_LENGTH, word.length)
-            for (len in 1..maxLen) {
-                val prefix = word.substring(0, len)
-                targetIndex.getOrPut(prefix) { HashSet() }.add(word)
-            }
+            targetIndex.addWordToPrefixIndex(word, PREFIX_INDEX_MAX_LENGTH)
         }
     }
 
@@ -2458,8 +2428,11 @@ class WordPredictor : Predictor {
     }
 
     /**
-     * Get candidate words from prefix index
-     * Returns all words starting with the given prefix
+     * Get candidate words from prefix index.
+     * Returns all words starting with the given prefix — including accent-carrying
+     * canonicals whose accent-STRIPPED form starts with it (GH #202: typing "es" must
+     * be able to surface "está"). The index dual-files accented words at build time
+     * ([addWordToPrefixIndex]); this function's >3-char filter matches the same way.
      * Performance: O(1) lookup instead of O(n) iteration
      */
     private fun getPrefixCandidates(prefix: String): Set<String> {
@@ -2479,7 +2452,19 @@ class WordPredictor : Predictor {
 
         // If typed prefix is longer than indexed prefix, filter further
         if (prefix.length > PREFIX_INDEX_MAX_LENGTH) {
-            return candidates.filter { it.startsWith(prefix) }.toSet()
+            // GH #202: the bucket can hold accent-carrying canonicals dual-filed under the
+            // accent-stripped bucket ("rápido" under "rap"); a raw startsWith would drop them
+            // when the accent sits inside the typed span ("rapi"). UNION the raw matches with
+            // accent-normalized ones (both are valid completions — "rapaz" and "rápido" for
+            // "rapi"). The non-ASCII gates keep the English hot path allocation-free: a
+            // non-ASCII typed prefix (user typed the accent) already matches its canonicals
+            // raw, and ASCII candidates never pass the normalized comparison.
+            val typedAscii = prefix.none { it.code > 127 }
+            return candidates.filterTo(HashSet()) {
+                it.startsWith(prefix) ||
+                    (typedAscii && it.any { c -> c.code > 127 } &&
+                        AccentNormalizer.normalize(it).startsWith(prefix))
+            }
         }
 
         return candidates
@@ -3002,6 +2987,21 @@ class WordPredictor : Predictor {
         // (longer prefix = more specific) − a slight penalty for very long words so common
         // shorter completions lead. See [completionPrefixScore].
         if (word.startsWith(keySequence)) {
+            return completionPrefixScore(word.length, keySequence.length)
+        }
+
+        // GH #202: accent-tolerant completion. The candidate came from a prefix bucket the
+        // accent-stripped keystroke stream also files under ("es" retrieves "está"), so a
+        // canonical whose accents sit inside the typed span must still score — otherwise the
+        // dual filing is undone right here (score 0 drops the candidate). Gated on an
+        // ASCII-only sequence: a sequence carrying accents already matched raw above when the
+        // word shares them, and normalizing a typed accent would equate forms the user
+        // explicitly distinguished ("ou" vs "où"). The non-ASCII word gate keeps the
+        // English hot path free of normalize() calls.
+        if (word.any { it.code > 127 } && keySequence.isNotEmpty() &&
+            keySequence.none { it.code > 127 } &&
+            AccentNormalizer.normalize(word).startsWith(keySequence)
+        ) {
             return completionPrefixScore(word.length, keySequence.length)
         }
 

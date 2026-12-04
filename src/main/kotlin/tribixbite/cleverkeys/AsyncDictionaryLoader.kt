@@ -12,7 +12,6 @@ import java.util.concurrent.FutureTask
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import kotlin.math.min
 
 /**
  * Two replaceable dictionary requests per owner. Cancellation removes queued work and posted
@@ -264,14 +263,11 @@ class AsyncDictionaryLoader {
                             dictionary[word] = scaledFreq
                         }
 
-                        // Build prefix index
+                        // Build prefix index (dual-files accented words under accent-stripped
+                        // prefixes — GH #202, same as the V2 binary parser)
                         for (word in dictionary.keys) {
                             requests.checkCurrent(slot, request)
-                            val maxLen = min(3, word.length)
-                            for (len in 1..maxLen) {
-                                val prefix = word.substring(0, len)
-                                prefixIndex.getOrPut(prefix) { HashSet() }.add(word)
-                            }
+                            prefixIndex.addWordToPrefixIndex(word, 3)
                         }
 
                         Log.d(TAG, "Loaded JSON dictionary: $jsonFilename")
