@@ -53,10 +53,18 @@ object ClipboardPanePolicy {
     }
 
     /**
-     * Whether the row of letter keys is drawn while the pane is open. False for the clipboard
-     * (full height), true for every other pane, which keeps today's behaviour.
+     * Whether the row of letter keys is drawn while the pane is open. False for every pane:
+     * each one is a full-area surface that replaces the keyboard until it is dismissed —
+     * Gboard's behaviour for its clipboard, emoji, GIF and tools grids (2026-12-05). The keys
+     * keep their place in the hierarchy and their typing state; they are simply not drawn, so a
+     * swipe or shift in progress survives a visit to a pane.
+     *
+     * Earlier only the clipboard hid the keys (2026-11-13): the emoji/GIF panes kept them so a
+     * pick could be followed by typing, and the tools grid inherited that. The owner found the
+     * live keyboard under a tools/emoji/GIF pane only blocks the content the pane was opened
+     * for, so all four now take the keyboard's whole area.
      */
-    fun keysDrawnFor(pane: PaneKind): Boolean = pane != PaneKind.CLIPBOARD
+    fun keysDrawnFor(pane: PaneKind): Boolean = false
 
     /**
      * Whether the toolbar above the pane stays usable. It does: it is the only way to reach

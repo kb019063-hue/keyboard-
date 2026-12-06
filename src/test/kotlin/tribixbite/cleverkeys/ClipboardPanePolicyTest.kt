@@ -39,12 +39,11 @@ class ClipboardPanePolicyTest {
     }
 
     @Test
-    fun `only the clipboard hides the keys`() {
-        assertFalse(ClipboardPanePolicy.keysDrawnFor(ClipboardPanePolicy.PaneKind.CLIPBOARD))
-        for (other in ClipboardPanePolicy.PaneKind.values().filter {
-            it != ClipboardPanePolicy.PaneKind.CLIPBOARD
-        }) {
-            assertTrue("$other must keep the keys visible", ClipboardPanePolicy.keysDrawnFor(other))
+    fun `every pane hides the keys`() {
+        // 2026-12-05: the tools, emoji and GIF panes join the clipboard in taking the keyboard's
+        // whole area — Gboard's behaviour. The keys are never drawn under an open pane.
+        for (pane in ClipboardPanePolicy.PaneKind.values()) {
+            assertFalse("$pane must hide the keys", ClipboardPanePolicy.keysDrawnFor(pane))
         }
     }
 
