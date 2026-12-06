@@ -324,9 +324,13 @@ class KeyboardReceiver(
 
         container.removeAllViews()
         (panel.parent as? ViewGroup)?.removeView(panel)
-        panel.layoutParams = paneLayoutParams(contentPaneHeight)
+        // The tools panel, like the clipboard/emoji/GIF panes, takes the whole keyboard area and
+        // the keys are not drawn while it is up (ClipboardPanePolicy, 2026-12-05): a tools grid
+        // is a menu of toggles, not a typing aid, so the keyboard under it only blocked the
+        // content it was opened for. The full height lets every toggle show without scrolling.
+        panel.layoutParams = paneLayoutParams(clipboardHeight())
         container.addView(panel)
-        showContentPane()
+        showContentPane(height = clipboardHeight(), hideKeys = true)
         currentPaneType = PaneType.TOOLS
 
         // Re-seed from Config on every open: whatever the panel last drew belongs to a previous
@@ -597,14 +601,16 @@ class KeyboardReceiver(
                 // Capture for null safety
                 val pane = emojiPane
 
-                // Show emoji pane in content container (keyboard stays visible below)
+                // The emoji pane takes the whole keyboard area and the keys are not drawn while
+                // it is up (ClipboardPanePolicy, 2026-12-05): Gboard's emoji grid replaces the
+                // keyboard, and a live keyboard under it only blocked the grid it was opened for.
                 container.removeAllViews()
                 // Detach pane from any existing parent first
                 (pane?.parent as? ViewGroup)?.removeView(pane)
                 // Set pane with explicit height
-                pane?.layoutParams = paneLayoutParams(contentPaneHeight)
+                pane?.layoutParams = paneLayoutParams(clipboardHeight())
                 container.addView(pane)
-                showContentPane()
+                showContentPane(height = clipboardHeight(), hideKeys = true)
 
                 // H-3: runtime (custom/decorative) themes need a programmatic repaint
                 pane?.let {
@@ -684,7 +690,7 @@ class KeyboardReceiver(
                 // Reset search mode and clear any previous search when showing clipboard pane
                 clipboardManager.resetSearchOnShow()
 
-                // Show clipboard pane in content container (keyboard stays visible below)
+                // Show clipboard pane in content container (it takes the whole keyboard area)
                 container.removeAllViews()
                 // Detach pane from any existing parent first
                 (clipboardPane.parent as? ViewGroup)?.removeView(clipboardPane)
@@ -753,12 +759,14 @@ class KeyboardReceiver(
                 // Inflate fresh GIF pane layout
                 val gifPaneView = keyboard2.inflate_view(R.layout.gif_pane) as ViewGroup
 
-                // Show GIF pane in content container (keyboard stays visible below)
+                // The GIF pane takes the whole keyboard area and the keys are not drawn while it
+                // is up (ClipboardPanePolicy, 2026-12-05): Gboard's GIF grid replaces the keyboard,
+                // and a live keyboard under it only blocked the grid it was opened for.
                 container.removeAllViews()
                 (gifPaneView.parent as? ViewGroup)?.removeView(gifPaneView)
-                gifPaneView.layoutParams = paneLayoutParams(contentPaneHeight)
+                gifPaneView.layoutParams = paneLayoutParams(clipboardHeight())
                 container.addView(gifPaneView)
-                showContentPane()
+                showContentPane(height = clipboardHeight(), hideKeys = true)
 
                 // H-3: runtime (custom/decorative) themes need a programmatic repaint
                 applyRuntimeThemeToPane(
