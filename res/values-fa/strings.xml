@@ -122,6 +122,7 @@
     <string name="clipboard_edit_duplicate">موردی با این محتوا از قبل وجود دارد</string>
     <string name="clipboard_edit_invalid">محتوا نمی‌تواند خالی باشد</string>
     <string name="clipboard_edit_error">به‌روزرسانی مورد ناموفق بود</string>
+    <string name="clipboard_action_paste_part">فقط «%1$s» را جای‌گذاری کنید</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: کپی خصوصی</string>

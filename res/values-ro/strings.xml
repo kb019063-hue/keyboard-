@@ -121,6 +121,7 @@
     <string name="clipboard_edit_duplicate">Există deja o intrare cu acest conținut</string>
     <string name="clipboard_edit_invalid">Conținutul nu poate fi gol</string>
     <string name="clipboard_edit_error">Actualizarea intrării a eșuat</string>
+    <string name="clipboard_action_paste_part">Lipește doar „%1$s”</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: Copie privată</string>

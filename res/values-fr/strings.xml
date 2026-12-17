@@ -89,6 +89,7 @@
     <string name="clipboard_edit_duplicate">Une entrée avec ce contenu existe déjà</string>
     <string name="clipboard_edit_invalid">Le contenu ne peut pas être vide</string>
     <string name="clipboard_edit_error">Échec de la mise à jour de l\'entrée</string>
+    <string name="clipboard_action_paste_part">Coller uniquement « %1$s »</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard : copie privée</string>

@@ -31,7 +31,10 @@ indefinitely. Out of the box, on the inherited defaults in `Config.kt`:
 | `CLIPBOARD_LIMIT_TYPE` | `count` | Limit by count (alternative: `size`, capped by `CLIPBOARD_SIZE_LIMIT_MB = 5`) |
 | `CLIPBOARD_PINNED_ENABLED` / `CLIPBOARD_TODO_ENABLED` | `true` | Pinned and todo tabs visible |
 
-Plus tags, regex search, inline editing, media capture, and export/import — all stored locally.
+Plus tags, regex search, inline editing, media capture, export/import, and Gboard's "paste only
+part of a clip" — holding a clip offers its email address, phone number, number, address, date
+or time on its own ([`docs/CLIPBOARD-PARTIAL-PASTE-2026-12-17.md`](docs/CLIPBOARD-PARTIAL-PASTE-2026-12-17.md)).
+All of it stored locally.
 
 Two defaults deliberately **withhold** entries, and are worth knowing about if you paste
 credentials a lot: `CLIPBOARD_EXCLUDE_PASSWORD_MANAGERS = true` and

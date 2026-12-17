@@ -99,6 +99,7 @@
     <string name="clipboard_edit_duplicate">Ya existe una entrada con este contenido</string>
     <string name="clipboard_edit_invalid">El contenido no puede estar vacío</string>
     <string name="clipboard_edit_error">No se pudo actualizar la entrada</string>
+    <string name="clipboard_action_paste_part">Pegar solo «%1$s»</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: copia privada</string>

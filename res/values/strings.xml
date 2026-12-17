@@ -281,6 +281,9 @@
     <string name="clipboard_back">Back to typing</string>
     <!-- Clipboard pane: row actions offered by holding a clip (2026-11-13). -->
     <string name="clipboard_action_paste">Paste</string>
+    <!-- Clipboard pane: Gboard's "paste only part of a clipped item" (2026-12-17).
+         The argument is the fragment itself, quoted in the locale's own style. -->
+    <string name="clipboard_action_paste_part">Paste only “%1$s”</string>
     <string name="clipboard_action_pin">Pin</string>
     <string name="clipboard_action_unpin">Unpin</string>
     <string name="clipboard_action_edit">Edit</string>
