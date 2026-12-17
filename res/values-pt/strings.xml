@@ -97,7 +97,14 @@
     <string name="clipboard_edit_duplicate">Já existe uma entrada com este conteúdo</string>
     <string name="clipboard_edit_invalid">O conteúdo não pode estar vazio</string>
     <string name="clipboard_edit_error">Falha ao atualizar a entrada</string>
-    <string name="clipboard_action_paste_part">Colar apenas “%1$s”</string>
+    <string name="clipboard_action_paste">Colar</string>
+<string name="clipboard_action_paste_part">Colar apenas “%1$s”</string>
+    <string name="clipboard_action_pin">Fixar</string>
+    <string name="clipboard_action_unpin">Desafixar</string>
+    <string name="clipboard_action_edit">Editar</string>
+    <string name="clipboard_action_expand">Mostrar tudo</string>
+    <string name="clipboard_action_delete">Excluir</string>
+    <string name="clipboard_action_copy">Copiar</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: Cópia privada</string>

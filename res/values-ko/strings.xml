@@ -98,7 +98,14 @@
     <string name="clipboard_edit_duplicate">이 내용의 항목이 이미 있습니다</string>
     <string name="clipboard_edit_invalid">내용은 비워 둘 수 없습니다</string>
     <string name="clipboard_edit_error">항목을 업데이트하지 못했습니다</string>
-    <string name="clipboard_action_paste_part">%1$s만 붙여넣기</string>
+    <string name="clipboard_action_paste">붙여넣기</string>
+<string name="clipboard_action_paste_part">%1$s만 붙여넣기</string>
+    <string name="clipboard_action_pin">고정</string>
+    <string name="clipboard_action_unpin">고정 해제</string>
+    <string name="clipboard_action_edit">편집</string>
+    <string name="clipboard_action_expand">모두 표시</string>
+    <string name="clipboard_action_delete">삭제</string>
+    <string name="clipboard_action_copy">복사</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: 비공개 복사</string>

@@ -121,7 +121,14 @@
     <string name="clipboard_edit_duplicate">Există deja o intrare cu acest conținut</string>
     <string name="clipboard_edit_invalid">Conținutul nu poate fi gol</string>
     <string name="clipboard_edit_error">Actualizarea intrării a eșuat</string>
-    <string name="clipboard_action_paste_part">Lipește doar „%1$s”</string>
+    <string name="clipboard_action_paste">Lipește</string>
+<string name="clipboard_action_paste_part">Lipește doar „%1$s”</string>
+    <string name="clipboard_action_pin">Fixează</string>
+    <string name="clipboard_action_unpin">Anulează fixarea</string>
+    <string name="clipboard_action_edit">Editează</string>
+    <string name="clipboard_action_expand">Afișează tot</string>
+    <string name="clipboard_action_delete">Șterge</string>
+    <string name="clipboard_action_copy">Copiază</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: Copie privată</string>

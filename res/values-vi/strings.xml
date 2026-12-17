@@ -126,7 +126,14 @@
     <string name="clipboard_edit_duplicate">Đã tồn tại mục có nội dung này</string>
     <string name="clipboard_edit_invalid">Nội dung không được để trống</string>
     <string name="clipboard_edit_error">Không cập nhật được mục</string>
-    <string name="clipboard_action_paste_part">Chỉ dán “%1$s”</string>
+    <string name="clipboard_action_paste">Dán</string>
+<string name="clipboard_action_paste_part">Chỉ dán “%1$s”</string>
+    <string name="clipboard_action_pin">Ghim</string>
+    <string name="clipboard_action_unpin">Bỏ ghim</string>
+    <string name="clipboard_action_edit">Sửa</string>
+    <string name="clipboard_action_expand">Hiện tất cả</string>
+    <string name="clipboard_action_delete">Xóa</string>
+    <string name="clipboard_action_copy">Sao chép</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: Sao chép riêng tư</string>

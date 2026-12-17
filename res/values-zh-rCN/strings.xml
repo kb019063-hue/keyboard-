@@ -96,7 +96,14 @@
     <string name="clipboard_edit_duplicate">已存在相同内容的条目</string>
     <string name="clipboard_edit_invalid">内容不能为空</string>
     <string name="clipboard_edit_error">更新条目失败</string>
-    <string name="clipboard_action_paste_part">仅粘贴“%1$s”</string>
+    <string name="clipboard_action_paste">粘贴</string>
+<string name="clipboard_action_paste_part">仅粘贴“%1$s”</string>
+    <string name="clipboard_action_pin">固定</string>
+    <string name="clipboard_action_unpin">取消固定</string>
+    <string name="clipboard_action_edit">编辑</string>
+    <string name="clipboard_action_expand">全部显示</string>
+    <string name="clipboard_action_delete">删除</string>
+    <string name="clipboard_action_copy">复制</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard：私密复制</string>

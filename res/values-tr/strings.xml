@@ -96,7 +96,14 @@
     <string name="clipboard_edit_duplicate">Bu içeriğe sahip bir kayıt zaten var</string>
     <string name="clipboard_edit_invalid">İçerik boş olamaz</string>
     <string name="clipboard_edit_error">Kayıt güncellenemedi</string>
-    <string name="clipboard_action_paste_part">Yalnızca “%1$s” yapıştır</string>
+    <string name="clipboard_action_paste">Yapıştır</string>
+<string name="clipboard_action_paste_part">Yalnızca “%1$s” yapıştır</string>
+    <string name="clipboard_action_pin">Sabitle</string>
+    <string name="clipboard_action_unpin">Sabitlemeyi kaldır</string>
+    <string name="clipboard_action_edit">Düzenle</string>
+    <string name="clipboard_action_expand">Tümünü göster</string>
+    <string name="clipboard_action_delete">Sil</string>
+    <string name="clipboard_action_copy">Kopyala</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: Özel kopya</string>

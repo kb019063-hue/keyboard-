@@ -397,7 +397,7 @@ This is the difference the repository's README leads with, and it is worth spell
 |---|---|---|
 | Default retention | About one hour for unpinned items; pinned items indefinitely | Unlimited count; never expires (`CLIPBOARD_HISTORY_LIMIT = 0`, `CLIPBOARD_HISTORY_DURATION = -1`) |
 | Capacity | A recent list plus pinned items; no user-configurable unlimited mode | Unlimited by default, with a per-item size cap (512 KB by default) and optional count/size limits |
-| Organisation | Recent and Pinned; long-press actions; bulk edit/delete | Pinned tab, to-do tab, tags, regex search, inline editing |
+| Organisation | Recent and Pinned; long-press actions; bulk edit/delete | Pinned tab, to-do tab, tags, regex search, inline editing, multi-select bulk actions (add to Pinned/Todos, merge, clean, delete) |
 | Paste only part of an item | Long-press offers the email address, phone number, number, address, date and time found in a clip | The same six kinds, offered in the held clip's sheet, detected locally (2026-12-17; [`CLIPBOARD-PARTIAL-PASTE-2026-12-17.md`](CLIPBOARD-PARTIAL-PASTE-2026-12-17.md)) |
 | Media | Text and images; optional screenshot capture | Text and media capture; local storage |
 | Export / portability | No documented export/import; local to the keyboard | Export/import supported |
@@ -565,7 +565,7 @@ will find the fork's model more useful.
 | **Voice cleanup** | Rambler on Pixel 11/10 series (except 10a); internet for full features | None | A niche but visible example of Gboard's Gemini integration. |
 | **Sign-to-text** | ASL→English via camera; Pixel 11 launch, December 2026 expansion; Android 17 + Gemini Intelligence | None | A major accessibility feature with no offline analogue in the fork. |
 | **Clipboard retention** | ~1 hour unpinned; pinned indefinitely; 24-hour beta option | Unlimited and non-expiring by default | Different retention models: Gboard's bounded tray versus the fork's unbounded archive. |
-| **Clipboard organisation** | Recent/Pinned; long-press actions; bulk edit | Tags, to-dos, regex search, inline editing, export/import | The fork is a workspace; Gboard is a short-term tray. |
+| **Clipboard organisation** | Recent/Pinned; long-press actions; bulk edit | Tags, to-dos, regex search, inline editing, multi-select bulk actions, export/import | The fork is a workspace; Gboard is a short-term tray. |
 | **Clipboard media** | Text and images; optional screenshots | Text and media capture | Both handle more than a text-only clipboard. |
 | **Sensitive data** | Local storage; Android sensitive-content protections; pinned items persist | Password-manager exclusions and `IS_SENSITIVE` support by default; configurable | Both can hold secrets; the fork exposes more explicit guardrails, not immunity. |
 | **Incognito** | Context-triggered (Chrome/private fields); learning suppressed; no universal manual switch documented | Manual session toggle; learning, autocorrect, auto-capitalisation and clipboard history suspended | Different UX for the same goal; the fork's switch is explicit, Gboard's is automatic. |
@@ -813,14 +813,15 @@ not that the feature is necessarily better or worse.
 | Voice | Gemini-powered cleanup of dictated speech (Rambler) | Yes, Pixel-first | No | Gboard-only |
 | Clipboard | Pinning entries | Yes | Yes | Shared |
 | Clipboard | Tap to paste | Yes | Yes | Shared |
-| Clipboard | Long-press item actions | Yes | Yes | Shared |
+| Clipboard | Long-press item actions | Yes | Yes; labelled in all 21 locales since 2026-12-17 | Shared |
+| Clipboard | Multi-select bulk actions (add to Pinned/Todos, merge, clean, delete) | Bulk edit/delete | Yes | Shared |
 | Clipboard | Swipe a row sideways to delete | Yes | Yes | Shared; fork offers a short undo window |
 | Clipboard | Retention window | ~1 hour unpinned; pinned indefinitely | Unlimited, never expires | Deliberate divergence |
 | Clipboard | Configurable retention | Beta only (1–24 hours) | Optional count/size limits | Divergent; Gboard's control is bounded |
 | Clipboard | Paste only part of a clip (email, phone, number, address, date, time) | Yes, documented in its help | Yes, since 2026-12-17 | Shared; the fork detects the sections locally |
 | Clipboard | Tags, to-dos, regex search, inline editing | No documented equivalent | Yes | Fork-only |
 | Clipboard | Export / import of history | No documented path | Yes | Fork-only |
-| Clipboard | Save recent screenshots into the tray | Optional setting | No | Gboard-only |
+| Clipboard | Save recent screenshots into the tray | Optional setting | No | Gboard-only; reading recent screenshots needs media access, which this app never requests |
 | Clipboard | Paste as plain text | Long-press option; beta shortcut | Command available | Shared in substance; different entry point |
 | Clipboard | Full-text search across entries | Not documented | Yes | Fork-only |
 | Search | In-keyboard web search | Removed around 2020 | Never present | Neither; not a current difference |

@@ -51,6 +51,22 @@ class TranslationCoverageDriftTest {
         "provenance_usage_count",
     )
 
+    /**
+     * Clipboard long-press row actions (2026-12-17). The menu shipped with seven of its twelve
+     * labels English-only: `Paste`, `Pin`, `Unpin`, `Edit`, `Show all`, `Delete` and `Copy` existed
+     * in `values/` only, so every translated build fell back to English for most of the menu while
+     * "Paste only …" and the bulk actions were translated. They are pinned here so the fallback
+     * cannot come back, and [everyRowActionInTheSourceIsTranslatedEverywhere] adds the other half:
+     * a row action added to the code without a place in this set (and in every locale) fails.
+     */
+    private val clipboardRowActions = setOf(
+        "clipboard_action_paste", "clipboard_action_paste_part",
+        "clipboard_action_pin", "clipboard_action_unpin", "clipboard_action_edit",
+        "clipboard_action_expand", "clipboard_action_delete", "clipboard_action_copy",
+        "clipboard_action_add_to_pinned", "clipboard_action_add_to_todos",
+        "clipboard_action_merge", "clipboard_action_clean",
+    )
+
     /** Names that MUST be `<plurals>` everywhere — the code calls `getQuantityString`. */
     private val requiredPlurals = setOf(
         "dict_word_too_long_for_swipe_msg",
@@ -81,7 +97,7 @@ class TranslationCoverageDriftTest {
         "multilang_pack_view_notice", "multilang_pack_notice_title",
         "multilang_pack_notice_missing",
 
-    ) + convertedCountPlurals
+    ) + convertedCountPlurals + clipboardRowActions
 
     /**
      * How many of the 21 locales must carry a value textually DIFFERENT from the default
@@ -181,6 +197,26 @@ class TranslationCoverageDriftTest {
             return items
         }
         throw AssertionError("${file.path} has no <plurals name=\"$name\">")
+    }
+
+    /**
+     * The other half of the row-action pin: the pinned set must be exactly what the code uses.
+     * Without this, a new `R.string.clipboard_action_*` would be checked by nothing, and a
+     * deleted one would leave a stale translation requirement.
+     */
+    @Test fun everyRowActionInTheSourceIsTranslatedEverywhere() {
+        val used = sortedSetOf<String>()
+        val src = File("src/main/kotlin")
+        assertTrue("source directory missing — run from the project root", src.isDirectory)
+        src.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { file ->
+            Regex("R\\.string\\.(clipboard_action_[a-z_]+)").findAll(file.readText())
+                .forEach { used += it.groupValues[1] }
+        }
+        assertTrue("no R.string.clipboard_action_* found — the scan is broken, not a pass", used.isNotEmpty())
+        assertEquals(
+            "clipboard row actions in the source drifted from the pinned, translated set",
+            clipboardRowActions.sorted(), used.toList()
+        )
     }
 
     /**
