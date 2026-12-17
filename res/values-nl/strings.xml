@@ -97,7 +97,14 @@
     <string name="clipboard_edit_duplicate">Er bestaat al een item met deze inhoud</string>
     <string name="clipboard_edit_invalid">Inhoud mag niet leeg zijn</string>
     <string name="clipboard_edit_error">Bijwerken van item mislukt</string>
-    <string name="clipboard_action_paste_part">Alleen ‘%1$s’ plakken</string>
+    <string name="clipboard_action_paste">Plakken</string>
+<string name="clipboard_action_paste_part">Alleen ‘%1$s’ plakken</string>
+    <string name="clipboard_action_pin">Vastmaken</string>
+    <string name="clipboard_action_unpin">Losmaken</string>
+    <string name="clipboard_action_edit">Bewerken</string>
+    <string name="clipboard_action_expand">Alles tonen</string>
+    <string name="clipboard_action_delete">Verwijderen</string>
+    <string name="clipboard_action_copy">Kopiëren</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: Privé kopiëren</string>

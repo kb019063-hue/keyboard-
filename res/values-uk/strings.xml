@@ -96,7 +96,14 @@
     <string name="clipboard_edit_duplicate">Запис із таким вмістом уже існує</string>
     <string name="clipboard_edit_invalid">Вміст не може бути порожнім</string>
     <string name="clipboard_edit_error">Не вдалося оновити запис</string>
-    <string name="clipboard_action_paste_part">Вставити лише «%1$s»</string>
+    <string name="clipboard_action_paste">Вставити</string>
+<string name="clipboard_action_paste_part">Вставити лише «%1$s»</string>
+    <string name="clipboard_action_pin">Закріпити</string>
+    <string name="clipboard_action_unpin">Відкріпити</string>
+    <string name="clipboard_action_edit">Редагувати</string>
+    <string name="clipboard_action_expand">Показати все</string>
+    <string name="clipboard_action_delete">Видалити</string>
+    <string name="clipboard_action_copy">Копіювати</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: Приватне копіювання</string>

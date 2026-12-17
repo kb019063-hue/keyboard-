@@ -87,7 +87,14 @@
     <string name="clipboard_edit_duplicate">Запись с таким содержимым уже существует</string>
     <string name="clipboard_edit_invalid">Содержимое не может быть пустым</string>
     <string name="clipboard_edit_error">Не удалось обновить запись</string>
-    <string name="clipboard_action_paste_part">Вставить только «%1$s»</string>
+    <string name="clipboard_action_paste">Вставить</string>
+<string name="clipboard_action_paste_part">Вставить только «%1$s»</string>
+    <string name="clipboard_action_pin">Закрепить</string>
+    <string name="clipboard_action_unpin">Открепить</string>
+    <string name="clipboard_action_edit">Изменить</string>
+    <string name="clipboard_action_expand">Показать всё</string>
+    <string name="clipboard_action_delete">Удалить</string>
+    <string name="clipboard_action_copy">Копировать</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: Приватное копирование</string>
