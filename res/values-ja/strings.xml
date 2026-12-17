@@ -97,6 +97,7 @@
     <string name="clipboard_edit_duplicate">この内容の項目はすでに存在します</string>
     <string name="clipboard_edit_invalid">内容を空にすることはできません</string>
     <string name="clipboard_edit_error">項目の更新に失敗しました</string>
+    <string name="clipboard_action_paste_part">「%1$s」だけを貼り付け</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: プライベートコピー</string>

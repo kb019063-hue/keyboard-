@@ -96,6 +96,7 @@
     <string name="clipboard_edit_duplicate">Wpis o tej treści już istnieje</string>
     <string name="clipboard_edit_invalid">Treść nie może być pusta</string>
     <string name="clipboard_edit_error">Nie udało się zaktualizować wpisu</string>
+    <string name="clipboard_action_paste_part">Wklej tylko „%1$s”</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: Kopiowanie prywatne</string>

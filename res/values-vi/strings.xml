@@ -126,6 +126,7 @@
     <string name="clipboard_edit_duplicate">Đã tồn tại mục có nội dung này</string>
     <string name="clipboard_edit_invalid">Nội dung không được để trống</string>
     <string name="clipboard_edit_error">Không cập nhật được mục</string>
+    <string name="clipboard_action_paste_part">Chỉ dán “%1$s”</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: Sao chép riêng tư</string>

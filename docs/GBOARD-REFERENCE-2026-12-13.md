@@ -390,6 +390,7 @@ This is the difference the repository's README leads with, and it is worth spell
 | Default retention | About one hour for unpinned items; pinned items indefinitely | Unlimited count; never expires (`CLIPBOARD_HISTORY_LIMIT = 0`, `CLIPBOARD_HISTORY_DURATION = -1`) |
 | Capacity | A recent list plus pinned items; no user-configurable unlimited mode | Unlimited by default, with a per-item size cap (512 KB by default) and optional count/size limits |
 | Organisation | Recent and Pinned; long-press actions; bulk edit/delete | Pinned tab, to-do tab, tags, regex search, inline editing |
+| Paste only part of an item | Long-press offers the email address, phone number, number, address, date and time found in a clip | The same six kinds, offered in the held clip's sheet, detected locally (2026-12-17; [`CLIPBOARD-PARTIAL-PASTE-2026-12-17.md`](CLIPBOARD-PARTIAL-PASTE-2026-12-17.md)) |
 | Media | Text and images; optional screenshot capture | Text and media capture; local storage |
 | Export / portability | No documented export/import; local to the keyboard | Export/import supported |
 | Sensitive data | Local storage; pinned items persist | Password-manager entries excluded by default; Android 13+ `IS_SENSITIVE` flag respected by default; both configurable |
@@ -800,6 +801,7 @@ not that the feature is necessarily better or worse.
 | Clipboard | Swipe a row sideways to delete | Yes | Yes | Shared; fork offers a short undo window |
 | Clipboard | Retention window | ~1 hour unpinned; pinned indefinitely | Unlimited, never expires | Deliberate divergence |
 | Clipboard | Configurable retention | Beta only (1–24 hours) | Optional count/size limits | Divergent; Gboard's control is bounded |
+| Clipboard | Paste only part of a clip (email, phone, number, address, date, time) | Yes, documented in its help | Yes, since 2026-12-17 | Shared; the fork detects the sections locally |
 | Clipboard | Tags, to-dos, regex search, inline editing | No documented equivalent | Yes | Fork-only |
 | Clipboard | Export / import of history | No documented path | Yes | Fork-only |
 | Clipboard | Save recent screenshots into the tray | Optional setting | No | Gboard-only |

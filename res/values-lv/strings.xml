@@ -96,6 +96,7 @@
     <string name="clipboard_edit_duplicate">Ieraksts ar šādu saturu jau pastāv</string>
     <string name="clipboard_edit_invalid">Saturs nevar būt tukšs</string>
     <string name="clipboard_edit_error">Neizdevās atjaunināt ierakstu</string>
+    <string name="clipboard_action_paste_part">Ielīmēt tikai “%1$s”</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: Privāta kopēšana</string>

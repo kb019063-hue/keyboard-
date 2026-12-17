@@ -39,6 +39,7 @@ import tribixbite.cleverkeys.clipboard.ClipboardBulkPlans
 import tribixbite.cleverkeys.clipboard.ClipboardCleanResult
 import tribixbite.cleverkeys.clipboard.ClipboardCopyResult
 import tribixbite.cleverkeys.clipboard.ClipboardPendingDeletion
+import tribixbite.cleverkeys.clipboard.ClipboardSections
 import tribixbite.cleverkeys.clipboard.ClipboardSwipePolicy
 import tribixbite.cleverkeys.clipboard.ClipboardSwipeTracker
 import tribixbite.cleverkeys.clipboard.ClipboardProvenance
@@ -1366,16 +1367,34 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
      * the system-clipboard copy live here.
      */
     private fun showEntryActions(entry: ClipboardEntry, pos: Int, expand: () -> Unit) {
-        val labels = ArrayList<String>(6)
-        val actions = ArrayList<() -> Unit>(6)
-        fun offer(labelRes: Int, action: () -> Unit) {
-            labels.add(context.getString(labelRes))
+        val labels = ArrayList<String>(8)
+        val actions = ArrayList<() -> Unit>(8)
+        fun offerLabel(label: String, action: () -> Unit) {
+            labels.add(label)
             actions.add(action)
         }
+        fun offer(labelRes: Int, action: () -> Unit) = offerLabel(context.getString(labelRes), action)
 
         offer(R.string.clipboard_action_paste) {
             paste_entry(pos)
             onPasteDone?.invoke()
+        }
+        // Gboard's "paste only part of it" (2026-12-17): a copied signature, delivery note or
+        // mail header usually carries one value the user actually wants — an address, a phone
+        // number, an OTP. The detector is [ClipboardSections]; the label carries the fragment
+        // itself because that is the only honest way to say what will land in the field.
+        if (!entry.isMedia) {
+            for (section in ClipboardSections.sectionsOf(entry.content)) {
+                offerLabel(
+                    context.getString(
+                        R.string.clipboard_action_paste_part,
+                        ClipboardSections.labelSnippet(section)
+                    )
+                ) {
+                    ClipboardHistoryService.paste(section.text)
+                    onPasteDone?.invoke()
+                }
+            }
         }
         if (entry.isMedia) {
             // A media clip cannot be edited inline (edit_entry returns early); showing all is

@@ -101,6 +101,7 @@
     <string name="clipboard_edit_duplicate">Ein Eintrag mit diesem Inhalt existiert bereits</string>
     <string name="clipboard_edit_invalid">Der Inhalt darf nicht leer sein</string>
     <string name="clipboard_edit_error">Eintrag konnte nicht aktualisiert werden</string>
+    <string name="clipboard_action_paste_part">Nur „%1$s“ einfügen</string>
 
     <!-- #156 Private copy -->
     <string name="private_copy_toolbar_label">Mr. Brown\'s Keyboard: Privates Kopieren</string>
