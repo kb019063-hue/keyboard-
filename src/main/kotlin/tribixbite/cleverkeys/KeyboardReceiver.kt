@@ -992,8 +992,15 @@ class KeyboardReceiver(
             VoiceTypingConfig.PREF_SELF_TEST,
             VoiceTypingConfig.DEFAULT_SELF_TEST
         )
+        // Spoken punctuation is read at the press: the toggle applies to the next session, and a
+        // session already listening keeps the setting it started with.
+        val spokenPunctuation = Config.safeGetBoolean(
+            prefs,
+            VoiceTypingConfig.PREF_SPOKEN_PUNCTUATION,
+            VoiceTypingConfig.DEFAULT_SPOKEN_PUNCTUATION
+        )
         val voiceImeAvailable = VoiceImeSwitcher.has_voice_ime(subtypeManager.inputMethodManager)
-        when (dictation().press(mode, selfTest, voiceImeAvailable, dictationSink)) {
+        when (dictation().press(mode, selfTest, voiceImeAvailable, dictationSink, spokenPunctuation)) {
             DictationPolicy.Press.SWITCH_TO_VOICE_IME -> {
                 if (!VoiceImeSwitcher.switch_to_voice_ime(
                         keyboard2,

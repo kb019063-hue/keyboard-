@@ -2497,4 +2497,6 @@
     <string name="cmd_one_handed_toggle_desc">Klavyeyi küçültüp bir yana yanaştırır, böylece bir başparmakla erişilir</string>
     <string name="cmd_one_handed_side">Tek elle tarafını değiştir</string>
     <string name="cmd_one_handed_side_desc">Küçültülmüş klavyeyi ekranın diğer yanına taşır</string>
+    <string name="voice_typing_spoken_punctuation_title">Sözlü Noktalama</string>
+    <string name="voice_typing_spoken_punctuation_desc">Dikte sırasında “period”, “comma”, “question mark”, “new line” gibi sözcükleri noktalama işaretine dönüştürür. Varsayılan olarak kapalı, çünkü “a period of rest” bir cümledir, nokta değil.</string>
 </resources>

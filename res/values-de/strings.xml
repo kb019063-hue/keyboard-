@@ -2506,4 +2506,6 @@
     <string name="cmd_one_handed_toggle_desc">Tastatur verkleinern und an eine Seite rücken, damit ein Daumen sie erreicht</string>
     <string name="cmd_one_handed_side">Einhandseite wechseln</string>
     <string name="cmd_one_handed_side_desc">Verschiebt die verkleinerte Tastatur auf die andere Bildschirmseite</string>
+    <string name="voice_typing_spoken_punctuation_title">Gesprochene Satzzeichen</string>
+    <string name="voice_typing_spoken_punctuation_desc">Wandelt beim Diktieren Wörter wie “period”, “comma”, “question mark” und “new line” in Satzzeichen um. Standardmäßig aus, denn “a period of rest” ist ein Satz, kein Punkt.</string>
 </resources>

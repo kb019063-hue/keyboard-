@@ -148,6 +148,7 @@ object SettingsResetPolicy {
         // Voice typing (phase 4 part 1) - keys kept in sync with voice/VoiceTypingConfig.kt
         put(VoiceTypingConfig.PREF_MODE, Defaults.VOICE_TYPING_MODE)
         put(VoiceTypingConfig.PREF_SELF_TEST, Defaults.VOICE_TYPING_SELF_TEST)
+        put(VoiceTypingConfig.PREF_SPOKEN_PUNCTUATION, Defaults.VOICE_TYPING_SPOKEN_PUNCTUATION)
         put("print_all_key_symbols", Defaults.PRINT_ALL_KEY_SYMBOLS)
         put("suggestion_strip_always_visible", Defaults.SUGGESTION_STRIP_ALWAYS_VISIBLE)
         put("split_enabled", Defaults.SPLIT_ENABLED)

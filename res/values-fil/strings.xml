@@ -2498,4 +2498,6 @@
     <string name="cmd_one_handed_toggle_desc">Paliitin ang keyboard at isandal sa isang gilid para maabot ng isang hinlalaki</string>
     <string name="cmd_one_handed_side">Ilipat ang Gilid ng Isang Kamay</string>
     <string name="cmd_one_handed_side_desc">Ilipat ang pinaliit na keyboard sa kabilang gilid ng screen</string>
+    <string name="voice_typing_spoken_punctuation_title">Binibigkas na Bantas</string>
+    <string name="voice_typing_spoken_punctuation_desc">Ginagawang bantas ang mga salitang “period”, “comma”, “question mark”, “new line” at katulad habang nagdidikta. Naka-off bilang default, dahil ang “a period of rest” ay pangungusap, hindi tuldok.</string>
 </resources>

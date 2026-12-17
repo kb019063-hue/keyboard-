@@ -88,6 +88,19 @@ internal fun SettingsActivity.InputBehaviorSection() {
                         saveSetting(VoiceTypingConfig.PREF_SELF_TEST, enabled)
                     }
                 )
+                // Spoken punctuation (2026-12-17): "period", "comma", "new line" and the rest of
+                // Gboard's advanced-voice-typing commands become characters. Off by default -
+                // "a period of rest" is a sentence, not a full stop - so the switch is opt-in and
+                // its description names the trade the user is making.
+                SettingsSwitch(
+                    title = stringResource(R.string.voice_typing_spoken_punctuation_title),
+                    description = stringResource(R.string.voice_typing_spoken_punctuation_desc),
+                    checked = voiceTypingSpokenPunctuation,
+                    onCheckedChange = { enabled ->
+                        voiceTypingSpokenPunctuation = enabled
+                        saveSetting(VoiceTypingConfig.PREF_SPOKEN_PUNCTUATION, enabled)
+                    }
+                )
                 // The self-check runs the same chain the mic key depends on (recogniser,
                 // permission, advertised languages, audio focus) and shows which link broke —
                 // the report that turns "the mic doesn't work" into a diagnosis. The result is a

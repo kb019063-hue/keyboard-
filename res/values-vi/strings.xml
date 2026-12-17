@@ -2469,4 +2469,6 @@
     <string name="cmd_one_handed_toggle_desc">Thu nhỏ bàn phím và dồn về một bên để một ngón cái với tới</string>
     <string name="cmd_one_handed_side">Đổi bên cho chế độ một tay</string>
     <string name="cmd_one_handed_side_desc">Di chuyển bàn phím thu nhỏ sang bên kia màn hình</string>
+    <string name="voice_typing_spoken_punctuation_title">Dấu câu đọc thành tiếng</string>
+    <string name="voice_typing_spoken_punctuation_desc">Trong khi đọc chính tả, đổi các từ “period”, “comma”, “question mark”, “new line” và tương tự thành dấu câu. Mặc định tắt vì “a period of rest” là một câu, không phải dấu chấm.</string>
 </resources>

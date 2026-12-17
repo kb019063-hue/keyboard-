@@ -2439,4 +2439,6 @@
     <string name="cmd_one_handed_toggle_desc">缩小键盘并靠向一侧，方便单手拇指操作</string>
     <string name="cmd_one_handed_side">切换单手方向</string>
     <string name="cmd_one_handed_side_desc">将缩小的键盘移到屏幕另一侧</string>
+    <string name="voice_typing_spoken_punctuation_title">语音标点</string>
+    <string name="voice_typing_spoken_punctuation_desc">听写时将“period”“comma”“question mark”“new line”等词转换为标点符号。默认关闭，因为“a period of rest”是一句话，而不是句号。</string>
 </resources>

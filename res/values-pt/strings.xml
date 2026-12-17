@@ -2531,4 +2531,6 @@
     <string name="cmd_one_handed_toggle_desc">Reduz o teclado e encosta-o a um lado para que um polegar o alcance</string>
     <string name="cmd_one_handed_side">Mudar o lado de uma mão</string>
     <string name="cmd_one_handed_side_desc">Move o teclado reduzido para o outro lado do ecrã</string>
+    <string name="voice_typing_spoken_punctuation_title">Pontuação ditada</string>
+    <string name="voice_typing_spoken_punctuation_desc">Durante o ditado, transforma palavras como “period”, “comma”, “question mark” e “new line” em pontuação. Desativado por padrão: “a period of rest” é uma frase, não um ponto.</string>
 </resources>

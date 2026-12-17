@@ -522,6 +522,7 @@ object Defaults {
     // these mirror its defaults the way every other Defaults entry mirrors its owner.
     const val VOICE_TYPING_MODE = VoiceTypingConfig.DEFAULT_MODE
     const val VOICE_TYPING_SELF_TEST = VoiceTypingConfig.DEFAULT_SELF_TEST
+    const val VOICE_TYPING_SPOKEN_PUNCTUATION = VoiceTypingConfig.DEFAULT_SPOKEN_PUNCTUATION
     // Calm key labels (phase 4 part 2): off means one corner hint per character key and none on
     // functional keys; on is the dense Unexpected-Keyboard rendering this tree shipped with.
     const val PRINT_ALL_KEY_SYMBOLS = false

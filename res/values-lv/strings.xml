@@ -2542,4 +2542,6 @@
     <string name="cmd_one_handed_toggle_desc">Samazina tastatūru un piebīda to vienā malā, lai to sasniegtu ar vienu īkšķi</string>
     <string name="cmd_one_handed_side">Mainīt vienas rokas pusi</string>
     <string name="cmd_one_handed_side_desc">Pārvieto samazināto tastatūru uz otru ekrāna pusi</string>
+    <string name="voice_typing_spoken_punctuation_title">Izrunātā pieturzīme</string>
+    <string name="voice_typing_spoken_punctuation_desc">Diktēšanas laikā pārvērš vārdus “period”, “comma”, “question mark”, “new line” un līdzīgus pieturzīmēs. Pēc noklusējuma izslēgts, jo “a period of rest” ir teikums, nevis punkts.</string>
 </resources>

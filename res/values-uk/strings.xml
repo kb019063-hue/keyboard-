@@ -2587,4 +2587,6 @@
     <string name="cmd_one_handed_toggle_desc">Зменшує клавіатуру й присуває її до одного краю, щоб дістав великий палець</string>
     <string name="cmd_one_handed_side">Змінити бік для однієї руки</string>
     <string name="cmd_one_handed_side_desc">Переміщує зменшену клавіатуру на інший бік екрана</string>
+    <string name="voice_typing_spoken_punctuation_title">Промовлені розділові знаки</string>
+    <string name="voice_typing_spoken_punctuation_desc">Під час диктування перетворює слова “period”, “comma”, “question mark”, “new line” та подібні на розділові знаки. Типово вимкнено, бо “a period of rest” — це речення, а не крапка.</string>
 </resources>

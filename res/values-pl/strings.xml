@@ -2586,4 +2586,6 @@
     <string name="cmd_one_handed_toggle_desc">Zmniejsza klawiaturę i przysuwa ją do jednej strony, by dosięgnął jej jeden kciuk</string>
     <string name="cmd_one_handed_side">Przełącz stronę jednej ręki</string>
     <string name="cmd_one_handed_side_desc">Przenosi zmniejszoną klawiaturę na drugą stronę ekranu</string>
+    <string name="voice_typing_spoken_punctuation_title">Punktacja mówiona</string>
+    <string name="voice_typing_spoken_punctuation_desc">Podczas dyktowania zamienia słowa “period”, “comma”, “question mark”, “new line” i podobne na znaki interpunkcyjne. Domyślnie wyłączone, bo “a period of rest” to zdanie, nie kropka.</string>
 </resources>

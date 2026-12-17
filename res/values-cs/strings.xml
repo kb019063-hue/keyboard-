@@ -2576,4 +2576,6 @@
     <string name="cmd_one_handed_toggle_desc">Zmenší klávesnici a přisune ji k jedné straně, aby na ni dosáhl jeden palec</string>
     <string name="cmd_one_handed_side">Přepnout stranu pro jednu ruku</string>
     <string name="cmd_one_handed_side_desc">Přesune zmenšenou klávesnici na druhou stranu obrazovky</string>
+    <string name="voice_typing_spoken_punctuation_title">Vyslovovaná interpunkce</string>
+    <string name="voice_typing_spoken_punctuation_desc">Během diktování mění slova “period”, “comma”, “question mark”, “new line” a podobná na interpunkci. Ve výchozím stavu vypnuto: “a period of rest” je věta, ne tečka.</string>
 </resources>

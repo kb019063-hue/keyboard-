@@ -2486,4 +2486,6 @@
     <string name="cmd_one_handed_toggle_desc">Verkleint het toetsenbord en schuift het naar één kant zodat één duim het bereikt</string>
     <string name="cmd_one_handed_side">Eénhandige kant wisselen</string>
     <string name="cmd_one_handed_side_desc">Verplaatst het verkleinde toetsenbord naar de andere kant van het scherm</string>
+    <string name="voice_typing_spoken_punctuation_title">Gesproken leestekens</string>
+    <string name="voice_typing_spoken_punctuation_desc">Zet tijdens dicteren woorden als “period”, “comma”, “question mark” en “new line” om in leestekens. Standaard uit, want “a period of rest” is een zin, geen punt.</string>
 </resources>

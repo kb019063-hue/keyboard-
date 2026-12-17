@@ -172,6 +172,14 @@ Google's documentation distinguishes ordinary on-device transcription from corre
 flows that are processed server-side. Those are separate paths, not one blanket claim, and the
 distinction is worth preserving in any comparison with the fork's microphone hand-off.
 
+That distinction is also where the fork can meet Gboard. Since 2026-12-17 this keyboard ships an
+opt-in subset of the punctuation commands — "period", "comma", "question mark", "new line" and
+their siblings become characters while dictating
+([`DICTATION-SPOKEN-PUNCTUATION-2026-12-17.md`](DICTATION-SPOKEN-PUNCTUATION-2026-12-17.md)). It is
+a fixed word list and a local string transform, off by default because "a period of rest" is a
+sentence. The correction and rich-formatting commands stay out: those are the server-side paths
+described above, not something a word list can reproduce.
+
 Handwriting lets users write printed or cursive characters directly on the keyboard area; Gboard
 predicts spaces and can accept a stylus or finger. It is not available in every language, and the
 iOS build does not offer it. Handwriting is a useful accessibility and input-method feature, but it
@@ -551,7 +559,7 @@ will find the fork's model more useful.
 | **Platforms** | Android, Android TV, Wear OS, iOS (frozen since 2022) | Android phones/tablets only | Gboard has broader device reach; its iOS app is not actively developed. |
 | **Distribution** | Google Play; preinstalled on many devices | GitHub rolling debug APK; CI builds | Different audiences and support models; not directly comparable. |
 | **Typing engine** | Proprietary prediction and glide recognition | Local prediction; open ONNX gesture engine | Both support glide typing; the implementation and tuning differ. |
-| **Voice input** | Google speech recognition; advanced modes on Pixel; some flows send audio to Google | Mic key delegates to the device speech recogniser; may be cloud | The fork does not own the recogniser; "offline" depends on the device. |
+| **Voice input** | Google speech recognition; advanced modes on Pixel; some flows send audio to Google | Mic key delegates to the device speech recogniser; may be cloud. Opt-in spoken punctuation is local (2026-12-17) | The fork does not own the recogniser; "offline" depends on the device. Punctuation commands are the one advanced-mode behaviour reproduced locally. |
 | **Handwriting** | Yes, language-dependent; not on iOS | Not a headline feature in this repository | Gboard's handwriting is a distinct input mode; the fork's scope is tap/glide/voice. |
 | **AI writing tools** | Proofread, Rephrase, tone, Emojify, Elaborate, Shorten; device-gated | None | The largest capability gap; adding it would require a model and a privacy decision. |
 | **Voice cleanup** | Rambler on Pixel 11/10 series (except 10a); internet for full features | None | A niche but visible example of Gboard's Gemini integration. |
@@ -588,6 +596,14 @@ constraint, not an implementation detail. Features that require Google's cloud �
 rewriting, cloud translation, sign-to-text — are not merely unported; they conflict with the
 promise the fork makes. A future on-device model could change that, but it would be a new product
 decision with its own memory, latency and privacy implications.
+
+**Spoken punctuation is reproduced locally, and only that part.** Gboard's advanced voice typing is
+a bundle: punctuation commands, correction commands and formatting. The fork implements the first,
+because it is a fixed word list ([`DICTATION-SPOKEN-PUNCTUATION-2026-12-17.md`](DICTATION-SPOKEN-PUNCTUATION-2026-12-17.md)),
+and declines the rest, because correction and formatting are language-model behaviour served from
+Google's cloud. Shipping the local slice keeps the comparison honest: the gap narrows where a word
+list is enough, and stays where it is not. It is also off by default — "a period of rest" is an
+ordinary sentence — so the switch names the trade it makes.
 
 **The manual incognito toggle is a deliberate control.** Gboard's context-triggered incognito is
 well suited to Chrome private tabs and password fields; the fork adds an explicit session-level
@@ -793,7 +809,7 @@ not that the feature is necessarily better or worse.
 | Typing | Handwriting recognition | Yes, language-dependent | No | Gboard-only |
 | Typing | Screen-context personalisation of suggestions | Pixel 11 variant | No | Gboard-only |
 | Voice | Voice typing | Yes | Yes | Shared mechanism; the fork delegates to the system recogniser |
-| Voice | Advanced punctuation and correction commands | Yes, device-dependent | Not as a keyboard feature | Gboard-only |
+| Voice | Advanced punctuation and correction commands | Yes, device-dependent | Punctuation commands opt-in since 2026-12-17; correction commands not implemented | Shared subset; correction and formatting remain Gboard-only |
 | Voice | Gemini-powered cleanup of dictated speech (Rambler) | Yes, Pixel-first | No | Gboard-only |
 | Clipboard | Pinning entries | Yes | Yes | Shared |
 | Clipboard | Tap to paste | Yes | Yes | Shared |
