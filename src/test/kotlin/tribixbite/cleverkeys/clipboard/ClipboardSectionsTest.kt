@@ -130,6 +130,55 @@ class ClipboardSectionsTest {
     fun aDocumentIsNotScannedAtAll() {
         val document = "kofi@example.com " + "x".repeat(ClipboardSections.MAX_SCAN_CHARS)
         assertThat(sections(document)).isEmpty()
+        // The guard is a ceiling, not an off-by-one: a clip exactly at the limit is still scanned.
+        val atLimit = "kofi@example.com " +
+            "x".repeat(ClipboardSections.MAX_SCAN_CHARS - "kofi@example.com ".length)
+        assertThat(sections(atLimit).map { it.text }).containsExactly("kofi@example.com")
+    }
+
+    /**
+     * The invariants the wiring relies on, over thousands of clips built from the shapes this
+     * detector exists for. `ClipboardHistoryView` pastes `section.text` and nothing else, so a
+     * section whose [ClipboardSections.Section.start]/[ClipboardSections.Section.end] disagree
+     * with its text — or one that overlaps another — would paste text the user never saw. The
+     * seed is fixed, so a failure here is reproducible.
+     */
+    @Test
+    fun everySectionIsATrimmedNonOverlappingSubstringOfItsClip() {
+        val tokens = listOf(
+            "12 Independence Avenue, Accra", "kofi@example.com", "+233 55 123 4567", "024 123 4567",
+            "2026-12-17", "17/12/2026", "17 December 2026", "Dec 17, 2026", "14:30", "9 am",
+            "7 p.m.", "483920", "1,234.56", "hello", "the", "road", "street", "Order", "shipped",
+            "2026", "1990-2000", "2 apples", "I am", "http://x.y/z", "\u2713", "\uD83D\uDE00",
+            "na\u00efve", "O'Brien", "12A", "(555) 010-9999", ",", ".", ";", "|", " - ", "\n",
+            "\r\n", "  ", "averylongtokenwithoutbreaks" + "x".repeat(50),
+        )
+        val random = kotlin.random.Random(20261217)
+        repeat(2_000) {
+            val clip = buildString {
+                repeat(random.nextInt(0, 12)) { append(tokens[random.nextInt(tokens.size)]) }
+            }
+            val sections = sections(clip)
+            val whole = clip.trim()
+            assertThat(sections.size).isAtMost(ClipboardSections.MAX_SECTIONS)
+            for (section in sections) {
+                assertThat(section.start).isAtLeast(0)
+                assertThat(section.end).isAtMost(clip.length)
+                assertThat(section.end).isGreaterThan(section.start)
+                assertThat(clip.substring(section.start, section.end))
+                    .isEqualTo(section.text)
+                assertThat(section.text).isNotEqualTo(whole)
+                assertThat(ClipboardSections.labelSnippet(section).length)
+                    .isAtMost(ClipboardSections.LABEL_CHARS)
+            }
+            for (i in sections.indices) {
+                for (j in i + 1 until sections.size) {
+                    val a = sections[i]
+                    val b = sections[j]
+                    assertThat(a.start >= b.end || b.start >= a.end).isTrue()
+                }
+            }
+        }
     }
 
     @Test

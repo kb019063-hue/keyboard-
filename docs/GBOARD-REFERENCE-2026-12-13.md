@@ -390,9 +390,7 @@ This is the difference the repository's README leads with, and it is worth spell
 | Default retention | About one hour for unpinned items; pinned items indefinitely | Unlimited count; never expires (`CLIPBOARD_HISTORY_LIMIT = 0`, `CLIPBOARD_HISTORY_DURATION = -1`) |
 | Capacity | A recent list plus pinned items; no user-configurable unlimited mode | Unlimited by default, with a per-item size cap (512 KB by default) and optional count/size limits |
 | Organisation | Recent and Pinned; long-press actions; bulk edit/delete | Pinned tab, to-do tab, tags, regex search, inline editing |
-| Paste only part of an item | Long-press offers the email address, phone number, number, address,
-  date and time found in a clip | The same six kinds, offered in the held clip's sheet, detected
-  locally (2026-12-17; [`CLIPBOARD-PARTIAL-PASTE-2026-12-17.md`](CLIPBOARD-PARTIAL-PASTE-2026-12-17.md)) | Shared; the detection heuristic is the fork's own |
+| Paste only part of an item | Long-press offers the email address, phone number, number, address, date and time found in a clip | The same six kinds, offered in the held clip's sheet, detected locally (2026-12-17; [`CLIPBOARD-PARTIAL-PASTE-2026-12-17.md`](CLIPBOARD-PARTIAL-PASTE-2026-12-17.md)) |
 | Media | Text and images; optional screenshot capture | Text and media capture; local storage |
 | Export / portability | No documented export/import; local to the keyboard | Export/import supported |
 | Sensitive data | Local storage; pinned items persist | Password-manager entries excluded by default; Android 13+ `IS_SENSITIVE` flag respected by default; both configurable |
