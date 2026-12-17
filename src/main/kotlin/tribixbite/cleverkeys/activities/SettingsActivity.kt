@@ -295,6 +295,8 @@ class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPreferen
     // self-test switch that proves the commit path without a microphone.
     internal var voiceTypingModeIndex by mutableIntStateOf(VoiceTypingConfig.indexOf(VoiceTypingConfig.modeOf(Defaults.VOICE_TYPING_MODE)))
     internal var voiceTypingSelfTest by mutableStateOf(Defaults.VOICE_TYPING_SELF_TEST)
+    internal var voiceTypingSpokenPunctuation by
+        mutableStateOf(Defaults.VOICE_TYPING_SPOKEN_PUNCTUATION)
     // Calm key labels (phase 4 part 2)
     internal var printAllKeySymbols by mutableStateOf(Defaults.PRINT_ALL_KEY_SYMBOLS)
     internal var suggestionStripAlwaysVisible by mutableStateOf(Defaults.SUGGESTION_STRIP_ALWAYS_VISIBLE)

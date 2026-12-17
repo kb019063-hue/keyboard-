@@ -299,6 +299,10 @@ internal fun SettingsActivity.loadCurrentSettings() {
             VoiceTypingConfig.modeOf(prefs.getSafeString(VoiceTypingConfig.PREF_MODE, Defaults.VOICE_TYPING_MODE))
         )
         voiceTypingSelfTest = prefs.getSafeBoolean(VoiceTypingConfig.PREF_SELF_TEST, Defaults.VOICE_TYPING_SELF_TEST)
+        voiceTypingSpokenPunctuation = prefs.getSafeBoolean(
+            VoiceTypingConfig.PREF_SPOKEN_PUNCTUATION,
+            Defaults.VOICE_TYPING_SPOKEN_PUNCTUATION
+        )
         printAllKeySymbols = prefs.getSafeBoolean("print_all_key_symbols", Defaults.PRINT_ALL_KEY_SYMBOLS)
         suggestionStripAlwaysVisible = prefs.getSafeBoolean("suggestion_strip_always_visible", Defaults.SUGGESTION_STRIP_ALWAYS_VISIBLE)
         clipboardHistoryLimit = prefs.getSafeString("clipboard_history_limit", Defaults.CLIPBOARD_HISTORY_LIMIT).toIntOrNull() ?: Defaults.CLIPBOARD_HISTORY_LIMIT_FALLBACK
@@ -418,6 +422,10 @@ internal fun SettingsActivity.loadCurrentSettings() {
             VoiceTypingConfig.modeOf(prefs.getSafeString(VoiceTypingConfig.PREF_MODE, Defaults.VOICE_TYPING_MODE))
         )
         voiceTypingSelfTest = prefs.getSafeBoolean(VoiceTypingConfig.PREF_SELF_TEST, Defaults.VOICE_TYPING_SELF_TEST)
+        voiceTypingSpokenPunctuation = prefs.getSafeBoolean(
+            VoiceTypingConfig.PREF_SPOKEN_PUNCTUATION,
+            Defaults.VOICE_TYPING_SPOKEN_PUNCTUATION
+        )
         printAllKeySymbols = prefs.getSafeBoolean("print_all_key_symbols", Defaults.PRINT_ALL_KEY_SYMBOLS)
         suggestionStripAlwaysVisible = prefs.getSafeBoolean("suggestion_strip_always_visible", Defaults.SUGGESTION_STRIP_ALWAYS_VISIBLE)
         customTerminalPackages = prefs.getSafeString("custom_terminal_packages", Defaults.CUSTOM_TERMINAL_PACKAGES)

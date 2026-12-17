@@ -18,10 +18,19 @@ object VoiceTypingConfig {
     const val PREF_MODE = "voice_typing_mode"
     const val PREF_SELF_TEST = "voice_typing_self_test"
 
+    /**
+     * Spoken punctuation (2026-12-17): "period", "comma", "question mark", "new line" and the
+     * rest of Gboard's advanced-voice-typing commands become the characters while dictating.
+     * Off by default: "a period of rest" is ordinary English, and an always-on converter would
+     * punctuate it. See [SpokenPunctuation] and `docs/GBOARD-REFERENCE-2026-12-13.md` Appendix C.
+     */
+    const val PREF_SPOKEN_PUNCTUATION = "voice_typing_spoken_punctuation"
+
     const val MODE_DICTATION = "dictation"
     const val MODE_SWITCH_IME = "switch_ime"
     const val DEFAULT_MODE = MODE_DICTATION
     const val DEFAULT_SELF_TEST = false
+    const val DEFAULT_SPOKEN_PUNCTUATION = false
 
     /**
      * The modes in the order the settings dropdown lists them. [indexOf] and [rawOf] both go

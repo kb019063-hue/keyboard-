@@ -109,7 +109,7 @@ class SettingsDefaultsDriftTest {
             "sound_enabled", "sound_volume", "incognito_enabled",
             "floating_enabled", "floating_width_percent", "floating_x_fraction",
             "floating_y_fraction", "split_enabled", "split_gap_percent",
-            "voice_typing_mode", "voice_typing_self_test",
+            "voice_typing_mode", "voice_typing_self_test", "voice_typing_spoken_punctuation",
             "print_all_key_symbols", "suggestion_strip_always_visible",
         )
         assertThat(expectedKeys.filterNot { it in SETTINGS_DEFAULTS }).isEmpty()
@@ -120,6 +120,8 @@ class SettingsDefaultsDriftTest {
             .isEqualTo(PrefValue.FloatV(Defaults.FLOATING_X_FRACTION))
         assertThat(SETTINGS_DEFAULTS["voice_typing_mode"])
             .isEqualTo(PrefValue.Str(Defaults.VOICE_TYPING_MODE))
+        assertThat(SETTINGS_DEFAULTS["voice_typing_spoken_punctuation"])
+            .isEqualTo(PrefValue.Bool(Defaults.VOICE_TYPING_SPOKEN_PUNCTUATION))
         assertThat(SETTINGS_DEFAULTS["print_all_key_symbols"])
             .isEqualTo(PrefValue.Bool(Defaults.PRINT_ALL_KEY_SYMBOLS))
     }

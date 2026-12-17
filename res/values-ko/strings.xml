@@ -2441,4 +2441,6 @@
     <string name="cmd_one_handed_toggle_desc">키보드를 줄여 한쪽으로 붙여 엄지 하나로 닿게 합니다</string>
     <string name="cmd_one_handed_side">한 손 모드 방향 전환</string>
     <string name="cmd_one_handed_side_desc">줄어든 키보드를 화면 반대쪽으로 옮깁니다</string>
+    <string name="voice_typing_spoken_punctuation_title">말로 하는 문장 부호</string>
+    <string name="voice_typing_spoken_punctuation_desc">받아쓰기 중 “period”, “comma”, “question mark”, “new line” 같은 단어를 문장 부호로 바꿁니다. 기본값은 꺼짐입니다. “a period of rest”는 문장이지 마침표가 아니기 때문입니다.</string>
 </resources>

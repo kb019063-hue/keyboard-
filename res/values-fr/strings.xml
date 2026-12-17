@@ -2541,4 +2541,6 @@
     <string name="cmd_one_handed_toggle_desc">Réduit le clavier et le colle à un côté pour qu\'un pouce puisse l\'atteindre</string>
     <string name="cmd_one_handed_side">Changer de côté (une main)</string>
     <string name="cmd_one_handed_side_desc">Déplace le clavier réduit de l\'autre côté de l\'écran</string>
+    <string name="voice_typing_spoken_punctuation_title">Ponctuation dictée</string>
+    <string name="voice_typing_spoken_punctuation_desc">Transforme en ponctuation les mots “period”, “comma”, “question mark”, “new line” et similaires pendant la dictée. Désactivé par défaut : “a period of rest” est une phrase, pas un point.</string>
 </resources>

@@ -2558,4 +2558,6 @@
     <string name="cmd_one_handed_toggle_desc">Micșorează tastatura și o lipește de o parte ca să ajungă un deget mare</string>
     <string name="cmd_one_handed_side">Schimbă partea pentru o mână</string>
     <string name="cmd_one_handed_side_desc">Mută tastatura micșorată în cealaltă parte a ecranului</string>
+    <string name="voice_typing_spoken_punctuation_title">Punctuație dictată</string>
+    <string name="voice_typing_spoken_punctuation_desc">În timpul dictării transformă cuvinte precum “period”, “comma”, “question mark” și “new line” în semne de punctuație. Dezactivat implicit, fiindcă “a period of rest” este o propoziție, nu un punct.</string>
 </resources>

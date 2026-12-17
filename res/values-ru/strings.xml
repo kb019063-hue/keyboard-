@@ -2581,4 +2581,6 @@
     <string name="cmd_one_handed_toggle_desc">Уменьшает клавиатуру и сдвигает её в сторону, чтобы до неё достал большой палец</string>
     <string name="cmd_one_handed_side">Сменить сторону для одной руки</string>
     <string name="cmd_one_handed_side_desc">Переносит уменьшенную клавиатуру на другую сторону экрана</string>
+    <string name="voice_typing_spoken_punctuation_title">Проговариваемые знаки</string>
+    <string name="voice_typing_spoken_punctuation_desc">Во время диктовки превращает слова “period”, “comma”, “question mark”, “new line” и подобные в знаки препинания. По умолчанию выключено: “a period of rest” — это предложение, а не точка.</string>
 </resources>

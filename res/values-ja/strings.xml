@@ -2440,4 +2440,6 @@
     <string name="cmd_one_handed_toggle_desc">キーボードを小さくして片側に寄せ、片手の親指で届くようにします</string>
     <string name="cmd_one_handed_side">片手モードの側を切り替え</string>
     <string name="cmd_one_handed_side_desc">小さくしたキーボードを画面の反対側へ移動します</string>
+    <string name="voice_typing_spoken_punctuation_title">音声句読点</string>
+    <string name="voice_typing_spoken_punctuation_desc">音声入力中に「period」「comma」「question mark」「new line」などの単語を句読点に変換します。初期設定ではオフです。「a period of rest」は文であり、ピリオドではないからです。</string>
 </resources>

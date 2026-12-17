@@ -121,6 +121,9 @@ internal class DictationController(
     private var audioManager: AudioManager? = null
     private var focusHeld = false
 
+    /** Whether this session's finished transcript gets [SpokenPunctuation]. Set by [press]. */
+    private var spokenPunctuation = false
+
     @Suppress("DEPRECATION")
     private fun requestAudioFocus() {
         if (focusHeld) return
@@ -207,7 +210,12 @@ internal class DictationController(
         mode: VoiceTypingConfig.Mode,
         selfTest: Boolean,
         voiceImeAvailable: Boolean,
-        sink: Sink
+        sink: Sink,
+        /**
+         * Spoken punctuation for this session (2026-12-17). Read at the press, not at the commit,
+         * so toggling the switch during a session cannot half-convert one transcript.
+         */
+        spokenPunctuation: Boolean = false
     ): DictationPolicy.Press {
         val recognizerAvailable = recognizerAvailable()
         val permissionGranted = permissionGranted()
@@ -229,6 +237,7 @@ internal class DictationController(
                 "askedBefore=$askedForPermission voiceIme=$voiceImeAvailable decision=$decision"
         )
         this.sink = sink
+        this.spokenPunctuation = spokenPunctuation
         when (decision) {
             DictationPolicy.Press.START_LISTENING -> {
                 sessionActive = true
@@ -534,9 +543,12 @@ internal class DictationController(
 
     private fun commit(text: String) {
         val target = sink ?: return
+        // One funnel for every commit (final result, partial fallback, self-test), so spoken
+        // punctuation can never apply to only some of the paths a transcript reaches the field by.
+        val delivered = if (spokenPunctuation) SpokenPunctuation.apply(text) else text
         val prefix = DictationPolicy.commitPrefix(target.textBeforeCursor())
-        target.commitText(prefix + text)
-        Log.i(TAG, "committed ${prefix.length + text.length} characters")
+        target.commitText(prefix + delivered)
+        Log.i(TAG, "committed ${prefix.length + delivered.length} characters")
     }
 
     /**

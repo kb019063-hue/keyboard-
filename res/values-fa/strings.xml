@@ -2524,4 +2524,6 @@
     <string name="cmd_one_handed_toggle_desc">صفحه‌کلید را کوچک می‌کند و به یک طرف می‌چسباند تا با یک انگشت برسد</string>
     <string name="cmd_one_handed_side">تغییر طرف حالت یک‌دستی</string>
     <string name="cmd_one_handed_side_desc">صفحه‌کلید کوچک‌شده را به طرف دیگر صفحه می‌برد</string>
+    <string name="voice_typing_spoken_punctuation_title">نشانه‌گذاری گفتاری</string>
+    <string name="voice_typing_spoken_punctuation_desc">هنگام دیکته، واژه‌هایی مانند “period”، “comma”، “question mark” و “new line” را به نشانه‌های نگارشی تبدیل می‌کند. به‌طور پیش‌فرض خاموش است، چون “a period of rest” یک جمله است، نه نقطه.</string>
 </resources>

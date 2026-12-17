@@ -173,6 +173,8 @@ internal val SETTINGS_DEFAULTS: Map<String, PrefValue> = mapOf(
     SplitConfig.PREF_GAP_PERCENT to PrefValue.IntV(Defaults.SPLIT_GAP_PERCENT),
     VoiceTypingConfig.PREF_MODE to PrefValue.Str(Defaults.VOICE_TYPING_MODE),
     VoiceTypingConfig.PREF_SELF_TEST to PrefValue.Bool(Defaults.VOICE_TYPING_SELF_TEST),
+    VoiceTypingConfig.PREF_SPOKEN_PUNCTUATION to
+        PrefValue.Bool(Defaults.VOICE_TYPING_SPOKEN_PUNCTUATION),
     "print_all_key_symbols" to PrefValue.Bool(Defaults.PRINT_ALL_KEY_SYMBOLS),
     "suggestion_strip_always_visible" to PrefValue.Bool(Defaults.SUGGESTION_STRIP_ALWAYS_VISIBLE),
     "show_exact_typed_word" to PrefValue.Bool(Defaults.SHOW_EXACT_TYPED_WORD),
