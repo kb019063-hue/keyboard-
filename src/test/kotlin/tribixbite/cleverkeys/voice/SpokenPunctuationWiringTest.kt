@@ -115,7 +115,8 @@ class SpokenPunctuationWiringTest {
         val desc = Regex("""<string name="voice_typing_spoken_punctuation_desc">([^<]+)</string>""")
         val missing = mutableListOf<String>()
         locales.forEach { locale ->
-            val path = if (locale == "values") File(resDir, "strings.xml") else File(resDir, "$locale/strings.xml")
+            // "values" is a directory like any other here: res/values/strings.xml, not res/strings.xml.
+            val path = File(resDir, "$locale/strings.xml")
             val text = path.readText()
             if (title.find(text) == null || desc.find(text) == null) missing += locale
         }
