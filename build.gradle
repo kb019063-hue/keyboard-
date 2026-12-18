@@ -1422,6 +1422,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: the manual incognito toggle's five suspensions are wired through the
     // folded *Effective getters; a raw-pref read would silently re-enable a feature.
     'tribixbite.cleverkeys.IncognitoSuspensionTest',
+    // 2026-12-17 audit: the "highlighted entry IS what space commits" wiring -- one resolver,
+    // two consumers -- which the 2,053-disagreement bug of 2026-10-11 came from.
+    'tribixbite.cleverkeys.autocorrect.SpaceCommitWiringTest',
     'tribixbite.cleverkeys.SuggestionPillPolicyTest',
     'tribixbite.cleverkeys.ToolbarCompactPolicyTest',
     'tribixbite.cleverkeys.FloatingConfigTest',
