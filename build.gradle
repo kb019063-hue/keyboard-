@@ -1423,6 +1423,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: the size-based history limit deleted the NEWEST clips (inverted
     // running total); the eviction direction is now a pure policy with its survivors pinned.
     'tribixbite.cleverkeys.clipboard.ClipboardSizeLimitPolicyTest',
+    // 2026-12-17 audit: "this keyboard keeps them indefinitely" -- the two defaults are now a
+    // pure retention policy asked at every deletion gate, and the README table must agree.
+    'tribixbite.cleverkeys.clipboard.ClipboardRetentionTest',
     // 2026-12-17 audit: the manual incognito toggle's five suspensions are wired through the
     // folded *Effective getters; a raw-pref read would silently re-enable a feature.
     'tribixbite.cleverkeys.IncognitoSuspensionTest',

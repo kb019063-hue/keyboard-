@@ -23,6 +23,7 @@ import tribixbite.cleverkeys.clipboard.ClipboardBulkPlans
 import tribixbite.cleverkeys.clipboard.ClipboardCatchUp
 import tribixbite.cleverkeys.clipboard.ClipboardCleanResult
 import tribixbite.cleverkeys.clipboard.ClipboardCopyResult
+import tribixbite.cleverkeys.clipboard.ClipboardRetentionPolicy
 import tribixbite.cleverkeys.clipboard.sanitize.SanitizationConfig
 import tribixbite.cleverkeys.clipboard.sanitize.systemClipboardRewrite
 import java.io.InputStreamReader
@@ -168,7 +169,7 @@ class ClipboardHistoryService private constructor(ctx: Context) {
      */
     private fun reconcileExpiredEntries() {
         val ttlMs = getHistoryTtlMs()
-        if (ttlMs == Long.MAX_VALUE) {
+        if (!ClipboardRetentionPolicy.ttlExpires(ttlMs)) {
             _database.rescueExpiredEntries()
         } else {
             val (_, expiredMediaPaths) = _database.cleanupExpiredEntries()
@@ -330,7 +331,7 @@ class ClipboardHistoryService private constructor(ctx: Context) {
     fun clearExpiredAndGetHistory(): List<ClipboardEntry> {
         // Only run time-based cleanup when user has a finite duration set
         val ttlMs = getHistoryTtlMs()
-        if (ttlMs != Long.MAX_VALUE) {
+        if (ClipboardRetentionPolicy.ttlExpires(ttlMs)) {
             val (_, expiredMediaPaths) = _database.cleanupExpiredEntries()
             expiredMediaPaths.forEach { mediaPath ->
                 if (!_database.isMediaPathReferenced(mediaPath)) {
@@ -390,7 +391,7 @@ class ClipboardHistoryService private constructor(ctx: Context) {
      * routinely lives for days. Internal for direct JVM-test access.
      */
     internal fun pruneByCountAndCleanMedia(maxHistorySize: Int) {
-        if (maxHistorySize <= 0) return
+        if (!ClipboardRetentionPolicy.countLimitPrunes(maxHistorySize)) return
         val (_, mediaPaths) = _database.applySizeLimit(maxHistorySize)
         for (path in mediaPaths) {
             if (!_database.isMediaPathReferenced(path)) _mediaManager.deleteMedia(path)
@@ -1328,7 +1329,7 @@ class ClipboardHistoryService private constructor(ctx: Context) {
 
             if (e) {
                 // Re-enable: rescue stale entries if "never expire" is set, then re-register
-                if (getHistoryTtlMs() == Long.MAX_VALUE) {
+                if (!ClipboardRetentionPolicy.ttlExpires(getHistoryTtlMs())) {
                     _service!!._database.rescueExpiredEntries()
                 }
                 _service!!.addCurrentClip()
@@ -1371,7 +1372,7 @@ class ClipboardHistoryService private constructor(ctx: Context) {
             // Re-read fresh config from SharedPreferences
             Config.globalConfig().reloadClipboardDuration()
             val ttlMs = getHistoryTtlMs()
-            if (ttlMs == Long.MAX_VALUE) {
+            if (!ClipboardRetentionPolicy.ttlExpires(ttlMs)) {
                 _service!!._database.rescueExpiredEntries()
             }
         }
