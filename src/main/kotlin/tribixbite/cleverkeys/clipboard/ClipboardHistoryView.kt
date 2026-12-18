@@ -38,6 +38,8 @@ import kotlinx.coroutines.withContext
 import tribixbite.cleverkeys.clipboard.ClipboardBulkPlans
 import tribixbite.cleverkeys.clipboard.ClipboardCleanResult
 import tribixbite.cleverkeys.clipboard.ClipboardCopyResult
+import tribixbite.cleverkeys.clipboard.ClipboardEntryAction
+import tribixbite.cleverkeys.clipboard.ClipboardEntryMenu
 import tribixbite.cleverkeys.clipboard.ClipboardPendingDeletion
 import tribixbite.cleverkeys.clipboard.ClipboardSections
 import tribixbite.cleverkeys.clipboard.ClipboardSwipePolicy
@@ -1367,53 +1369,62 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
      * the system-clipboard copy live here.
      */
     private fun showEntryActions(entry: ClipboardEntry, pos: Int, expand: () -> Unit) {
-        val labels = ArrayList<String>(8)
-        val actions = ArrayList<() -> Unit>(8)
+        val labels = ArrayList<String>(12)
+        val actions = ArrayList<() -> Unit>(12)
         fun offerLabel(label: String, action: () -> Unit) {
             labels.add(label)
             actions.add(action)
         }
         fun offer(labelRes: Int, action: () -> Unit) = offerLabel(context.getString(labelRes), action)
 
-        offer(R.string.clipboard_action_paste) {
-            paste_entry(pos)
-            onPasteDone?.invoke()
-        }
-        // Gboard's "paste only part of it" (2026-12-17): a copied signature, delivery note or
-        // mail header usually carries one value the user actually wants — an address, a phone
-        // number, an OTP. The detector is [ClipboardSections]; the label carries the fragment
-        // itself because that is the only honest way to say what will land in the field.
-        if (!entry.isMedia) {
-            for (section in ClipboardSections.sectionsOf(entry.content)) {
-                offerLabel(
-                    context.getString(
-                        R.string.clipboard_action_paste_part,
-                        ClipboardSections.labelSnippet(section)
-                    )
-                ) {
-                    ClipboardHistoryService.paste(section.text)
-                    onPasteDone?.invoke()
+        // Which actions this tab offers is [ClipboardEntryMenu]'s decision (2026-12-17 audit): the
+        // sheet used to offer Pin with the Pinned tab disabled — storing a copy the user could not
+        // see — and omitted the row's Add to Todos.
+        val cfg = Config.globalConfig()
+        for (action in ClipboardEntryMenu.actionsFor(
+            currentTab, entry.isMedia, cfg.clipboard_pinned_enabled, cfg.clipboard_todo_enabled
+        )) {
+            when (action) {
+                ClipboardEntryAction.PASTE -> {
+                    offer(R.string.clipboard_action_paste) {
+                        paste_entry(pos)
+                        onPasteDone?.invoke()
+                    }
+                    // Gboard's "paste only part of it" (2026-12-17): a copied signature, delivery
+                    // note or mail header usually carries one value the user actually wants — an
+                    // address, a phone number, an OTP. The detector is [ClipboardSections]; the
+                    // label carries the fragment itself because that is the only honest way to say
+                    // what will land in the field. Inserted right after Paste, before the rest.
+                    if (!entry.isMedia) {
+                        for (section in ClipboardSections.sectionsOf(entry.content)) {
+                            offerLabel(
+                                context.getString(
+                                    R.string.clipboard_action_paste_part,
+                                    ClipboardSections.labelSnippet(section)
+                                )
+                            ) {
+                                ClipboardHistoryService.paste(section.text)
+                                onPasteDone?.invoke()
+                            }
+                        }
+                    }
                 }
+                ClipboardEntryAction.SHOW_ALL -> offer(R.string.clipboard_action_expand) { expand() }
+                ClipboardEntryAction.EDIT -> offer(R.string.clipboard_action_edit) {
+                    if (!isEditing()) edit_entry(pos)
+                }
+                ClipboardEntryAction.PIN -> offer(R.string.clipboard_action_pin) { pin_entry(pos) }
+                ClipboardEntryAction.UNPIN -> offer(R.string.clipboard_action_unpin) { pin_entry(pos) }
+                ClipboardEntryAction.ADD_TO_TODOS -> offer(R.string.clipboard_action_add_to_todos) {
+                    todo_entry(pos)
+                }
+                // The pre-2026-11-13 long-press action, now one entry in the sheet.
+                ClipboardEntryAction.COPY -> offer(R.string.clipboard_action_copy) {
+                    copyEntryToSystemClipboard(entry)
+                }
+                ClipboardEntryAction.DELETE -> offer(R.string.clipboard_action_delete) { delete_entry(pos) }
             }
         }
-        if (entry.isMedia) {
-            // A media clip cannot be edited inline (edit_entry returns early); showing all is
-            // the only browse action it has.
-            offer(R.string.clipboard_action_expand) { expand() }
-        } else {
-            offer(R.string.clipboard_action_expand) { expand() }
-            offer(R.string.clipboard_action_edit) { if (!isEditing()) edit_entry(pos) }
-        }
-        when (currentTab) {
-            ClipboardTab.HISTORY -> offer(R.string.clipboard_action_pin) { pin_entry(pos) }
-            ClipboardTab.PINNED -> offer(R.string.clipboard_action_unpin) { pin_entry(pos) }
-            ClipboardTab.TODOS -> Unit
-        }
-        if (!entry.isMedia) {
-            // The pre-2026-11-13 long-press action, now one entry in the sheet.
-            offer(R.string.clipboard_action_copy) { copyEntryToSystemClipboard(entry) }
-        }
-        offer(R.string.clipboard_action_delete) { delete_entry(pos) }
 
         val themed = ContextThemeWrapper(context, Config.globalConfig().theme)
         val dialog = AlertDialog.Builder(themed)
