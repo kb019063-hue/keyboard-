@@ -1411,6 +1411,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: the long-press sheet's action set is a pure plan -- it offered Pin with
     // the Pinned tab disabled (a copy the user could not open) and omitted the row's Add to Todos.
     'tribixbite.cleverkeys.clipboard.ClipboardEntryMenuTest',
+    // 2026-12-17 audit: the private-clipboard exposure gate as a registry -- a new
+    // setPrimaryClip in main fails until its author records why it cannot carry private content.
+    'tribixbite.cleverkeys.clipboard.PrivateClipboardExposureGateTest',
     'tribixbite.cleverkeys.SuggestionPillPolicyTest',
     'tribixbite.cleverkeys.ToolbarCompactPolicyTest',
     'tribixbite.cleverkeys.FloatingConfigTest',
