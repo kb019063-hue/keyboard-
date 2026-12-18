@@ -822,7 +822,7 @@
     <string name="multilang_quick_toggle_header">Rychlé přepínání jazyka</string>
     <string name="multilang_quick_toggle_desc">Nastavte náhradní jazyky pro příkazy rychlého přepnutí. Přiřaďte PRIMARY_LANG_TOGGLE nebo SECONDARY_LANG_TOGGLE krátkému tahu libovolné klávesy.</string>
     <string name="multilang_packs_header">Jazykové balíčky</string>
-    <string name="multilang_packs_desc">Importujte další jazykové slovníky ze souborů ZIP. Balíčky stáhněte externě a importujte je zde (není potřeba oprávnění k internetu).</string>
+    <string name="multilang_packs_desc">Importujte další jazykové slovníky ze souborů ZIP. Balíčky stáhněte externě a importujte je zde (klávesnice je nikdy nestahuje sama)</string>
     <string name="multilang_browse_packs">Procházet dostupné balíčky ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">Nainstalováno: %1$d jazykový balíček</item><item quantity="few">Nainstalováno: %1$d jazykové balíčky</item><item quantity="many">Nainstalováno: %1$d jazykových balíčků</item><item quantity="other">Nainstalováno: %1$d jazykových balíčků</item></plurals>
     <string name="multilang_import_pack">Importovat balíček</string>

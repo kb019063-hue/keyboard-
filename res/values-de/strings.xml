@@ -838,7 +838,7 @@
     <string name="multilang_quick_toggle_header">Schneller Sprachwechsel</string>
     <string name="multilang_quick_toggle_desc">Alternative Sprachen für schnelle Wechselbefehle konfigurieren. Weisen Sie PRIMARY_LANG_TOGGLE oder SECONDARY_LANG_TOGGLE dem kurzen Wischen einer beliebigen Taste zu.</string>
     <string name="multilang_packs_header">Sprachpakete</string>
-    <string name="multilang_packs_desc">Zusätzliche Sprachwörterbücher aus ZIP-Dateien importieren. Pakete extern herunterladen und hier importieren (keine Internetberechtigung nötig).</string>
+    <string name="multilang_packs_desc">Zusätzliche Sprachwörterbücher aus ZIP-Dateien importieren. Pakete extern herunterladen und hier importieren (die Tastatur lädt sie nie selbst herunter)</string>
     <string name="multilang_browse_packs">Verfügbare Pakete ansehen ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">Installiert: %1$d Sprachpaket</item><item quantity="other">Installiert: %1$d Sprachpakete</item></plurals>
     <string name="multilang_import_pack">Paket importieren</string>

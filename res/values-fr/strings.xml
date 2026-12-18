@@ -826,7 +826,7 @@
     <string name="multilang_quick_toggle_header">Bascule rapide de langue</string>
     <string name="multilang_quick_toggle_desc">Configurez des langues alternatives pour les commandes de bascule rapide. Assignez PRIMARY_LANG_TOGGLE ou SECONDARY_LANG_TOGGLE au glissé court de n\'importe quelle touche.</string>
     <string name="multilang_packs_header">Paquets de langue</string>
-    <string name="multilang_packs_desc">Importez des dictionnaires de langue supplémentaires depuis des fichiers ZIP. Téléchargez les paquets ailleurs et importez-les ici (aucune permission Internet requise).</string>
+    <string name="multilang_packs_desc">Importez des dictionnaires de langue supplémentaires depuis des fichiers ZIP. Téléchargez les paquets ailleurs et importez-les ici (le clavier ne les télécharge jamais lui-même)</string>
     <string name="multilang_browse_packs">Parcourir les paquets disponibles ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">Installé : %1$d paquet de langue</item><item quantity="many">Installés : %1$d paquets de langue</item><item quantity="other">Installés : %1$d paquets de langue</item></plurals>
     <string name="multilang_import_pack">Importer un paquet</string>

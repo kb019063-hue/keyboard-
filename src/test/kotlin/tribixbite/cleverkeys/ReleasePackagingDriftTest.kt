@@ -212,14 +212,11 @@ class ReleasePackagingDriftTest {
     // v1.0.0 — "Complete privacy (no network access)"
     // =========================================================================
 
-    /** Declared `<uses-permission>` names, with XML comments stripped first. */
-    private fun declaredPermissions(xml: String): Set<String> {
-        val withoutComments = xml.replace(Regex("""<!--[\s\S]*?-->"""), "")
-        return Regex("""<uses-permission[^>]*android:name="([^"]+)"""")
-            .findAll(withoutComments)
-            .map { it.groupValues[1] }
-            .toSet()
-    }
+    /**
+     * Declared `<uses-permission>` names. Shared with [NetworkPledgeTest] — the copy of this
+     * check that is not skipped in this fork — so the two cannot drift apart again.
+     */
+    private fun declaredPermissions(xml: String): Set<String> = NetworkPledge.declaredPermissions(xml)
 
     @Test
     fun manifestRequestsNoNetworkPermission() {
@@ -229,14 +226,7 @@ class ReleasePackagingDriftTest {
         // personal dictionary the suggestion pipeline reads.
         assertWithMessage("the release manifest's full permission set")
             .that(main)
-            .containsExactly(
-                "android.permission.VIBRATE",
-                "android.permission.READ_USER_DICTIONARY",
-                // Self-defined signature permission (I-8): gates the pre-26 debug
-                // receivers against third-party broadcast injection. Grantable only
-                // to same-signature apps; grants no capability to this app itself.
-                "tribixbite.cleverkeys.permission.SET_DEBUG_MODE",
-            )
+            .isEqualTo(NetworkPledge.ALLOWED_PERMISSIONS)
         // The debug overlay merges into the debug APK; assert it adds none either, so an
         // instrumented-test convenience cannot become a shipped permission.
         val debugManifest = File("src/debug/AndroidManifest.xml")
@@ -244,7 +234,7 @@ class ReleasePackagingDriftTest {
             assertWithMessage("the debug manifest overlay must not add permissions")
                 .that(declaredPermissions(debugManifest.readText())).isEmpty()
         }
-        for (forbidden in FORBIDDEN_PERMISSIONS) {
+        for (forbidden in NetworkPledge.FORBIDDEN_PERMISSIONS) {
             assertWithMessage("'no network access' forbids $forbidden in any manifest")
                 .that(main).doesNotContain(forbidden)
         }
@@ -255,17 +245,7 @@ class ReleasePackagingDriftTest {
         // A missing INTERNET permission already makes a socket throw, but that is a runtime
         // crash rather than a design guarantee. This pins the stronger, published claim:
         // production code contains no client of a network stack at all.
-        val offenders = mutableListOf<String>()
-        val sourceRoot = File("src/main/kotlin")
-        check(sourceRoot.isDirectory) { "src/main/kotlin not found (wrong CWD?)" }
-        sourceRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { file ->
-            file.readLines().forEachIndexed { index, line ->
-                val code = line.substringBefore("//")
-                for (api in NETWORK_API_PATTERNS) {
-                    if (api.containsMatchIn(code)) offenders += "${file.path}:${index + 1}: ${api.pattern}"
-                }
-            }
-        }
+        val offenders = NetworkPledge.networkApiOffenders()
         assertWithMessage(
             "production Kotlin must not reference a network API — the INTERNET permission is " +
                 "for the system speech recogniser, not for a client in this app"
@@ -572,42 +552,11 @@ class ReleasePackagingDriftTest {
          */
         val PREFIX_BOOST_ERA_VERSIONS = listOf("1.2.2", "1.2.5", "1.2.8")
 
-        /**
-         * 2026-11-04: `android.permission.INTERNET` left this list by owner decision — the mic
-         * key hands audio to the device's speech recogniser, and a recogniser that proxies
-         * recognition under the caller's UID needs it. The app's own sources still open no
-         * socket (pinned by [productionSourcesCallNoNetworkApi]), and the network-STATE
-         * permissions stay forbidden: nothing here enumerates or observes connectivity.
-         */
-        val FORBIDDEN_PERMISSIONS = listOf(
-            "android.permission.ACCESS_NETWORK_STATE",
-            "android.permission.ACCESS_WIFI_STATE",
-        )
-
-        /**
-         * Network client APIs. Deliberately narrow — `Uri.parse` + `ACTION_VIEW` (the GitHub
-         * link in the launcher) hands the URL to the browser and is NOT network access by
-         * this app, so it is not listed.
-         */
-        val NETWORK_APIS = listOf(
-            "java.net.URL",
-            "java.net.Socket",
-            "java.net.HttpURLConnection",
-            "HttpURLConnection",
-            "openConnection(",
-            "okhttp3",
-            "retrofit2",
-            "java.net.DatagramSocket",
-            "javax.net.ssl",
-        )
-
-        /**
-         * Word-boundary-anchored when the pattern ends in a word character, so
-         * `java.net.URL` cannot substring-match `java.net.URLDecoder` — a pure
-         * string transform with no network capability (bit the D-2 percent-decode).
-         */
-        val NETWORK_API_PATTERNS = NETWORK_APIS.map { api ->
-            Regex(Regex.escape(api) + if (api.last().isLetterOrDigit()) """\b""" else "")
-        }
+        // The permission allowlist and the network-API list moved to [NetworkPledge] on
+        // 2026-12-17: this class is skipped in this fork, so [NetworkPledgeTest] is the copy that
+        // actually runs, and both now read the same data. 2026-11-04 (owner decision):
+        // `android.permission.INTERNET` is allowed for the device's speech recogniser, which
+        // proxies recognition under the caller's UID; the app's own sources still open no socket,
+        // and the connectivity-STATE permissions stay forbidden.
     }
 }

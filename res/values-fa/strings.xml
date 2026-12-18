@@ -853,7 +853,7 @@
     <string name="multilang_quick_toggle_header">جابه‌جایی سریع زبان</string>
     <string name="multilang_quick_toggle_desc">زبان‌های جایگزین را برای فرمان‌های جابه‌جایی سریع پیکربندی کنید. PRIMARY_LANG_TOGGLE یا SECONDARY_LANG_TOGGLE را به کشیدن کوتاه هر کلیدی اختصاص دهید.</string>
     <string name="multilang_packs_header">بسته‌های زبان</string>
-    <string name="multilang_packs_desc">واژه‌نامه‌های زبان بیشتری را از فایل‌های ZIP وارد کنید. بسته‌ها را جای دیگری دانلود کنید و اینجا وارد کنید (نیازی به مجوز اینترنت نیست).</string>
+    <string name="multilang_packs_desc">واژه‌نامه‌های زبان بیشتری را از فایل‌های ZIP وارد کنید. بسته‌ها را جای دیگری دانلود کنید و اینجا وارد کنید (کیبورد هرگز خودش آنها را دانلود نمی‌کند)</string>
     <string name="multilang_browse_packs">مرور بسته‌های موجود ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">نصب‌شده: %1$d بستهٔ زبان</item><item quantity="other">نصب‌شده: %1$d بستهٔ زبان</item></plurals>
     <string name="multilang_import_pack">وارد کردن بسته</string>

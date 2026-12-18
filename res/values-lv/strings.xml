@@ -831,7 +831,7 @@
     <string name="multilang_quick_toggle_header">Ātrā valodu pārslēgšana</string>
     <string name="multilang_quick_toggle_desc">Konfigurējiet alternatīvās valodas ātrās pārslēgšanas komandām. Piešķiriet PRIMARY_LANG_TOGGLE vai SECONDARY_LANG_TOGGLE jebkura taustiņa īsajam vilkumam.</string>
     <string name="multilang_packs_header">Valodu pakotnes</string>
-    <string name="multilang_packs_desc">Importējiet papildu valodu vārdnīcas no ZIP failiem. Lejupielādējiet pakotnes ārēji un importējiet šeit (interneta atļauja nav nepieciešama).</string>
+    <string name="multilang_packs_desc">Importējiet papildu valodu vārdnīcas no ZIP failiem. Lejupielādējiet pakotnes ārēji un importējiet šeit (tastatūra tos nekad nelejupielādē pati)</string>
     <string name="multilang_browse_packs">Pārlūkot pieejamās pakotnes ↗</string>
     <plurals name="multilang_installed_count"><item quantity="zero">Instalēts: %1$d valodu pakotņu</item><item quantity="one">Instalēta: %1$d valodu pakotne</item><item quantity="other">Instalētas: %1$d valodu pakotnes</item></plurals>
     <string name="multilang_import_pack">Importēt pakotni</string>

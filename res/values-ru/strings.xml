@@ -822,7 +822,7 @@
     <string name="multilang_quick_toggle_header">Быстрое переключение языка</string>
     <string name="multilang_quick_toggle_desc">Настройте альтернативные языки для команд быстрого переключения. Назначьте PRIMARY_LANG_TOGGLE или SECONDARY_LANG_TOGGLE на короткий свайп любой клавиши.</string>
     <string name="multilang_packs_header">Языковые пакеты</string>
-    <string name="multilang_packs_desc">Импортируйте дополнительные языковые словари из ZIP-файлов. Скачайте пакеты отдельно и импортируйте их здесь (разрешение на интернет не требуется).</string>
+    <string name="multilang_packs_desc">Импортируйте дополнительные языковые словари из ZIP-файлов. Скачайте пакеты отдельно и импортируйте их здесь (клавиатура никогда не загружает их сама)</string>
     <string name="multilang_browse_packs">Просмотреть доступные пакеты ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">Установлено языковых пакетов: %1$d</item><item quantity="few">Установлено языковых пакетов: %1$d</item><item quantity="many">Установлено языковых пакетов: %1$d</item><item quantity="other">Установлено языковых пакетов: %1$d</item></plurals>
     <string name="multilang_import_pack">Импортировать пакет</string>

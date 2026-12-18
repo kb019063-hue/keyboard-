@@ -826,7 +826,7 @@
     <string name="multilang_quick_toggle_header">Hızlı Dil Geçişi</string>
     <string name="multilang_quick_toggle_desc">Hızlı geçiş komutları için alternatif dilleri yapılandırın. Herhangi bir tuşun kısa kaydırmasına PRIMARY_LANG_TOGGLE veya SECONDARY_LANG_TOGGLE atayın.</string>
     <string name="multilang_packs_header">Dil Paketleri</string>
-    <string name="multilang_packs_desc">ZIP dosyalarından ek dil sözlükleri içe aktarın. Paketleri dışarıdan indirin ve burada içe aktarın (internet izni gerekmez).</string>
+    <string name="multilang_packs_desc">ZIP dosyalarından ek dil sözlükleri içe aktarın. Paketleri dışarıdan indirin ve burada içe aktarın (klavye bunları asla kendisi indirmez)</string>
     <string name="multilang_browse_packs">Mevcut paketlere göz at ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">Yüklü: %1$d dil paketi</item><item quantity="other">Yüklü: %1$d dil paketi</item></plurals>
     <string name="multilang_import_pack">Paket İçe Aktar</string>

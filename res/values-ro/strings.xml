@@ -843,7 +843,7 @@
     <string name="multilang_quick_toggle_header">Comutare rapidă a limbii</string>
     <string name="multilang_quick_toggle_desc">Configurați limbi alternative pentru comenzile de comutare rapidă. Atribuiți PRIMARY_LANG_TOGGLE sau SECONDARY_LANG_TOGGLE glisării scurte a oricărei taste.</string>
     <string name="multilang_packs_header">Pachete de limbă</string>
-    <string name="multilang_packs_desc">Importați dicționare de limbă suplimentare din fișiere ZIP. Descărcați pachetele extern și importați-le aici (nu este nevoie de permisiune de internet).</string>
+    <string name="multilang_packs_desc">Importați dicționare de limbă suplimentare din fișiere ZIP. Descărcați pachetele extern și importați-le aici (tastatura nu le descarcă niciodată singură)</string>
     <string name="multilang_browse_packs">Răsfoiește pachetele disponibile ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">Instalat: %1$d pachet de limbă</item><item quantity="few">Instalate: %1$d pachete de limbă</item><item quantity="other">Instalate: %1$d de pachete de limbă</item></plurals>
     <string name="multilang_import_pack">Importă pachet</string>
