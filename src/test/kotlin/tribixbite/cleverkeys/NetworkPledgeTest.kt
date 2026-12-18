@@ -78,34 +78,29 @@ class NetworkPledgeTest {
     }
 
     @Test
-    fun noUserFacingStringDeniesTheNetworkPermission() {
-        // Until 2026-12-17 the language-pack row told the user, in all 21 locales, that importing
-        // packs needs "no internet permission". That was true when it was written and false from
-        // 2026-11-04, when INTERNET arrived for the recogniser — a claim in the settings UI
-        // contradicted by the app's own manifest. The copy now says what actually holds (the
-        // keyboard never fetches packs itself), and this pins it: while INTERNET is declared, no
-        // user-facing string may mention the Internet at all without someone reviewing the wording.
-        val manifest = read("AndroidManifest.xml")
-        if ("android.permission.INTERNET" !in manifest) return
-        val offenders = mutableListOf<String>()
-        File("res").listFiles { file -> file.isDirectory && file.name.startsWith("values") }
+    fun theLanguagePackRowDescribesImportingRatherThanDownloading() {
+        // 2026-12-17: the row used to end with "(no internet permission needed)" in all 21
+        // locales — true when written, false from 2026-11-04, when INTERNET arrived for the
+        // recogniser. The copy now says what holds. Deliberately NOT policed here: whether a
+        // string names the Internet at all. The app legitimately holds that permission, so
+        // copy may explain it ("internet access is used only for dictation"); a scan that vetoed
+        // the word would forbid the honest sentence along with the false one.
+        val locales = File("res").listFiles { file -> file.isDirectory && file.name.startsWith("values") }
             .orEmpty()
-            .mapNotNull { File(it, "strings.xml").takeIf(File::isFile) }
+            .map { File(it, "strings.xml") }
+            .filter { it.isFile }
             .sortedBy { it.path }
-            .forEach { file ->
-                Regex("""<string name="([^"]+)">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
-                    .findAll(file.readText())
-                    .forEach { match ->
-                        val name = match.groupValues[1]
-                        val text = match.groupValues[2]
-                        if (text.contains("internet", ignoreCase = true)) {
-                            offenders += "${file.path}: $name"
-                        }
-                    }
-            }
+        assertWithMessage("no strings.xml files found — wrong CWD?").that(locales).isNotEmpty()
+        val offenders = locales.mapNotNull { file ->
+            val text = Regex("""<string name="multilang_packs_desc">(.*?)</string>""",
+                RegexOption.DOT_MATCHES_ALL)
+                .find(file.readText())?.groupValues?.get(1)
+                ?: return@mapNotNull null      // locale does not translate this row
+            if ("ZIP" in text) null else "${file.path}: $text"
+        }
         assertWithMessage(
-            "a user-facing string discusses the Internet while the app declares INTERNET — " +
-                "review the wording against the recogniser exception"
+            "the language-pack row must describe the ZIP import path — it is the only place the " +
+                "user learns that packs arrive from outside the app"
         ).that(offenders).isEmpty()
     }
 

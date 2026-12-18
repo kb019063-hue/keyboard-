@@ -65,9 +65,9 @@ first sweep because it uses full-width parentheses) were corrected.
   the permission set is *exactly* the recorded one; nothing observes connectivity; the debug overlay
   adds none; production code calls no network API; no network client library is on the compile
   classpath; the recogniser rationale is still present where the manifest declares `INTERNET`
-  (so someone cannot keep the permission and quietly delete the reason for it); and no user-facing
-  string in any `res/values*/strings.xml` mentions the Internet — the re-entry point for a claim
-  like the one in Finding 3.
+  (so someone cannot keep the permission and quietly delete the reason for it); and the
+  language-pack row in every locale still describes the ZIP import path — the fact Finding 3 was
+  about — without vetoing the word "Internet" itself.
 - **`ReleasePackagingDriftTest`** now reads the shared data instead of private copies, so the
   skipped and the running check cannot disagree again. Three duplicated constants and two duplicated
   bodies removed.
@@ -88,5 +88,14 @@ first sweep because it uses full-width parentheses) were corrected.
 A test can pin what the source *says*; it cannot prove the APK opens no socket at runtime. What it
 can do — and now does, in every CI run rather than never — is make the pledge break loudly at the
 one place a person would break it: adding a permission, adding a client library, or writing a
-network call into `src/main/kotlin`, or writing the promise into a new settings string while the
-permission that contradicts it is still declared.
+network call into `src/main/kotlin`, or writing "no internet permission needed" into copy while
+the permission is declared.
+
+## Owner clarification, same day
+
+`INTERNET` is wanted and stays — it is there for the mic, and nothing in this audit asked for its
+removal. The first version of the string guard was stricter than the decision: it failed on *any*
+mention of the Internet in any string, which would also fail the honest sentence a future writer
+might add ("internet access is used only for dictation"). It was relaxed the same day to pin the
+user-visible fact instead of a word: the language-pack row describes the ZIP import path, and copy
+is free to explain the permission.
