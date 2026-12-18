@@ -49,10 +49,16 @@ Kotlin with three promises, each pinned by a test:
 
 1. **A command is a whole word, never a fragment.** `periodic`, `comma separated` and
    `question marks` stay words; so does a token that merely starts with a command, like `period,`.
-2. **Nothing converts before the first word.** An utterance that opens with "period" keeps the
-   word, because a leading `,` is always a surprise.
+2. **Nothing converts at the start of an empty field.** An utterance that opens with "period" into
+   an empty field keeps the word, because a leading `,` is always a surprise. When the field already
+   holds text the same utterance converts and attaches to it (rule 4).
 3. **A command never doubles a symbol.** "done period period" is `done.`, and "hello, comma world"
-   is `hello, world` — the existing comma is kept and nothing is added on top of it.
+   is `hello, world` — the existing comma is kept and nothing is added on top of it. The rule also
+   reads across the seam, so a field ending in "." plus "period" adds nothing.
+4. **A transcript that opens with a command attaches to the field, not to nothing.** Field "Hello"
+   and transcript "comma world" commit `, world`, giving "Hello, world"; the joining space the
+   controller would have inserted is part of what the transform sees, so it is consumed by the same
+   rule that strips the space before a mid-sentence symbol.
 
 Spacing: the symbol replaces the space before it and the transcript's own spacing after it
 survives, so "hello comma world" is `hello, world` — not `hello , world`, not `hello,world`. A line
@@ -72,12 +78,35 @@ converted that pair the first pass had not).
 | Setting state | `activities/SettingsActivity.kt`, both load paths in `ui/settings/SettingsPersistence.kt` |
 | Reset / backup | `ui/settings/SettingsResetPolicy.kt`, `backup/SettingsDefaults.kt` |
 | The press | `KeyboardReceiver.kt` reads the key with `Config.safeGetBoolean` and passes it to `DictationController.press(...)` |
-| The commit | `DictationController.commit()` — guarded by the session's flag, and the *only* caller |
+| The commit | `DictationController.commit()` — guarded by the session's flag, and the *only* caller; it passes the text **as committed** (joining space included) plus the field's text before the cursor |
 
 The transform sits at `commit()`, the single funnel every transcript reaches the field through
 (final result, best-partial fallback, self-test), so a setting can never half-apply to one path.
 It is read at the press, not at the commit: toggling the switch during a session cannot
 half-convert a transcript, the next press picks the new value up.
+
+## Audit, 2026-12-17 (the seam)
+
+The first shipped version transformed the transcript alone. That is right in the middle of a
+sentence and wrong at its start: with "Hello" already in the field, saying *"comma world"* committed
+`" comma world"` and produced **"Hello comma world"** — the word, not the comma. The transform never
+saw the field, so rule 2 could not tell "the start of an utterance" from "the start of the text".
+
+Fixed by giving the transform the field's text before the cursor:
+
+- the field counts as content, so a leading command converts;
+- the field's last visible character seeds rule 3, so `"Done." + "period"` adds nothing;
+- the joining space is prepended to the transcript *before* transforming (and that string is what
+  gets committed), so the space before an opening symbol is stripped exactly like a mid-sentence one.
+
+Pinned by `aCommandThatOpensTheUtteranceAttachesToTheTextAlreadyInTheField`,
+`anEmptyFieldStillKeepsALeadingCommandAsAWord` and `theFieldsLastSymbolIsNotDoubled`, plus a 20 000
+transcript × 9 field-state fuzz (idempotent, no unbounded growth, no crash).
+
+One caveat is honest rather than fixed: if the field already ends with a **space** the symbol lands
+after it (`"Hello , world"`). Removing that space would mean deleting text the keyboard did not just
+type (`deleteSurroundingText`), which is a bigger promise than a stray space is worth; the common
+case — a field ending in a word — is exact.
 
 ## Not done, deliberately
 

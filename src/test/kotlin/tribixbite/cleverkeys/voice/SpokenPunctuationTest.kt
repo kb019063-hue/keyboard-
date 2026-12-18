@@ -82,6 +82,35 @@ class SpokenPunctuationTest {
     }
 
     @Test
+    fun aCommandThatOpensTheUtteranceAttachesToTheTextAlreadyInTheField() {
+        // 2026-12-17 audit: opening a transcript with a command into a field that already had
+        // text used to type the WORD — "Hello" + "comma world" became "Hello comma world". The
+        // field's own text is now passed in, and the joining space rides along in the transcript,
+        // so the symbol attaches to the last word: "Hello" + ", world" is "Hello, world".
+        assertThat(SpokenPunctuation.apply("comma world", "Hello")).isEqualTo(", world")
+        assertThat(SpokenPunctuation.apply("comma world", "Hello ")).isEqualTo(", world")
+        assertThat(SpokenPunctuation.apply(" period", "Hello")).isEqualTo(".")
+        assertThat(SpokenPunctuation.apply("new line second", "Hello")).isEqualTo("\nsecond")
+        // A transcript with no command is untouched either way.
+        assertThat(SpokenPunctuation.apply(", world", "Hello")).isEqualTo(", world")
+    }
+
+    @Test
+    fun anEmptyFieldStillKeepsALeadingCommandAsAWord() {
+        assertThat(SpokenPunctuation.apply("comma world")).isEqualTo("comma world")
+        assertThat(SpokenPunctuation.apply("comma world", "")).isEqualTo("comma world")
+        // Whitespace is not content: a field holding only spaces has no sentence yet.
+        assertThat(SpokenPunctuation.apply("comma world", "   ")).isEqualTo("comma world")
+    }
+
+    @Test
+    fun theFieldsLastSymbolIsNotDoubled() {
+        assertThat(SpokenPunctuation.apply(" period", "Done.")).isEmpty()
+        assertThat(SpokenPunctuation.apply(" period", "done,")).isEqualTo(".")
+        assertThat(SpokenPunctuation.apply(" comma", "done,")).isEmpty()
+    }
+
+    @Test
     fun aTwoWordCommandMustBeSpokenInOneBreath() {
         // The words are adjacent only if a space separates them. A line break between them ends
         // the phrase, so the pair is not re-converted by a later pass over the same text - the

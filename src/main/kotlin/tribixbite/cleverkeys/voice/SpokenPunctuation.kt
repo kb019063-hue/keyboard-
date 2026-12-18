@@ -15,9 +15,10 @@ package tribixbite.cleverkeys.voice
  *  1. **A command is a whole word (or a whole two-word phrase), never a fragment.** `periodic`,
  *     `comma-separated` and `question marks` stay words: only a token that *is* the command,
  *     ignoring case, converts.
- *  2. **Nothing converts before the first word.** An utterance that opens with "period" keeps
- *     the word, because there is no sentence to punctuate yet and a leading "," or "." is always
- *     a surprise.
+ *  2. **Nothing converts at the start of an empty field.** An utterance that opens with "period"
+ *     into a field with nothing before the cursor keeps the word, because there is no sentence to
+ *     punctuate yet and a leading "," or "." is always a surprise. When the field already has text,
+ *     the same utterance DOES convert and attaches to it — see [apply]'s `leftContext`.
  *  3. **A command never doubles a symbol.** "Done period" after an existing full stop yields
  *     `Done.`, not `Done..`.
  *
@@ -53,13 +54,27 @@ object SpokenPunctuation {
 
     private data class Command(val words: List<String>, val symbol: String)
 
-    /** The transcript with its spoken commands replaced; an empty transcript comes back empty. */
-    fun apply(transcript: String): String {
+    /**
+     * The transcript with its spoken commands replaced; an empty transcript comes back empty.
+     *
+     * [leftContext] is the text already in the field before the cursor, and it changes two things
+     * at the seam (2026-12-17 audit):
+     *
+     *  - it counts as content, so a transcript that OPENS with a command converts. Field "Hello",
+     *    transcript "comma world" is `, world`, giving "Hello, world"; without the field's text
+     *    this typed the word "comma" into a sentence that was already underway;
+     *  - it seeds the no-doubling rule, so "Done." + "period" adds nothing.
+     *
+     * The caller passes the joining space in [transcript] (it is committed with the text), so the
+     * space is trimmed by the same rule that strips the space before a mid-sentence symbol.
+     */
+    fun apply(transcript: String, leftContext: String = ""): String {
         if (transcript.isEmpty()) return transcript
 
         val tokens = TOKEN.findAll(transcript).map { it.value }.toList()
         val out = StringBuilder(transcript.length)
-        var hasContent = false
+        var hasContent = leftContext.any { !it.isWhitespace() }
+        val seamLast = leftContext.trimEnd().lastOrNull()
         var index = 0
 
         while (index < tokens.size) {
@@ -74,7 +89,7 @@ object SpokenPunctuation {
             if (command != null && hasContent) {
                 // The symbol takes the place of the space before the word: "hello comma" -> "hello,"
                 while (out.isNotEmpty() && out.last().isWhitespace()) out.setLength(out.length - 1)
-                appendOnce(out, command.symbol)
+                appendOnce(out, command.symbol, seamLast)
                 index += command.words.size * 2 - 1
                 // A line break owns the whitespace that follows it; keeping it would indent the
                 // next line by a space the user never said.
@@ -114,9 +129,15 @@ object SpokenPunctuation {
         return null
     }
 
-    /** Append [symbol] unless the text already ends with the same character (no "Done.."). */
-    private fun appendOnce(out: StringBuilder, symbol: String) {
-        if (symbol[0] != '\n' && out.lastOrNull() == symbol[0]) return
+    /**
+     * Append [symbol] unless the text already ends with the same character (no "Done.."). With
+     * nothing emitted yet, "the text" is the field's last visible character, so a clip's or a
+     * sentence's existing full stop is not doubled either.
+     */
+    private fun appendOnce(out: StringBuilder, symbol: String, seamLast: Char?) {
+        if (symbol[0] == '\n') { out.append(symbol); return }
+        val last = out.lastOrNull() ?: seamLast
+        if (last == symbol[0]) return
         out.append(symbol)
     }
 

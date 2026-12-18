@@ -95,7 +95,12 @@ class SpokenPunctuationWiringTest {
         assertThat(controller).contains("spokenPunctuation: Boolean = false")
         assertThat(controller).contains("this.spokenPunctuation = spokenPunctuation")
         assertWithMessage("the transform must be gated by the session's flag, at commit()")
-            .that(controller).contains("if (spokenPunctuation) SpokenPunctuation.apply(text) else text")
+            .that(controller).contains("if (spokenPunctuation) {")
+        assertThat(controller).contains("SpokenPunctuation.apply(combined, before.orEmpty())")
+        assertWithMessage("the joining space and the field's text must both reach the transform " +
+            "(the 2026-12-17 seam fix: a transcript opening with a command attaches to the field)")
+            .that(controller).contains("val combined = prefix + text")
+        assertThat(controller).contains("val prefix = DictationPolicy.commitPrefix(before)")
         // Only commit() may call the transform: a second call site could half-convert a transcript.
         val callSites = Regex("""SpokenPunctuation\.apply\(""").findAll(controller).count()
         assertThat(callSites).isEqualTo(1)
