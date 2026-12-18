@@ -127,7 +127,8 @@ interface Predictor {
 
     /**
      * Record a committed [word] as context, and learn from it when the field permits.
-     * [fieldAllowsPersonalizedLearning] is the per-field incognito gate, NOT the master pref.
+     * [fieldAllowsPersonalizedLearning] is the per-field gate (incognito flag or a password/PIN
+     * field), NOT the master pref.
      */
     fun addWordToContext(word: String?, fieldAllowsPersonalizedLearning: Boolean = true)
 

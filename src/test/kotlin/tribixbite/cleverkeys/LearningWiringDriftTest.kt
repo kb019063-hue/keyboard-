@@ -178,9 +178,13 @@ class LearningWiringDriftTest {
     @Test
     fun `M5 - onStartInputView derives the incognito flag from imeOptions`() {
         val service = readSource("CleverKeysService.kt")
+        // 2026-12-17: the fold takes the field TYPE too, so a password field closes it as well.
         assertThat(service).contains(
-            "LearningGate.fieldAllowsPersonalizedLearning(info.imeOptions)"
+            "LearningGate.fieldAllowsPersonalizedLearning(info.imeOptions, info.inputType)"
         )
+        // One implementation of "is this a secret field": the UI gate delegates to the learning one.
+        val bar = readSource("SuggestionBar.kt")
+        assertThat(bar).contains("LearningGate.isPasswordInputType(info.inputType)")
 
         val handler = readSource("SuggestionHandler.kt")
         // The flag rides into the learn funnel …

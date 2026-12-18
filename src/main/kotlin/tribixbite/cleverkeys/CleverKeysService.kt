@@ -1028,8 +1028,11 @@ class CleverKeysService : InputMethodService(),
         // M5 (review 2026-08-06): honor IME_FLAG_NO_PERSONALIZED_LEARNING —
         // incognito fields (private browser tabs etc.) suppress the learn
         // funnel, selection-adaptation recording, and next-word surfacing.
+        // 2026-12-17 audit: the fold takes the field TYPE as well as the flag — a password/PIN
+        // field is a secret field whether or not the host app also set the incognito flag, and the
+        // type is the only signal almost any of them give.
         _suggestionHandler?.setFieldPersonalizedLearningAllowed(
-            LearningGate.fieldAllowsPersonalizedLearning(info.imeOptions)
+            LearningGate.fieldAllowsPersonalizedLearning(info.imeOptions, info.inputType)
         )
         // #39: Allow swipe predictions in password fields if enabled
         _suggestionBar?.setAllowSwipeInPasswordMode(_config?.swipe_on_password_fields ?: false)

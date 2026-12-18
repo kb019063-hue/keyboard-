@@ -47,12 +47,66 @@ class LearningGateTest {
     fun `incognito field flag decodes IME_FLAG_NO_PERSONALIZED_LEARNING`() {
         // M5: mirrors EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING (0x1000000).
         assertEquals(0x1000000, LearningGate.IME_FLAG_NO_PERSONALIZED_LEARNING)
-        assertTrue(LearningGate.fieldAllowsPersonalizedLearning(0))
-        assertFalse(LearningGate.fieldAllowsPersonalizedLearning(LearningGate.IME_FLAG_NO_PERSONALIZED_LEARNING))
+        assertTrue(LearningGate.fieldAllowsPersonalizedLearning(0, 0))
+        assertFalse(
+            LearningGate.fieldAllowsPersonalizedLearning(LearningGate.IME_FLAG_NO_PERSONALIZED_LEARNING, 0)
+        )
         // Flag combined with unrelated imeOptions bits still detected.
         assertFalse(
             LearningGate.fieldAllowsPersonalizedLearning(
-                LearningGate.IME_FLAG_NO_PERSONALIZED_LEARNING or 0x00000006
+                LearningGate.IME_FLAG_NO_PERSONALIZED_LEARNING or 0x00000006, 0
+            )
+        )
+    }
+
+    @Test
+    fun `password and PIN field types are recognised from the platform constants`() {
+        // 2026-12-17 audit: LearningGate mirrors these bits to stay pure JVM, so each one is
+        // pinned against the platform value it claims to be.
+        val text = android.text.InputType.TYPE_CLASS_TEXT
+        assertTrue(LearningGate.isPasswordInputType(text or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD))
+        assertTrue(
+            LearningGate.isPasswordInputType(text or android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
+        )
+        assertTrue(
+            LearningGate.isPasswordInputType(
+                text or android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            )
+        )
+        assertTrue(
+            LearningGate.isPasswordInputType(
+                android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            )
+        )
+        // Not secrets: ordinary text, email, URI, a plain number pad, an empty field.
+        for (notSecret in listOf(
+            0,
+            text or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            text or android.text.InputType.TYPE_TEXT_VARIATION_URI,
+            text or android.text.InputType.TYPE_TEXT_VARIATION_NORMAL,
+            android.text.InputType.TYPE_CLASS_NUMBER,
+            android.text.InputType.TYPE_CLASS_PHONE,
+        )) {
+            assertFalse("input type $notSecret must not read as a password field", LearningGate.isPasswordInputType(notSecret))
+        }
+    }
+
+    @Test
+    fun `a password field closes the learn funnel without the incognito flag`() {
+        // The gap this closed: password fields do not set IME_FLAG_NO_PERSONALIZED_LEARNING.
+        val passwordField = android.text.InputType.TYPE_CLASS_TEXT or
+            android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        assertFalse(LearningGate.fieldAllowsPersonalizedLearning(0, passwordField))
+        // …and a password field that ALSO sets the flag is still closed (not a double negative).
+        assertFalse(
+            LearningGate.fieldAllowsPersonalizedLearning(
+                LearningGate.IME_FLAG_NO_PERSONALIZED_LEARNING, passwordField
+            )
+        )
+        // An ordinary field is unaffected.
+        assertTrue(
+            LearningGate.fieldAllowsPersonalizedLearning(
+                0, android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_NORMAL
             )
         )
     }

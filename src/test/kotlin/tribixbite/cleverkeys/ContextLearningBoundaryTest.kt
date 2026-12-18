@@ -200,9 +200,9 @@ class ContextLearningBoundaryTest {
         // android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         // is 0x1000000 (API 26+). LearningGate mirrors it to stay pure JVM.
         assertEquals(0x1000000, LearningGate.IME_FLAG_NO_PERSONALIZED_LEARNING)
-        assertFalse(LearningGate.fieldAllowsPersonalizedLearning(0x1000000))
-        assertFalse(LearningGate.fieldAllowsPersonalizedLearning(0x1000000 or 0x2)) // with action bits
-        assertTrue(LearningGate.fieldAllowsPersonalizedLearning(0))
-        assertTrue(LearningGate.fieldAllowsPersonalizedLearning(0x2))
+        assertFalse(LearningGate.fieldAllowsPersonalizedLearning(0x1000000, 0))
+        assertFalse(LearningGate.fieldAllowsPersonalizedLearning(0x1000000 or 0x2, 0)) // with action bits
+        assertTrue(LearningGate.fieldAllowsPersonalizedLearning(0, 0))
+        assertTrue(LearningGate.fieldAllowsPersonalizedLearning(0x2, 0))
     }
 }

@@ -1449,34 +1449,8 @@ class SuggestionBar : LinearLayout {
          * Detects all standard Android password input types.
          */
         @JvmStatic
-        fun isPasswordField(info: EditorInfo?): Boolean {
-            if (info == null) return false
-
-            val inputType = info.inputType
-            val typeClass = inputType and InputType.TYPE_MASK_CLASS
-            val variation = inputType and InputType.TYPE_MASK_VARIATION
-
-            // Check for text password variations
-            if (typeClass == InputType.TYPE_CLASS_TEXT) {
-                when (variation) {
-                    InputType.TYPE_TEXT_VARIATION_PASSWORD,
-                    InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
-                    InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD -> return true
-                }
-            }
-
-            // Check for numeric PIN/password
-            if (typeClass == InputType.TYPE_CLASS_NUMBER) {
-                if (variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) {
-                    return true
-                }
-            }
-
-            // Also check for TYPE_TEXT_FLAG_NO_SUGGESTIONS as indicator of sensitive field
-            // but don't treat as password (no eye toggle needed)
-
-            return false
-        }
+        fun isPasswordField(info: EditorInfo?): Boolean =
+            info != null && LearningGate.isPasswordInputType(info.inputType)
     }
 
     /**
