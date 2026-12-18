@@ -291,13 +291,26 @@ class BlindFieldPolicyTest {
     }
 
     @Test
-    fun pasteKeysInAnOrdinaryEditorStillUseTheEditorMenu() {
+    fun ordinaryPasteStillUsesTheEditorMenu() {
         val (keys, _) = keyHandler(editor("com.example.notes", InputType.TYPE_CLASS_TEXT))
         press(keys, "paste")
-        press(keys, "pasteAsPlainText")
         verify { ic.performContextMenuAction(android.R.id.paste) }
-        verify { ic.performContextMenuAction(android.R.id.pasteAsPlainText) }
         verify(exactly = 0) { ic.commitText(any(), any()) }
+    }
+
+    /**
+     * 2026-12-17 audit: "Paste as plain text" asked the editor to run
+     * `android.R.id.pasteAsPlainText`, an optional id that Blink (Chrome/WebView) and Compose do
+     * not implement — and `performContextMenuAction` returns void, so an editor that ignored it
+     * was indistinguishable from one that pasted, and falling back would double-paste on the
+     * editors that paste asynchronously. It commits the clip's text instead, in every editor.
+     */
+    @Test
+    fun plainPasteCommitsTheClipTextInAnOrdinaryEditorToo() {
+        val (keys, _) = keyHandler(editor("com.example.notes", InputType.TYPE_CLASS_TEXT))
+        press(keys, "pasteAsPlainText")
+        verify { ic.commitText("clip text", 1) }
+        verify(exactly = 0) { ic.performContextMenuAction(android.R.id.pasteAsPlainText) }
     }
 
     @Test

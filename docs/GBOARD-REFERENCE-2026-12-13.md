@@ -822,7 +822,7 @@ not that the feature is necessarily better or worse.
 | Clipboard | Tags, to-dos, regex search, inline editing | No documented equivalent | Yes | Fork-only |
 | Clipboard | Export / import of history | No documented path | Yes | Fork-only |
 | Clipboard | Save recent screenshots into the tray | Optional setting | No | Gboard-only; reading recent screenshots needs media access, which this app never requests |
-| Clipboard | Paste as plain text | Long-press option; beta shortcut | Command available | Shared in substance; different entry point |
+| Clipboard | Paste as plain text | Long-press option; beta shortcut | Command available; commits the clip's text directly since 2026-12-17 | Shared; different entry point |
 | Clipboard | Full-text search across entries | Not documented | Yes | Fork-only |
 | Search | In-keyboard web search | Removed around 2020 | Never present | Neither; not a current difference |
 | Translation | In-keyboard translation panel | Yes, cloud-backed | No | Gboard-only |
@@ -841,4 +841,8 @@ Two entries deserve a caveat. "In-keyboard web search" is listed as absent from 
 removed it; it is a historical difference, not a current one. "Paste as plain text" looks like a
 shared behaviour but is not identical: Gboard exposes it as a clipboard shortcut (and in beta a
 dedicated plain-text paste button), while the fork exposes it as a command, so the interaction
-differs even though the capability overlaps.
+differs even though the capability overlaps. The fork's command no longer trusts
+`android.R.id.pasteAsPlainText`: that id is optional (Blink and Compose do not implement it) and
+`performContextMenuAction` returns void, so the old route was a silent no-op in Chrome, WebView and
+Compose fields. It reads the clip's coerced text and commits it, which is what "plain" means and
+works in every editor ([`PASTE-PLAIN-DETERMINISTIC-2026-12-17.md`](PASTE-PLAIN-DETERMINISTIC-2026-12-17.md)).

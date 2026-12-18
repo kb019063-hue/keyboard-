@@ -771,7 +771,7 @@ class KeyEventHandler(
      * directly and commit the text via InputConnection — the same approach the
      * clipboard popup uses (paste_from_clipboard_pane → sendText → commitText).
      */
-    private fun handlePaste(menuId: Int = android.R.id.paste) {
+    private fun handlePaste() {
         // Terminal-style editors include BLIND remote fields (2026-10-13): RustDesk's terminal
         // view has no clipboard path, and a Ctrl+V key event would paste the REMOTE clipboard
         // (RustDesk syncs the phone's clip only when its app resumes). Committed text is the one
@@ -779,7 +779,9 @@ class KeyEventHandler(
         if (isTerminalStyleEditor()) {
             pasteFromSystemClipboard()
         } else {
-            sendContextMenuAction(menuId)
+            // Only paste is routed through the editor id now; "paste as plain text" commits the
+            // clip's text instead (pastePlainText), because that id is optional in the editor.
+            sendContextMenuAction(android.R.id.paste)
         }
     }
 
@@ -788,7 +790,28 @@ class KeyEventHandler(
      * Works in terminal emulators where performContextMenuAction and Ctrl+V
      * key events are not handled.
      */
-    private fun pasteFromSystemClipboard() {
+    private fun pasteFromSystemClipboard() = commitClipText()
+
+    /**
+     * Paste as plain text (2026-12-17 audit): commit the clip's TEXT ourselves instead of asking
+     * the editor to, with `performContextMenuAction(android.R.id.pasteAsPlainText)`.
+     *
+     * That id is optional in `InputConnection`. Stock `EditText` implements it; Blink
+     * (Chrome/WebView) and Compose handle paste/cut/copy/selectAll but not this one, and
+     * `performContextMenuAction` returns **void** — so the command was a silent no-op there, a key
+     * that responded to touch and typed nothing. A check-the-result-then-fall-back design is not
+     * available either: those connections paste on another thread, so an unchanged field right
+     * after the call is indistinguishable from a paste that has not landed yet, and falling back
+     * would paste twice.
+     *
+     * Committing the coerced clip text IS what "plain" means, works in every editor, and is
+     * undoable like any other IME commit. It is the same route the terminal and blind-field paste
+     * already uses ([pasteFromSystemClipboard]).
+     */
+    private fun pastePlainText() = commitClipText()
+
+    /** Read the system clip's text and commit it — the one paste route that needs no editor support. */
+    private fun commitClipText() {
         val conn = recv.getCurrentInputConnection() ?: return
         readSystemClipText()?.let { conn.commitText(it, 1) }
     }
@@ -952,7 +975,7 @@ class KeyEventHandler(
             KeyValue.Editing.CUT -> if (isSelectionNotEmpty()) sendContextMenuAction(android.R.id.cut)
             KeyValue.Editing.SELECT_ALL -> sendContextMenuAction(android.R.id.selectAll)
             KeyValue.Editing.SHARE -> shareSelection()
-            KeyValue.Editing.PASTE_PLAIN -> handlePaste(android.R.id.pasteAsPlainText)
+            KeyValue.Editing.PASTE_PLAIN -> pastePlainText()
             KeyValue.Editing.UNDO -> sendUndoRedoShortcut(redo = false)
             KeyValue.Editing.REDO -> sendUndoRedoShortcut(redo = true)
             KeyValue.Editing.REPLACE -> launchTextAction(TextActionPolicy.TextAction.REPLACE)
