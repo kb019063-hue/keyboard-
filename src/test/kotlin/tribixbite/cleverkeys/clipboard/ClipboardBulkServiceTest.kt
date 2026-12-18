@@ -18,6 +18,7 @@ import tribixbite.cleverkeys.ClipboardHistoryService
 import tribixbite.cleverkeys.ClipboardMediaManager
 import tribixbite.cleverkeys.ClipboardTab
 import tribixbite.cleverkeys.EditEntryResult
+import tribixbite.cleverkeys.clipboard.sanitize.SanitizationConfig
 
 /**
  * Service tier of the selection's bulk actions (2026-10-07): Add to Pinned / Add to Todos reuse
@@ -42,6 +43,14 @@ class ClipboardBulkServiceTest {
         service = objenesis.newInstance(ClipboardHistoryService::class.java)
         service.setField("_database", database)
         service.setField("_mediaManager\$delegate", lazyOf(mockk<ClipboardMediaManager>(relaxed = true)))
+        // Merge now stores sanitized text (2026-12-17 audit), so the fixture needs the sanitizer
+        // delegate too. A real SanitizationConfig over a relaxed Context resolves to an empty
+        // ruleset (Config/asset reads are caught), i.e. an identity transform — these tests are
+        // about the bulk wiring, not the URL rules.
+        service.setField(
+            "_sanitizationConfig\$delegate",
+            lazyOf(SanitizationConfig(mockk(relaxed = true)))
+        )
         notified = 0
         service.setOnClipboardHistoryChange { notified++ }
     }
