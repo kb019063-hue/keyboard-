@@ -1416,6 +1416,9 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.clipboard.PrivateClipboardExposureGateTest',
     // 2026-12-17: sticky-private lookup can't be shadowed; backup exports can't drop the gate.
     'tribixbite.cleverkeys.clipboard.ClipboardPrivacyInvariantTest',
+    // 2026-12-17 audit: the size-based history limit deleted the NEWEST clips (inverted
+    // running total); the eviction direction is now a pure policy with its survivors pinned.
+    'tribixbite.cleverkeys.clipboard.ClipboardSizeLimitPolicyTest',
     'tribixbite.cleverkeys.SuggestionPillPolicyTest',
     'tribixbite.cleverkeys.ToolbarCompactPolicyTest',
     'tribixbite.cleverkeys.FloatingConfigTest',

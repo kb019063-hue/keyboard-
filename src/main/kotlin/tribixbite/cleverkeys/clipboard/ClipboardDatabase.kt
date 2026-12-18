@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
 import org.json.JSONArray
+import tribixbite.cleverkeys.clipboard.ClipboardSizeLimitPolicy
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.*
@@ -1395,14 +1396,16 @@ class ClipboardDatabase private constructor(context: Context) :
     }
 
     /**
-     * Remove oldest history entries until total history size is under [maxSizeMB].
+     * Remove OLDEST history entries until the remaining total is at most [maxSizeMB].
      * Pinned/todo entries are exempt (user-curated, not subject to size limits).
-     * Uses LENGTH(CAST(content AS BLOB)) to measure sizes server-side (no JVM heap allocation).
+     * Accounts for text content, thumbnail BLOBs, and media files on disk; sizes are measured
+     * server-side with LENGTH(CAST(content AS BLOB)), so no row is pulled onto the heap.
      * Batches DELETE in chunks of 500 IDs to stay within SQLite SQL length limits.
-     */
-    /**
-     * Apply size-based limit to clipboard history.
-     * Accounts for text content, thumbnail BLOBs, and media files on disk.
+     *
+     * 2026-12-17 audit: the running total used to be accumulated from the oldest and every row
+     * AFTER the crossing point deleted — i.e. the NEWEST clips went and the oldest stayed, the
+     * opposite of [applySizeLimit] and of this method's own contract. Which rows die is now
+     * [ClipboardSizeLimitPolicy]'s decision, applied to the ids collected in oldest-first order.
      *
      * @param maxSizeMB Maximum total size in megabytes (text + thumbnails + media files)
      * @param filesDir App's filesDir for measuring media file sizes (null = DB-only measurement)
@@ -1414,9 +1417,11 @@ class ClipboardDatabase private constructor(context: Context) :
         return try {
             val db = writableDatabase
             val currentTime = System.currentTimeMillis()
-            var totalSize = 0L
-            val idsToDelete = mutableListOf<Long>()
-            val mediaPaths = mutableListOf<String>()
+            // Oldest first, in the history's own order — the eviction order is "drop from the old
+            // end until the rest fits", so the ids have to be collected in that order.
+            val ids = mutableListOf<Long>()
+            val sizes = mutableListOf<Long>()
+            val paths = mutableListOf<String?>()
             // Include text content + thumbnail BLOB sizes from DB; media_path for disk stat
             db.rawQuery("""
                 SELECT $COLUMN_ID,
@@ -1426,23 +1431,21 @@ class ClipboardDatabase private constructor(context: Context) :
                 WHERE $COLUMN_EXPIRY_TIMESTAMP > ?
                 ORDER BY $COLUMN_TIMESTAMP ASC
             """.trimIndent(), arrayOf(currentTime.toString())).use { cursor ->
-                if (cursor.moveToFirst()) {
-                    do {
-                        val rowDbSize = cursor.getLong(1)
-                        val mediaPath = if (!cursor.isNull(2)) cursor.getString(2) else null
-                        // Include media file size on disk when filesDir is provided
-                        val mediaFileSize = if (mediaPath != null && filesDir != null) {
-                            java.io.File(filesDir, mediaPath).let { if (it.exists()) it.length() else 0L }
-                        } else 0L
-                        totalSize += rowDbSize + mediaFileSize
-                        if (totalSize > maxSizeBytes) {
-                            idsToDelete.add(cursor.getLong(0))
-                            if (mediaPath != null) mediaPaths.add(mediaPath)
-                        }
-                    } while (cursor.moveToNext())
+                while (cursor.moveToNext()) {
+                    val mediaPath = if (!cursor.isNull(2)) cursor.getString(2) else null
+                    // Include media file size on disk when filesDir is provided
+                    val mediaFileSize = if (mediaPath != null && filesDir != null) {
+                        java.io.File(filesDir, mediaPath).let { if (it.exists()) it.length() else 0L }
+                    } else 0L
+                    ids.add(cursor.getLong(0))
+                    sizes.add(cursor.getLong(1) + mediaFileSize)
+                    paths.add(mediaPath)
                 }
             }
-            if (idsToDelete.isEmpty()) return Pair(0, emptyList())
+            val evictions = ClipboardSizeLimitPolicy.evictionsOldestFirst(sizes, maxSizeBytes)
+            if (evictions == 0) return Pair(0, emptyList())
+            val idsToDelete = ids.subList(0, evictions)
+            val mediaPaths = paths.subList(0, evictions).filterNotNull()
             for (chunk in idsToDelete.chunked(500)) {
                 db.execSQL("DELETE FROM $TABLE_CLIPBOARD WHERE $COLUMN_ID IN (${chunk.joinToString(",")})")
             }
