@@ -793,6 +793,14 @@ class ClipboardDatabase private constructor(context: Context) :
      * #156: look up the private-copy marker (is_private, source_package) for [content] across
      * all three tables, so pin/todo COPY operations preserve privacy provenance. Prefers the
      * history row; falls back to pinned/todo. Returns (isPrivate=false, source=null) if not found.
+     *
+     * 2026-12-17 audit: `WHERE ... AND is_private = 1`. The lookup used to take the first row for
+     * the content in a table and skip it if it was not private — so a public row could shadow a
+     * private one with the same text in the same table, and pin/todo then stored the copy as
+     * NON-private. That state is reachable: dedup only merges *unexpired* rows, so a private row
+     * that expired before the same text was copied normally sits beside a fresh public row.
+     * [PrivateClipMergeRule] makes privacy sticky for the merge; the lookup now applies the same
+     * rule instead of contradicting it, and the per-table `LIMIT 1` no longer decides anything.
      */
     fun getPrivateMarker(content: String?): Pair<Boolean, String?> {
         if (content.isNullOrBlank()) return Pair(false, null)
@@ -803,13 +811,13 @@ class ClipboardDatabase private constructor(context: Context) :
             for (table in arrayOf(TABLE_CLIPBOARD, TABLE_PINNED, TABLE_TODO)) {
                 db.rawQuery(
                     "SELECT $COLUMN_IS_PRIVATE, $COLUMN_SOURCE_PACKAGE FROM $table " +
-                        "WHERE $COLUMN_CONTENT_HASH = ? AND $COLUMN_CONTENT = ? LIMIT 1",
+                        "WHERE $COLUMN_CONTENT_HASH = ? AND $COLUMN_CONTENT = ? " +
+                        "AND $COLUMN_IS_PRIVATE = 1 LIMIT 1",
                     arrayOf(contentHash, trimmedContent)
                 ).use { cursor ->
                     if (cursor.moveToFirst()) {
-                        val isPrivate = cursor.getInt(0) != 0
                         val source = if (cursor.isNull(1)) null else cursor.getString(1)
-                        if (isPrivate) return Pair(true, source)
+                        return Pair(true, source)
                     }
                 }
             }
@@ -1948,6 +1956,14 @@ class ClipboardDatabase private constructor(context: Context) :
                         put(COLUMN_TIMESTAMP, createdTs)
                         put(COLUMN_EXPIRY_TIMESTAMP, freshExpiry)
                         put(COLUMN_CONTENT_HASH, contentHash)
+                        // 2026-12-17 audit: the COPY-into-history row carries the marker it was
+                        // built from, like every other history insert. Unreachable from a real
+                        // backup (is_private postdates the v3 format), so this is consistency,
+                        // not a leak — but an invariant with an exception is one that rots.
+                        put(COLUMN_IS_PRIVATE, if (entry.optInt("is_private", 0) != 0) 1 else 0)
+                        if (entry.has("source_package")) {
+                            put(COLUMN_SOURCE_PACKAGE, entry.getString("source_package"))
+                        }
                     }
                     db.insert(TABLE_CLIPBOARD, null, historyValues)
                 }
@@ -2034,6 +2050,14 @@ class ClipboardDatabase private constructor(context: Context) :
                         put(COLUMN_TIMESTAMP, createdTs)
                         put(COLUMN_EXPIRY_TIMESTAMP, freshExpiry)
                         put(COLUMN_CONTENT_HASH, contentHash)
+                        // 2026-12-17 audit: the COPY-into-history row carries the marker it was
+                        // built from, like every other history insert. Unreachable from a real
+                        // backup (is_private postdates the v3 format), so this is consistency,
+                        // not a leak — but an invariant with an exception is one that rots.
+                        put(COLUMN_IS_PRIVATE, if (entry.optInt("is_private", 0) != 0) 1 else 0)
+                        if (entry.has("source_package")) {
+                            put(COLUMN_SOURCE_PACKAGE, entry.getString("source_package"))
+                        }
                     }
                     db.insert(TABLE_CLIPBOARD, null, historyValues)
                 }

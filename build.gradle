@@ -1414,6 +1414,8 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: the private-clipboard exposure gate as a registry -- a new
     // setPrimaryClip in main fails until its author records why it cannot carry private content.
     'tribixbite.cleverkeys.clipboard.PrivateClipboardExposureGateTest',
+    // 2026-12-17: sticky-private lookup can't be shadowed; backup exports can't drop the gate.
+    'tribixbite.cleverkeys.clipboard.ClipboardPrivacyInvariantTest',
     'tribixbite.cleverkeys.SuggestionPillPolicyTest',
     'tribixbite.cleverkeys.ToolbarCompactPolicyTest',
     'tribixbite.cleverkeys.FloatingConfigTest',
