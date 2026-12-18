@@ -813,7 +813,7 @@ not that the feature is necessarily better or worse.
 | Voice | Gemini-powered cleanup of dictated speech (Rambler) | Yes, Pixel-first | No | Gboard-only |
 | Clipboard | Pinning entries | Yes | Yes | Shared |
 | Clipboard | Tap to paste | Yes | Yes | Shared |
-| Clipboard | Long-press item actions | Yes | Yes; labelled in all 21 locales since 2026-12-17 | Shared |
+| Clipboard | Long-press item actions | Yes | Yes; labelled in all 21 locales and limited to the current tab's actions since 2026-12-17 | Shared |
 | Clipboard | Multi-select bulk actions (add to Pinned/Todos, merge, clean, delete) | Bulk edit/delete | Yes | Shared |
 | Clipboard | Swipe a row sideways to delete | Yes | Yes | Shared; fork offers a short undo window |
 | Clipboard | Retention window | ~1 hour unpinned; pinned indefinitely | Unlimited, never expires | Deliberate divergence |

@@ -1408,6 +1408,9 @@ tasks.register('runPureTests', JavaExec) {
     // leaves of the keyboard are pinned beside it.
     'tribixbite.cleverkeys.SuggestionStripBandPolicyTest',
     'tribixbite.cleverkeys.ClipboardPanePolicyTest',
+    // 2026-12-17 audit: the long-press sheet's action set is a pure plan -- it offered Pin with
+    // the Pinned tab disabled (a copy the user could not open) and omitted the row's Add to Todos.
+    'tribixbite.cleverkeys.clipboard.ClipboardEntryMenuTest',
     'tribixbite.cleverkeys.SuggestionPillPolicyTest',
     'tribixbite.cleverkeys.ToolbarCompactPolicyTest',
     'tribixbite.cleverkeys.FloatingConfigTest',
