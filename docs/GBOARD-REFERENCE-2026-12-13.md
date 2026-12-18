@@ -568,7 +568,7 @@ will find the fork's model more useful.
 | **Clipboard organisation** | Recent/Pinned; long-press actions; bulk edit | Tags, to-dos, regex search, inline editing, multi-select bulk actions, export/import | The fork is a workspace; Gboard is a short-term tray. |
 | **Clipboard media** | Text and images; optional screenshots | Text and media capture | Both handle more than a text-only clipboard. |
 | **Sensitive data** | Local storage; Android sensitive-content protections; pinned items persist | Password-manager exclusions and `IS_SENSITIVE` support by default; configurable | Both can hold secrets; the fork exposes more explicit guardrails, not immunity. |
-| **Incognito** | Context-triggered (Chrome/private fields); learning suppressed; no universal manual switch documented | Manual session toggle; learning, autocorrect, auto-capitalisation and clipboard history suspended | Different UX for the same goal; the fork's switch is explicit, Gboard's is automatic. |
+| **Incognito** | Context-triggered (Chrome/private fields); learning suppressed; no universal manual switch documented | Manual toggle, persisted until toggled off; learning, autocorrect, swipe-final autocorrect, auto-capitalisation and clipboard-history capture suspended | Different UX for the same goal; the fork's switch is explicit, Gboard's is automatic. |
 | **Search** | In-keyboard emoji/GIF/sticker utilities; web results removed from Android | No web search or translation panel | Gboard is a gateway to Google services; the fork is a text-entry tool. |
 | **Translation** | Google Translate panel; cloud-backed; outgoing text only | None | Adding it would change the fork's offline/privacy posture. |
 | **Themes** | Large preset gallery; custom photo backgrounds; key borders; emoji size | 43 predefined themes + DIY; Gboard-glass default; no background images | Gboard wins on breadth; the fork wins on owner-curated coherence and asset independence. |
@@ -609,6 +609,12 @@ ordinary sentence — so the switch names the trade it makes.
 well suited to Chrome private tabs and password fields; the fork adds an explicit session-level
 switch for users who want a guarantee that does not depend on the host app's privacy marking. The
 difference is the explicitness of the control, not a capability Gboard lacks.
+
+The toggle **persists until it is toggled off** (it is a saved preference, not a per-session one),
+and its only indicator is the suggestion-strip message shown at the moment of switching
+(maintainer decision, 2026-11-11: a keyboard cannot show a Toast on Android 13+ and there is no
+geometry change to notice, unlike one-handed mode). The four suspensions it promises, and where each
+is enforced, are audited in [`INCOGNITO-SUSPENSION-AUDIT-2026-12-17.md`](INCOGNITO-SUSPENSION-AUDIT-2026-12-17.md).
 
 **The visual reference is a snapshot, not a moving target.** The owner's Gboard screenshots drove
 the layout and the Gboard-glass theme. That was a deliberate aesthetic choice, not an attempt to
@@ -832,7 +838,7 @@ not that the feature is necessarily better or worse.
 | Form factors | One-handed mode | Yes | Yes | Shared |
 | Form factors | Split keyboard | Device-dependent | Explicit toggle | Shared category; availability model differs |
 | Form factors | Floating keyboard | Device-dependent | Explicit toggle | Shared category; availability model differs |
-| Privacy | Incognito / private typing | Context-triggered; no general manual switch documented | Manual session toggle | Deliberate divergence |
+| Privacy | Incognito / private typing | Context-triggered; no general manual switch documented | Manual toggle, persisted until toggled off | Deliberate divergence |
 | Privacy | Keyboard-side data collection | Documented, feature-specific flows | Local; microphone delegates to the system recogniser | Architectural divergence |
 | Platform | Android TV and Wear OS builds | Yes | No | Platform scope |
 | Platform | iOS build | Frozen since May 2022 | Not applicable | Platform scope |
