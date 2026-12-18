@@ -860,7 +860,7 @@
     <string name="multilang_quick_toggle_header">Cambio lingua rapido</string>
     <string name="multilang_quick_toggle_desc">Configura le lingue alternative per i comandi di cambio rapido. Assegna PRIMARY_LANG_TOGGLE o SECONDARY_LANG_TOGGLE allo scorrimento breve di qualsiasi tasto.</string>
     <string name="multilang_packs_header">Pacchetti lingua</string>
-    <string name="multilang_packs_desc">Importa dizionari di lingue aggiuntive da file ZIP. Scarica i pacchetti esternamente e importali qui (nessun permesso Internet necessario).</string>
+    <string name="multilang_packs_desc">Importa dizionari di lingue aggiuntive da file ZIP. Scarica i pacchetti esternamente e importali qui (la tastiera non li scarica mai da sola)</string>
     <string name="multilang_browse_packs">Sfoglia i pacchetti disponibili ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">Installato: %1$d pacchetto lingua</item><item quantity="many">Installati: %1$d pacchetti lingua</item><item quantity="other">Installati: %1$d pacchetti lingua</item></plurals>
     <string name="multilang_import_pack">Importa pacchetto</string>

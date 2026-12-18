@@ -820,7 +820,7 @@
     <string name="multilang_quick_toggle_header">Alternância rápida de idioma</string>
     <string name="multilang_quick_toggle_desc">Configure idiomas alternativos para comandos de alternância rápida. Atribua PRIMARY_LANG_TOGGLE ou SECONDARY_LANG_TOGGLE ao deslize curto de qualquer tecla.</string>
     <string name="multilang_packs_header">Pacotes de idiomas</string>
-    <string name="multilang_packs_desc">Importe dicionários de idiomas adicionais de arquivos ZIP. Baixe pacotes externamente e importe aqui (sem necessidade de permissão de internet).</string>
+    <string name="multilang_packs_desc">Importe dicionários de idiomas adicionais de arquivos ZIP. Baixe pacotes externamente e importe aqui (o teclado nunca os baixa sozinho)</string>
     <string name="multilang_browse_packs">Ver pacotes disponíveis ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">Instalado: %1$d pacote de idioma</item><item quantity="many">Instalados: %1$d pacotes de idioma</item><item quantity="other">Instalados: %1$d pacotes de idioma</item></plurals>
     <string name="multilang_import_pack">Importar pacote</string>

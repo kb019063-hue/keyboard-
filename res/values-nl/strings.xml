@@ -818,7 +818,7 @@
     <string name="multilang_quick_toggle_header">Snelle taalwissel</string>
     <string name="multilang_quick_toggle_desc">Configureer alternatieve talen voor snelle wisselopdrachten. Wijs PRIMARY_LANG_TOGGLE of SECONDARY_LANG_TOGGLE toe aan de korte veeg van een toets.</string>
     <string name="multilang_packs_header">Taalpakketten</string>
-    <string name="multilang_packs_desc">Importeer extra taalwoordenboeken uit ZIP-bestanden. Download pakketten extern en importeer ze hier (geen internettoestemming nodig).</string>
+    <string name="multilang_packs_desc">Importeer extra taalwoordenboeken uit ZIP-bestanden. Download pakketten extern en importeer ze hier (het toetsenbord downloadt ze nooit zelf)</string>
     <string name="multilang_browse_packs">Beschikbare pakketten bekijken ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">Geïnstalleerd: %1$d taalpakket</item><item quantity="other">Geïnstalleerd: %1$d taalpakketten</item></plurals>
     <string name="multilang_import_pack">Pakket importeren</string>

@@ -827,7 +827,7 @@
     <string name="multilang_quick_toggle_header">Mabilisang Pagpapalit ng Wika</string>
     <string name="multilang_quick_toggle_desc">I-configure ang mga alternatibong wika para sa mga mabilisang toggle command. I-assign ang PRIMARY_LANG_TOGGLE o SECONDARY_LANG_TOGGLE sa maikling swipe ng anumang key.</string>
     <string name="multilang_packs_header">Mga Language Pack</string>
-    <string name="multilang_packs_desc">Mag-import ng karagdagang mga diksyunaryo ng wika mula sa mga ZIP file. Mag-download ng mga pack sa labas at i-import dito (hindi kailangan ng internet permission).</string>
+    <string name="multilang_packs_desc">Mag-import ng karagdagang mga diksyunaryo ng wika mula sa mga ZIP file. Mag-download ng mga pack sa labas at i-import dito (hindi kailanman nagda-download ang keyboard mismo)</string>
     <string name="multilang_browse_packs">I-browse ang mga available na pack ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">Naka-install: %1$d language pack</item><item quantity="other">Naka-install: %1$d language pack</item></plurals>
     <string name="multilang_import_pack">Mag-import ng Pack</string>

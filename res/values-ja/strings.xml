@@ -815,7 +815,7 @@
     <string name="multilang_quick_toggle_header">クイック言語切替</string>
     <string name="multilang_quick_toggle_desc">クイック切替コマンド用の代替言語を設定します。任意のキーのショートスワイプに PRIMARY_LANG_TOGGLE または SECONDARY_LANG_TOGGLE を割り当ててください。</string>
     <string name="multilang_packs_header">言語パック</string>
-    <string name="multilang_packs_desc">ZIP ファイルから追加の言語辞書をインポートします。パックを外部でダウンロードしてここでインポートしてください(インターネット権限は不要)。</string>
+    <string name="multilang_packs_desc">ZIP ファイルから追加の言語辞書をインポートします。パックを外部でダウンロードしてここでインポートしてください (キーボードが自らダウンロードすることはありません)</string>
     <string name="multilang_browse_packs">利用可能なパックを見る ↗</string>
     <plurals name="multilang_installed_count"><item quantity="other">インストール済み: %1$d 言語パック</item></plurals>
     <string name="multilang_import_pack">パックをインポート</string>

@@ -993,7 +993,7 @@
     <string name="multilang_pack_view_notice">Показати повне повідомлення</string>
     <string name="multilang_pack_notice_title">Повідомлення: %1$s</string>
     <string name="multilang_pack_notice_missing">Повне повідомлення не було збережено під час імпорту цього пакета. Імпортуйте пакет повторно, щоб зберегти його.</string>
-    <string name="multilang_packs_desc">Імпортуйте додаткові мовні словники із ZIP-файлів. Завантажуйте пакети окремо та імпортуйте тут (дозвіл на інтернет не потрібен).</string>
+    <string name="multilang_packs_desc">Імпортуйте додаткові мовні словники із ZIP-файлів. Завантажуйте пакети окремо та імпортуйте тут (клавіатура ніколи не завантажує їх сама)</string>
     <string name="multilang_packs_dialog_empty">Мовні пакети не встановлено.\n\nСкористайтеся «Переглянути доступні пакети», щоб завантажити ZIP, а потім «Імпортувати пакет», щоб додати його.</string>
     <string name="multilang_packs_dialog_title">Встановлені мовні пакети</string>
     <string name="multilang_packs_header">Мовні пакети</string>

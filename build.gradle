@@ -746,6 +746,10 @@ tasks.register('runPureTests', JavaExec) {
   description = 'Run pure JVM tests via JUnitCore (works on ARM64)'
 
   def pureTestClasses = [
+    // 2026-12-17: "complete privacy (no network access)" — the permission allowlist and the
+    // no-network-API scan, enforced here because ReleasePackagingDriftTest skips itself in this
+    // fork (its upstream artefacts are not vendored).
+    'tribixbite.cleverkeys.NetworkPledgeTest',
     'tribixbite.cleverkeys.DictionaryLoadRequestsTest',
     // 2026-10-15 Pixel: Ctrl+Z did nothing in the inline clipboard editor; its own undo history.
     'tribixbite.cleverkeys.InlineEditHistoryTest',

@@ -828,7 +828,7 @@
     <string name="multilang_quick_toggle_header">Beralih Bahasa Cepat</string>
     <string name="multilang_quick_toggle_desc">Konfigurasikan bahasa alternatif untuk perintah beralih cepat. Tetapkan PRIMARY_LANG_TOGGLE atau SECONDARY_LANG_TOGGLE ke geser pendek tombol mana pun.</string>
     <string name="multilang_packs_header">Paket Bahasa</string>
-    <string name="multilang_packs_desc">Impor kamus bahasa tambahan dari file ZIP. Unduh paket secara eksternal dan impor di sini (tidak perlu izin internet).</string>
+    <string name="multilang_packs_desc">Impor kamus bahasa tambahan dari file ZIP. Unduh paket secara eksternal dan impor di sini (keyboard tidak pernah mengunduhnya sendiri)</string>
     <string name="multilang_browse_packs">Telusuri paket yang tersedia ↗</string>
     <plurals name="multilang_installed_count"><item quantity="other">Terpasang: %1$d paket bahasa</item></plurals>
     <string name="multilang_import_pack">Impor Paket</string>

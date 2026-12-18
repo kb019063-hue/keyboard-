@@ -1244,7 +1244,7 @@
     <string name="multilang_quick_toggle_header">Quick Language Toggle</string>
     <string name="multilang_quick_toggle_desc">Configure alternate languages for quick toggle commands. Assign PRIMARY_LANG_TOGGLE or SECONDARY_LANG_TOGGLE to any key\'s short swipe.</string>
     <string name="multilang_packs_header">Language Packs</string>
-    <string name="multilang_packs_desc">Import additional language dictionaries from ZIP files. Download packs externally and import here (no internet permission needed).</string>
+    <string name="multilang_packs_desc">Import additional language dictionaries from ZIP files. Download packs externally and import here — the keyboard never fetches them itself.</string>
     <string name="multilang_browse_packs">Browse available packs ↗</string>
     <!-- %1$d = number of installed language packs -->
     <plurals name="multilang_installed_count">

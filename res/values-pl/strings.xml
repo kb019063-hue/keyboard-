@@ -832,7 +832,7 @@
     <string name="multilang_quick_toggle_header">Szybkie przełączanie języka</string>
     <string name="multilang_quick_toggle_desc">Skonfiguruj języki alternatywne dla poleceń szybkiego przełączania. Przypisz PRIMARY_LANG_TOGGLE lub SECONDARY_LANG_TOGGLE do krótkiego gestu dowolnego klawisza.</string>
     <string name="multilang_packs_header">Pakiety językowe</string>
-    <string name="multilang_packs_desc">Importuj dodatkowe słowniki językowe z plików ZIP. Pobierz pakiety zewnętrznie i zaimportuj tutaj (bez uprawnienia do internetu).</string>
+    <string name="multilang_packs_desc">Importuj dodatkowe słowniki językowe z plików ZIP. Pobierz pakiety zewnętrznie i zaimportuj tutaj (klawiatura nigdy nie pobiera ich sama)</string>
     <string name="multilang_browse_packs">Przeglądaj dostępne pakiety ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">Zainstalowano: %1$d pakiet językowy</item><item quantity="few">Zainstalowano: %1$d pakiety językowe</item><item quantity="many">Zainstalowano: %1$d pakietów językowych</item><item quantity="other">Zainstalowano: %1$d pakietów językowych</item></plurals>
     <string name="multilang_import_pack">Importuj pakiet</string>

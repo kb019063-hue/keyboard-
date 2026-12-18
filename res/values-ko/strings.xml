@@ -816,7 +816,7 @@
     <string name="multilang_quick_toggle_header">빠른 언어 전환</string>
     <string name="multilang_quick_toggle_desc">빠른 전환 명령을 위한 대체 언어를 구성합니다. 아무 키의 짧은 스와이프에 PRIMARY_LANG_TOGGLE 또는 SECONDARY_LANG_TOGGLE을 할당하세요.</string>
     <string name="multilang_packs_header">언어 팩</string>
-    <string name="multilang_packs_desc">ZIP 파일에서 추가 언어 사전을 가져옵니다. 팩을 외부에서 다운로드한 후 여기서 가져오세요(인터넷 권한 불필요).</string>
+    <string name="multilang_packs_desc">ZIP 파일에서 추가 언어 사전을 가져옵니다. 팩을 외부에서 다운로드한 후 여기서 가져오세요 (키보드가 직접 다운로드하지 않습니다)</string>
     <string name="multilang_browse_packs">사용 가능한 팩 보기 ↗</string>
     <plurals name="multilang_installed_count"><item quantity="other">설치됨: 언어 팩 %1$d개</item></plurals>
     <string name="multilang_import_pack">팩 가져오기</string>

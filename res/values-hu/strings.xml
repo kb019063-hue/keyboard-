@@ -824,7 +824,7 @@
     <string name="multilang_quick_toggle_header">Gyors nyelvváltás</string>
     <string name="multilang_quick_toggle_desc">Alternatív nyelvek beállítása a gyorsváltó parancsokhoz. Rendelje a PRIMARY_LANG_TOGGLE vagy SECONDARY_LANG_TOGGLE parancsot bármely billentyű rövid csúsztatásához.</string>
     <string name="multilang_packs_header">Nyelvi csomagok</string>
-    <string name="multilang_packs_desc">További nyelvi szótárak importálása ZIP-fájlokból. Töltse le a csomagokat külső forrásból, és importálja itt (nincs szükség internetengedélyre).</string>
+    <string name="multilang_packs_desc">További nyelvi szótárak importálása ZIP-fájlokból. Töltse le a csomagokat külső forrásból, és importálja itt (a billentyűzet soha nem tölti le őket maga)</string>
     <string name="multilang_browse_packs">Elérhető csomagok böngészése ↗</string>
     <plurals name="multilang_installed_count"><item quantity="one">Telepítve: %1$d nyelvi csomag</item><item quantity="other">Telepítve: %1$d nyelvi csomag</item></plurals>
     <string name="multilang_import_pack">Csomag importálása</string>

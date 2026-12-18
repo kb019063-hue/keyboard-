@@ -974,7 +974,7 @@
     <string name="multilang_pack_view_notice">查看完整声明</string>
     <string name="multilang_pack_notice_title">声明：%1$s</string>
     <string name="multilang_pack_notice_missing">导入此语言包时未保留完整声明。请重新导入该语言包以保存。</string>
-    <string name="multilang_packs_desc">从 ZIP 文件导入更多语言词典。请在外部下载包后在此导入（无需联网权限）。</string>
+    <string name="multilang_packs_desc">从 ZIP 文件导入更多语言词典。请在外部下载包后在此导入（键盘不会自行下载这些包）。</string>
     <string name="multilang_packs_dialog_empty">未安装语言包。\n\n请用“浏览可用的包”下载 ZIP，再用“导入包”添加。</string>
     <string name="multilang_packs_dialog_title">已安装的语言包</string>
     <string name="multilang_packs_header">语言包</string>
