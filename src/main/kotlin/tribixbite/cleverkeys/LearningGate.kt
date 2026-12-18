@@ -77,15 +77,61 @@ object LearningGate {
     const val IME_FLAG_NO_PERSONALIZED_LEARNING = 0x1000000
 
     /**
-     * Incognito-keyboard contract (M5, review 2026-08-06): an editor that sets
-     * `IME_FLAG_NO_PERSONALIZED_LEARNING` (e.g. a browser's private tab) asks the
-     * IME not to learn from — or personalize based on — what is typed in it.
+     * Mirrors of the `InputType` class/variation bits used by [isPasswordInputType], duplicated
+     * for the same reason as the flag above: the decision stays pure JVM, and
+     * `LearningGateTest` pins every value against the platform constant.
+     */
+    private const val MASK_CLASS = 0x0000000f
+    private const val MASK_VARIATION = 0x00000ff0
+    private const val CLASS_TEXT = 0x00000001
+    private const val CLASS_NUMBER = 0x00000002
+    private const val TEXT_VARIATION_PASSWORD = 0x00000080
+    private const val TEXT_VARIATION_VISIBLE_PASSWORD = 0x00000090
+    private const val TEXT_VARIATION_WEB_PASSWORD = 0x000000e0
+    private const val NUMBER_VARIATION_PASSWORD = 0x00000010
+
+    /**
+     * Is this `EditorInfo.inputType` a password / PIN field? (2026-12-17 audit: the single
+     * implementation — `SuggestionBar.isPasswordField` delegates here, so the UI switch and the
+     * learning switch can never disagree about what a secret field is.)
+     *
+     * All four standard variations count, because three of them are easy to miss: text, VISIBLE
+     * text (a password field showing its characters is still a password), web text, and a numeric
+     * PIN.
+     */
+    fun isPasswordInputType(inputType: Int): Boolean {
+        val typeClass = inputType and MASK_CLASS
+        val variation = inputType and MASK_VARIATION
+        return when (typeClass) {
+            CLASS_TEXT -> variation == TEXT_VARIATION_PASSWORD ||
+                variation == TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == TEXT_VARIATION_WEB_PASSWORD
+            CLASS_NUMBER -> variation == NUMBER_VARIATION_PASSWORD
+            else -> false
+        }
+    }
+
+    /**
+     * May ANY learning path run for the active field? (M5, review 2026-08-06, extended
+     * 2026-12-17.)
+     *
+     * Two things close it, and they are folded together here because the alternative is
+     * remembering one of them at every learn call site:
+     *
+     *  - the field set `IME_FLAG_NO_PERSONALIZED_LEARNING` (a browser's private tab) — the
+     *    field's own request;
+     *  - the field is a password/PIN ([isPasswordInputType]). Almost no password field sets that
+     *    flag; the type is the signal. The primary word-commit path already refused to learn in
+     *    password mode, but the funnel's other entries (joiner stems, suggestion commits,
+     *    replacements, rollbacks) had to remember it individually — one is all it takes to leak a
+     *    secret into the on-device stores.
      *
      * @param imeOptions the raw `EditorInfo.imeOptions` bits for the active field
-     * @return false when the field forbids personalized learning
+     * @param inputType the raw `EditorInfo.inputType` bits for the active field
+     * @return false when the field forbids personalized learning, for either reason
      */
-    fun fieldAllowsPersonalizedLearning(imeOptions: Int): Boolean =
-        (imeOptions and IME_FLAG_NO_PERSONALIZED_LEARNING) == 0
+    fun fieldAllowsPersonalizedLearning(imeOptions: Int, inputType: Int): Boolean =
+        (imeOptions and IME_FLAG_NO_PERSONALIZED_LEARNING) == 0 && !isPasswordInputType(inputType)
 
     /** May the context LM (bigram/trigram stores) record new sequences? */
     fun canLearnContext(onDeviceLearningEnabled: Boolean, contextAwareEnabled: Boolean): Boolean =
@@ -174,7 +220,8 @@ object LearningGate {
      *   INCLUDING [committedWord]
      * @param committedWord the normalized word just committed
      * @param fieldAllowsPersonalizedLearning false when the active editor set
-     *   `IME_FLAG_NO_PERSONALIZED_LEARNING` (incognito field) — suppresses
+     *   `IME_FLAG_NO_PERSONALIZED_LEARNING` (incognito field) or that is a password/PIN field
+     *   — suppresses
      *   BOTH learn paths regardless of user preferences
      * @param recordSequence context-LM sink (`ContextModel.recordCommit`)
      * @param recordWordUsage personalization sink (`PersonalizationEngine.recordWordTyped`)

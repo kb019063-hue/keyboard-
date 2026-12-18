@@ -154,8 +154,9 @@ object NextWordPredictor {
      * master learning gate ∧ context-aware pref ∧ the field allows personalized learning.
      * When false, the learned stores are not consulted at all (not "consulted and empty").
      *
-     * @param fieldAllowsPersonalizedLearning false when the active editor set
-     *   `IME_FLAG_NO_PERSONALIZED_LEARNING` (see [LearningGate.fieldAllowsPersonalizedLearning]).
+     * @param fieldAllowsPersonalizedLearning false when the active field set
+     *   `IME_FLAG_NO_PERSONALIZED_LEARNING` or is a password/PIN field (see
+     *   [LearningGate.fieldAllowsPersonalizedLearning]).
      *   Required, no default: every caller must state it.
      */
     fun decideTiers(

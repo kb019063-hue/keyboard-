@@ -456,10 +456,14 @@ underlying preferences. That is a different shape from Gboard's context-triggere
 
 Gboard's incognito is not a lesser feature; it is optimised for a different moment. Activating
 Chrome's private tab or a password field is a signal that the user wants no learning in that field,
-and Gboard can respond automatically. The fork does not appear to inspect the host app's private-field
-flag; its switch is session-level and deliberately explicit, so a user who wants a guaranteed "do not
-learn" session does not have to rely on the host app marking the field. The manual switch is easier to
-understand and audit; the automatic mode is harder to forget. Neither is a complete privacy boundary:
+and Gboard can respond automatically. The fork responds per field too, since 2026-08-06 and by
+2026-12-17 for both signals: a field that sets `IME_FLAG_NO_PERSONALIZED_LEARNING` and a field whose
+input type is a password or PIN (all four standard variations) both close the learning funnel —
+`LearningGate.fieldAllowsPersonalizedLearning` folds them, and `SuggestionBar.isPasswordField`
+delegates to the same type test, so the suggestion switch and the learning switch cannot disagree.
+On top of that the manual switch suspends learning for a whole session, so a user who wants a
+guarantee does not have to rely on the host app marking the field correctly. The manual switch is
+easier to understand and audit; the automatic mode is harder to forget. Neither is a complete privacy boundary:
 Gboard's mode does not erase existing data, and the fork's mode does not make the microphone offline if
 the system recogniser is cloud-based.
 
@@ -838,7 +842,7 @@ not that the feature is necessarily better or worse.
 | Form factors | One-handed mode | Yes | Yes | Shared |
 | Form factors | Split keyboard | Device-dependent | Explicit toggle | Shared category; availability model differs |
 | Form factors | Floating keyboard | Device-dependent | Explicit toggle | Shared category; availability model differs |
-| Privacy | Incognito / private typing | Context-triggered; no general manual switch documented | Manual toggle, persisted until toggled off | Deliberate divergence |
+| Privacy | Incognito / private typing | Context-triggered; no general manual switch documented | Manual toggle, persisted until toggled off; per-field suppression for the incognito flag and for password/PIN fields | Deliberate divergence; the fork covers both signals |
 | Privacy | Keyboard-side data collection | Documented, feature-specific flows | Local; microphone delegates to the system recogniser | Architectural divergence |
 | Platform | Android TV and Wear OS builds | Yes | No | Platform scope |
 | Platform | iOS build | Frozen since May 2022 | Not applicable | Platform scope |
