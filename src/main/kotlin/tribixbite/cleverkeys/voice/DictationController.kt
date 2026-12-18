@@ -545,10 +545,20 @@ internal class DictationController(
         val target = sink ?: return
         // One funnel for every commit (final result, partial fallback, self-test), so spoken
         // punctuation can never apply to only some of the paths a transcript reaches the field by.
-        val delivered = if (spokenPunctuation) SpokenPunctuation.apply(text) else text
-        val prefix = DictationPolicy.commitPrefix(target.textBeforeCursor())
-        target.commitText(prefix + delivered)
-        Log.i(TAG, "committed ${prefix.length + delivered.length} characters")
+        val before = target.textBeforeCursor()
+        val prefix = DictationPolicy.commitPrefix(before)
+        // The joining space and the field's own text are part of what the transform sees, so a
+        // transcript that OPENS with a command attaches to the text already there: "Hello" plus
+        // "comma world" commits ", world" -> "Hello, world", where transforming the transcript
+        // alone typed the word "comma" (2026-12-17 audit).
+        val combined = prefix + text
+        val delivered = if (spokenPunctuation) {
+            SpokenPunctuation.apply(combined, before.orEmpty())
+        } else {
+            combined
+        }
+        target.commitText(delivered)
+        Log.i(TAG, "committed ${delivered.length} characters")
     }
 
     /**
