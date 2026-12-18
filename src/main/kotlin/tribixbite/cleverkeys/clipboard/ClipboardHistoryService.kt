@@ -439,6 +439,17 @@ class ClipboardHistoryService private constructor(ctx: Context) {
     }
 
     /**
+     * Store hygiene: every text that becomes a history row goes through the active ruleset.
+     *
+     * 2026-12-17 audit — the settings note promises that "cleaning runs when Mr. Brown's Keyboard
+     * saves a clip to its history, so pastes from Mr. Brown's Keyboard panel are always
+     * sanitized". [storeClip] honoured that for captures; [addMergedClip] inserted its text
+     * straight into the database, so a *merged* clipping could carry tracking parameters into the
+     * panel. Both text inserts now come through here.
+     */
+    private fun sanitizedForStorage(text: String): String = _sanitizationConfig.sanitizer().process(text)
+
+    /**
      * Shared core of [addClip] and [addPrivateClip]. The two paths differ ONLY in:
      *   - [rewriteOsClipboard]: the private path passes `false`, so the [systemClipboardRewrite]
      *     branch (the only setPrimaryClip caller here) is structurally unreachable for it.
@@ -490,7 +501,7 @@ class ClipboardHistoryService private constructor(ctx: Context) {
 
         // URL sanitization (text/plain only). No-op when all three toggles are off.
         // Sanitizing the *stored* content is store hygiene — applies to private entries too.
-        val processed = _sanitizationConfig.sanitizer().process(clip)
+        val processed = sanitizedForStorage(clip)
 
         // OS-clipboard rewrite: ONLY on the OS-listener path. If sanitization actually cleaned
         // the URL and the user opted in, overwrite the Android system clipboard so pastes from ANY
@@ -587,7 +598,9 @@ class ClipboardHistoryService private constructor(ctx: Context) {
     fun addMergedClip(plan: ClipboardBulkPlans.MergePlan): Result<Unit> = runCatching {
         val ttlMs = getHistoryTtlMs()
         val expiryTime = if (ttlMs == Long.MAX_VALUE) Long.MAX_VALUE else System.currentTimeMillis() + ttlMs
-        check(_database.addClipboardEntry(plan.text, expiryTime, plan.isPrivate, null)) {
+        // Same store hygiene as a capture: the merge is a save to history like any other.
+        val merged = sanitizedForStorage(plan.text)
+        check(_database.addClipboardEntry(merged, expiryTime, plan.isPrivate, null)) {
             "Merged clipping was not stored"
         }
         applyHistoryLimits(Config.globalConfigOrNull())
