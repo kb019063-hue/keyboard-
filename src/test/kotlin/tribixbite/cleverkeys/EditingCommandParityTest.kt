@@ -180,11 +180,20 @@ class EditingCommandParityTest {
 
     // Fixed divergences, pinned individually so a regression names the behaviour it breaks.
 
+    /**
+     * 2026-12-17 audit: the command used to be `performContextMenuAction(android.R.id
+     * .pasteAsPlainText)`, an OPTIONAL InputConnection id that Blink and Compose do not implement
+     * and whose void return makes the silent no-op undetectable (a check-then-fallback would paste
+     * twice, because those connections paste asynchronously). It now commits the clip's coerced
+     * text, exactly like the terminal/blind-field paste, so "plain" works in every editor.
+     */
     @Test
-    fun pasteAsPlainTextMappingPastesAsPlainText() {
-        assertEquals(
-            listOf("performContextMenuAction(${android.R.id.pasteAsPlainText})"),
-            mappingEffects("pasteAsPlainText").filter { it.startsWith("performContextMenuAction") }
+    fun pasteAsPlainTextMappingCommitsTheClipTextAndNeverTrustsTheEditorId() {
+        val effects = mappingEffects("pasteAsPlainText")
+        assertTrue(effects.toString(), "commitText(clip,1)" in effects)
+        assertTrue(
+            "the optional editor id must not be used: no editor that ignores it can report it\n$effects",
+            effects.none { it.startsWith("performContextMenuAction") }
         )
     }
 
