@@ -1145,7 +1145,7 @@
     <string name="settings_faq_select_delete_q">텍스트는 어떻게 선택하고 삭제하나요?</string>
     <string name="settings_faq_select_delete_a">선택 삭제 모드: 백스페이스에서 짧은 스와이프한 다음 \'누른 상태를 유지\'하고, 손가락을 조이스틱처럼 움직여 텍스트를 선택하세요(좌우는 문자 단위, 상하는 줄 단위). 손을 떼면 선택한 텍스트가 삭제됩니다. 백스페이스에서 왼쪽 위로 스와이프하면 해당 하위 키를 지정한 배열에서 커서 앞의 단어가 삭제됩니다.</string>
     <string name="settings_faq_switch_language_q">언어를 빠르게 전환하려면 어떻게 하나요?</string>
-    <string name="settings_faq_switch_language_a">기본 언어 및/또는 보조 언어 전환 하위 키를 추가하세요. 언어는 설정 → 다국어(기본 언어 및 보조 언어)에서 지정합니다. 전환 하위 키로 두 언어를 번갈아 사용할 수 있으며, 다국어 모드가 켜져 있으면 두 언어 모두 스와이프 예측에 반영됩니다.</string>
+    <string name="settings_faq_switch_language_a">기본 언어 및/또는 보조 언어 전환 하위 키를 추가하세요. 언어는 설정 → 다국어(기본 언어 및 보조 언어)에서 지정합니다. 전환 하위 키로 두 언어를 번갈아 사용할 수 있으며, 다국어 모드가 켜져 있고 CTC가 두 언어를 모두 디코딩할 수 있으면 두 언어 모두 스와이프 예측에 반영됩니다(Geometric 엔진은 주 언어만 디코딩합니다).</string>
     <string name="settings_faq_emoji_q">이모지는 어떻게 사용하나요?</string>
     <string name="settings_faq_emoji_a">Fn 키에서 \'남서\' 방향으로 스와이프하면 이모지 선택기가 열립니다. 검색창에는 주변 텍스트가 자동으로 입력됩니다. 선택기에는 카테고리, 최근 항목, 검색, 텍스트 이모티콘(카오모지)이 포함되어 있습니다. 키워드나 이모지 이름으로 검색할 수 있습니다.</string>
     <string name="settings_faq_clipboard_q">클립보드는 어떻게 사용하나요?</string>
