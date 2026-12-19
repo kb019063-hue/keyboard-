@@ -121,7 +121,7 @@ class LegacyProtectionCopyTest {
         assertTrue(
             "the legacy branch must stay documented as unreachable on supported devices",
             // The note is wrapped across comment lines; compare with whitespace flattened.
-            store.replace(Regex("\\s+"), " ").contains("Unreachable since minSdk 24"),
+            store.replace(Regex("\\s+"), " ").contains("since minSdk 24 (ARC-113)"),
         )
     }
 

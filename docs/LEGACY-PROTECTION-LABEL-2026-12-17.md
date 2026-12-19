@@ -67,8 +67,8 @@ unchanged and still describe themselves accurately.
 * the pinned locale set must equal the shipped `res/values*` set;
 * the reason the old claim was impossible is pinned at its source: `minSdk` parsed from
   `build.gradle` must be **≥ 23**, `BackupPassphraseStore` must still gate the Keystore path on
-  `Build.VERSION_CODES.M` and keep the "Unreachable since minSdk 24" note (whitespace-flattened
-  before matching — the note is wrapped across two comment lines);
+  `Build.VERSION_CODES.M` and keep the "since minSdk 24 (ARC-113)" note (matched with whitespace
+  flattened — the comment is wrapped, so the phrase spans a `//`);
 * `backup_passphrase_ciphertext` / `_iv` must stay in `INTERNAL_KEYS`, so a settings restore cannot
   produce an unwrapped passphrase on a modern device;
 * the three states still read differently, and both "Set" labels keep promising encrypted exports.
