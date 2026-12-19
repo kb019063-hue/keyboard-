@@ -774,6 +774,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: the numbers FAQ pointed at "Activities -> Customize Per-Key Actions", but
     // that card lives inside the Short Swipe Calibration screen, not in the Activities section.
     'tribixbite.cleverkeys.SettingsFaqNavigationPathTest',
+    // 2026-12-17 audit: the languages FAQ promised both languages in swipe predictions, but the
+    // geometric engine takes one language and CTC only merges a script-compatible secondary.
+    'tribixbite.cleverkeys.SettingsFaqMultiLanguageSwipeTest',
     'tribixbite.cleverkeys.DictionaryLoadRequestsTest',
     // 2026-10-15 Pixel: Ctrl+Z did nothing in the inline clipboard editor; its own undo history.
     'tribixbite.cleverkeys.InlineEditHistoryTest',

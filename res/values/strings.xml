@@ -1679,7 +1679,7 @@
     <string name="settings_faq_select_delete_q">How do I select and delete text?</string>
     <string name="settings_faq_select_delete_a">For Selection-Delete mode: short swipe on backspace then HOLD - move your finger like a joystick to select text (left/right for characters, up/down for lines). Release to delete selected text. Swipe up-left on backspace deletes the word before the cursor, on layouts that assign that subkey.</string>
     <string name="settings_faq_switch_language_q">How do I quickly switch between languages?</string>
-    <string name="settings_faq_switch_language_a">Add the primary and/or secondary language toggle subkeys. Set your languages in Settings → Multi-Language (Primary and Secondary). The toggle subkeys cycle between them, and both languages contribute to swipe predictions when Multi-Language mode is enabled.</string>
+    <string name="settings_faq_switch_language_a">Add the primary and/or secondary language toggle subkeys. Set your languages in Settings → Multi-Language (Primary and Secondary). The toggle subkeys cycle between them, and both languages contribute to swipe predictions while Multi-Language mode is on and the CTC engine can decode both (the Geometric engine decodes the primary language only).</string>
     <string name="settings_faq_emoji_q">How do I access emojis?</string>
     <string name="settings_faq_emoji_a">Swipe SOUTHWEST on the Fn key to open the emoji picker. Search will auto-populate with nearby text. The picker includes categories, recents, search, and text emoticons (kaomoji). You can search by keyword or emoji name.</string>
     <string name="settings_faq_clipboard_q">How do I use the clipboard?</string>

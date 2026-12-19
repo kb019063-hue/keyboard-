@@ -1173,7 +1173,7 @@
     <string name="settings_faq_select_delete_q">Làm sao để chọn và xóa văn bản?</string>
     <string name="settings_faq_select_delete_a">Chế độ chọn-xóa: vuốt ngắn trên phím xóa lùi rồi GIỮ NGUYÊN — di chuyển ngón tay như cần điều khiển để chọn văn bản (trái/phải theo ký tự, lên/xuống theo dòng). Thả tay để xóa văn bản đã chọn. Vuốt lên sang trái trên phím xóa lùi sẽ xóa từ đứng trước con trỏ, trên những bố cục có gán phím phụ đó.</string>
     <string name="settings_faq_switch_language_q">Làm sao để chuyển nhanh giữa các ngôn ngữ?</string>
-    <string name="settings_faq_switch_language_a">Thêm phím phụ chuyển ngôn ngữ chính và/hoặc phụ. Đặt ngôn ngữ của bạn trong Cài đặt → Đa ngôn ngữ (Ngôn ngữ chính và Ngôn ngữ phụ). Các phím phụ chuyển đổi sẽ luân phiên giữa chúng, và cả hai ngôn ngữ đều góp phần vào dự đoán vuốt khi bật chế độ đa ngôn ngữ.</string>
+    <string name="settings_faq_switch_language_a">Thêm phím phụ chuyển ngôn ngữ chính và/hoặc phụ. Đặt ngôn ngữ của bạn trong Cài đặt → Đa ngôn ngữ (Ngôn ngữ chính và Ngôn ngữ phụ). Các phím phụ chuyển đổi sẽ luân phiên giữa chúng, và khi bật chế độ đa ngôn ngữ mà CTC giải mã được cả hai, cả hai ngôn ngữ đều góp phần vào dự đoán vuốt (engine Geometric chỉ giải mã ngôn ngữ chính).</string>
     <string name="settings_faq_emoji_q">Làm sao để dùng biểu tượng cảm xúc?</string>
     <string name="settings_faq_emoji_a">Vuốt về hướng TÂY NAM trên phím Fn để mở bộ chọn biểu tượng cảm xúc. Ô tìm kiếm sẽ tự điền văn bản ở gần. Bộ chọn có danh mục, mục dùng gần đây, tìm kiếm và các biểu tượng cảm xúc dạng chữ (kaomoji). Bạn có thể tìm theo từ khóa hoặc tên biểu tượng.</string>
     <string name="settings_faq_clipboard_q">Làm sao để dùng bảng tạm?</string>

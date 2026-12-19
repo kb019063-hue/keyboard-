@@ -1144,7 +1144,7 @@
     <string name="settings_faq_select_delete_q">テキストはどうやって選択・削除しますか？</string>
     <string name="settings_faq_select_delete_a">選択削除モード: バックスペースでショートスワイプしてから「押したまま」にし、指をジョイスティックのように動かしてテキストを選択します(左右で文字単位、上下で行単位)。指を離すと選択したテキストが削除されます。バックスペースで左上にスワイプすると、そのサブキーを割り当てたレイアウトではカーソルの前の単語が削除されます。</string>
     <string name="settings_faq_switch_language_q">言語はどうやってすばやく切り替えますか？</string>
-    <string name="settings_faq_switch_language_a">主要言語と副言語の切り替えサブキーの一方または両方を追加します。言語は 設定 → 多言語(主要言語と副言語)で設定します。切り替えサブキーでこれらの言語を順に切り替えられます。多言語モードが有効な場合は、両方の言語がスワイプの予測に使われます。</string>
+    <string name="settings_faq_switch_language_a">主要言語と副言語の切り替えサブキーの一方または両方を追加します。言語は 設定 → 多言語(主要言語と副言語)で設定します。切り替えサブキーでこれらの言語を順に切り替えられます。多言語モードが有効で、CTC が両方の言語をデコードできる場合は、両方の言語がスワイプの予測に使われます（Geometric エンジンは主言語のみをデコードします）。</string>
     <string name="settings_faq_emoji_q">絵文字はどうやって使いますか？</string>
     <string name="settings_faq_emoji_a">Fn キーで「南西」にスワイプすると、絵文字ピッカーが開きます。検索欄には近くのテキストが自動的に入力されます。ピッカーには、カテゴリ、最近使用したもの、検索、顔文字が含まれます。キーワードや絵文字の名前で検索できます。</string>
     <string name="settings_faq_clipboard_q">クリップボードはどうやって使いますか？</string>

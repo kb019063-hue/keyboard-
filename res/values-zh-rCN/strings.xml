@@ -1143,7 +1143,7 @@
     <string name="settings_faq_select_delete_q">如何选择和删除文字？</string>
     <string name="settings_faq_select_delete_a">选择删除模式：在退格键上短滑动，然后按住不放——像操纵摇杆一样移动手指来选择文字（左右按字符，上下按行）。松开即删除所选文字。在退格键上向左上滑动，可在分配了该子键的布局中删除光标前的单词。</string>
     <string name="settings_faq_switch_language_q">如何快速切换语言？</string>
-    <string name="settings_faq_switch_language_a">添加主要和/或次要语言切换子键。在 设置 → 多语言（主要语言和次要语言）中设置你的语言。切换子键会在两者之间轮换；启用多语言模式后，两种语言都会参与滑动预测。</string>
+    <string name="settings_faq_switch_language_a">添加主要和/或次要语言切换子键。在 设置 → 多语言（主要语言和次要语言）中设置你的语言。切换子键会在两者之间轮换；启用多语言模式且 CTC 能解码两种语言时，两种语言都会参与滑动预测（Geometric 引擎只解码主要语言）。</string>
     <string name="settings_faq_emoji_q">如何使用表情符号？</string>
     <string name="settings_faq_emoji_a">在 Fn 键上向西南滑动可打开表情选择器。搜索框会自动填入附近的文字。选择器包含分类、最近使用、搜索以及文字表情（颜文字）。你可以按关键词或表情名称搜索。</string>
     <string name="settings_faq_clipboard_q">如何使用剪贴板？</string>
