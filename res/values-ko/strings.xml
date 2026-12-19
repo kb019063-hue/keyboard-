@@ -143,7 +143,7 @@
     <!-- Advanced Section -->
     <string name="settings_section_advanced">🔧 고급</string>
     <string name="settings_debug_title">디버그 정보</string>
-    <string name="settings_debug_desc">상세 로그와 성능 지표를 표시합니다</string>
+    <string name="settings_debug_desc">시작 시 편집기 정보, 구성 마이그레이션 등 추가 진단 정보를 버그 신고용으로 시스템 로그에 기록합니다</string>
 
     <!-- Information &amp; Actions Section -->
     <string name="settings_section_info">📋 정보 및 작업</string>

@@ -141,7 +141,7 @@
     <!-- Advanced Section -->
     <string name="settings_section_advanced">🔧 Lanjutan</string>
     <string name="settings_debug_title">Informasi Debug</string>
-    <string name="settings_debug_desc">Tampilkan pencatatan terperinci dan metrik kinerja</string>
+    <string name="settings_debug_desc">Tulis detail diagnostik tambahan (info editor saat mulai, migrasi konfigurasi) ke log sistem untuk laporan bug</string>
 
     <!-- Information &amp; Actions Section -->
     <string name="settings_section_info">📋 Informasi &amp; Tindakan</string>

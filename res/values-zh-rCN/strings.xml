@@ -141,7 +141,7 @@
     <!-- Advanced Section -->
     <string name="settings_section_advanced">🔧 高级</string>
     <string name="settings_debug_title">调试信息</string>
-    <string name="settings_debug_desc">显示详细日志和性能指标</string>
+    <string name="settings_debug_desc">将额外的诊断信息（启动时的编辑器信息、配置迁移）写入系统日志，用于错误报告。</string>
 
     <!-- Information &amp; Actions Section -->
     <string name="settings_section_info">📋 信息与操作</string>

@@ -166,7 +166,7 @@
     <!-- Advanced Section -->
     <string name="settings_section_advanced">🔧 Avanzate</string>
     <string name="settings_debug_title">Informazioni di debug</string>
-    <string name="settings_debug_desc">Mostra registrazione dettagliata e metriche delle prestazioni</string>
+    <string name="settings_debug_desc">Scrivi dettagli diagnostici aggiuntivi (stato dell\'editor all\'avvio, migrazione della configurazione) nel registro di sistema per le segnalazioni di bug</string>
 
     <!-- Information & Actions Section -->
     <string name="settings_section_info">📋 Informazioni e azioni</string>

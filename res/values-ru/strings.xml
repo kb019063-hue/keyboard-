@@ -132,7 +132,7 @@
     <!-- Advanced Section -->
     <string name="settings_section_advanced">🔧 Дополнительно</string>
     <string name="settings_debug_title">Отладочная информация</string>
-    <string name="settings_debug_desc">Показывать подробное журналирование и метрики производительности</string>
+    <string name="settings_debug_desc">Записывать дополнительные диагностические сведения (состояние редактора при запуске, миграция конфигурации) в системный журнал для отчётов об ошибках</string>
 
     <!-- Information &amp; Actions Section -->
     <string name="settings_section_info">📋 Информация и действия</string>
