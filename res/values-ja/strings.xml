@@ -1138,7 +1138,7 @@
     <string name="settings_swipe_data_target_word">「%1$s」</string>
     <string name="settings_swipe_data_keys">キー: %1$s</string>
     <string name="settings_faq_numbers_q">数字や記号はどうやって入力しますか？</string>
-    <string name="settings_faq_numbers_a">文字キーでショートスワイプ(サブキー)を使います。各キーには、北、北東、東、南東、南、南西、西、北西の 8 方向に最大 8 つのサブキーが割り当てられています。たとえば、Q キーで「北東」にスワイプすると「1」を入力できます(ヒント: 南西の隅から始めます)。独自のサブキー割り当てを追加するには、設定 → アクティビティ → キーごとのアクションをカスタマイズ を使用してください。</string>
+    <string name="settings_faq_numbers_a">文字キーでショートスワイプ(サブキー)を使います。各キーには、北、北東、東、南東、南、南西、西、北西の 8 方向に最大 8 つのサブキーが割り当てられています。たとえば、Q キーで「北東」にスワイプすると「1」を入力できます(ヒント: 南西の隅から始めます)。独自のサブキー割り当てを追加するには、設定 → アクティビティ → ショートスワイプキャリブレーション → キーごとのアクションをカスタマイズ を使用してください。</string>
     <string name="settings_faq_cursor_q">カーソルはどうやって移動しますか？</string>
     <string name="settings_faq_cursor_a">スペースバーの上でスワイプします。カーソルの移動速度はスワイプした距離に比例します。細かく移動するには、ナビキー(スペースバーと Enter の間)を長押しして TrackPoint モードに入り、指をジョイスティックのように動かします。</string>
     <string name="settings_faq_select_delete_q">テキストはどうやって選択・削除しますか？</string>

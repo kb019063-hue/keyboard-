@@ -1139,7 +1139,7 @@
     <string name="settings_swipe_data_target_word">“%1$s”</string>
     <string name="settings_swipe_data_keys">키: %1$s</string>
     <string name="settings_faq_numbers_q">숫자와 기호는 어떻게 입력하나요?</string>
-    <string name="settings_faq_numbers_a">문자 키에서 짧은 스와이프(하위 키)를 사용하세요. 각 키에는 북, 북동, 동, 남동, 남, 남서, 서, 북서의 8방향에 최대 8개의 하위 키가 할당됩니다. 예를 들어 Q 키에서 \'북동\' 방향으로 스와이프하면 \'1\'이 입력됩니다(팁: 남서쪽 모서리에서 시작하세요). 나만의 하위 키 할당을 추가하려면 설정 → 활동 → 키별 동작 사용자 지정을 사용하세요.</string>
+    <string name="settings_faq_numbers_a">문자 키에서 짧은 스와이프(하위 키)를 사용하세요. 각 키에는 북, 북동, 동, 남동, 남, 남서, 서, 북서의 8방향에 최대 8개의 하위 키가 할당됩니다. 예를 들어 Q 키에서 \'북동\' 방향으로 스와이프하면 \'1\'이 입력됩니다(팁: 남서쪽 모서리에서 시작하세요). 나만의 하위 키 할당을 추가하려면 설정 → 활동 → 짧은 스와이프 보정 → 키별 동작 사용자 지정을 사용하세요.</string>
     <string name="settings_faq_cursor_q">커서는 어떻게 이동하나요?</string>
     <string name="settings_faq_cursor_a">스페이스바에서 스와이프하세요. 커서 이동 속도는 스와이프한 거리에 비례합니다. 정밀하게 이동하려면 탐색 키(스페이스바와 Enter 사이)를 길게 눌러 TrackPoint 모드로 전환한 다음, 손가락을 조이스틱처럼 움직이세요.</string>
     <string name="settings_faq_select_delete_q">텍스트는 어떻게 선택하고 삭제하나요?</string>

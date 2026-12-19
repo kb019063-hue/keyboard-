@@ -1156,7 +1156,7 @@
     <string name="settings_swipe_data_target_word">“%1$s”</string>
     <string name="settings_swipe_data_keys">Taustiņi: %1$s</string>
     <string name="settings_faq_numbers_q">Kā ievadīt ciparus un simbolus?</string>
-    <string name="settings_faq_numbers_a">Izmantojiet īsos vilkumus (apakštaustiņus) uz burtu taustiņiem. Katram taustiņam ir līdz 8 apakštaustiņiem, kas piesaistīti debespusēm Z, ZA, A, DA, D, DR, R, ZR. Piemēram, velciet uz ZIEMEĻAUSTRUMIEM uz Q, lai ievadītu “1” (padoms: sāciet no DR stūra). Lai pievienotu savus apakštaustiņu piešķīrumus, atveriet Iestatījumi → Rīki → Pielāgot darbības katram taustiņam.</string>
+    <string name="settings_faq_numbers_a">Izmantojiet īsos vilkumus (apakštaustiņus) uz burtu taustiņiem. Katram taustiņam ir līdz 8 apakštaustiņiem, kas piesaistīti debespusēm Z, ZA, A, DA, D, DR, R, ZR. Piemēram, velciet uz ZIEMEĻAUSTRUMIEM uz Q, lai ievadītu “1” (padoms: sāciet no DR stūra). Lai pievienotu savus apakštaustiņu piešķīrumus, atveriet Iestatījumi → Rīki → Īso vilkumu kalibrēšana → Pielāgot darbības katram taustiņam.</string>
     <string name="settings_faq_cursor_q">Kā pārvietot kursoru?</string>
     <string name="settings_faq_cursor_a">Velciet pa atstarpes taustiņu — kursora kustības ātrums ir proporcionāls tam, cik tālu velkat. Precīzai navigācijai ilgi nospiediet navigācijas taustiņu (starp atstarpi un Enter), lai pārietu TrackPoint režīmā, pēc tam kustiniet pirkstu kā kursorsviru.</string>
     <string name="settings_faq_select_delete_q">Kā atlasīt un dzēst tekstu?</string>

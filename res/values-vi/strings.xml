@@ -1167,7 +1167,7 @@
     <string name="settings_swipe_data_target_word">“%1$s”</string>
     <string name="settings_swipe_data_keys">Phím: %1$s</string>
     <string name="settings_faq_numbers_q">Làm sao để gõ số và ký hiệu?</string>
-    <string name="settings_faq_numbers_a">Dùng vuốt ngắn (phím phụ) trên các phím chữ. Mỗi phím có tối đa 8 phím phụ ứng với các hướng Bắc, Đông Bắc, Đông, Đông Nam, Nam, Tây Nam, Tây, Tây Bắc. Ví dụ, vuốt về hướng ĐÔNG BẮC trên phím Q để nhập \'1\' (mẹo: bắt đầu từ góc Tây Nam). Vào Cài đặt → Hoạt động → Tùy chỉnh thao tác từng phím để thêm phím phụ của riêng bạn.</string>
+    <string name="settings_faq_numbers_a">Dùng vuốt ngắn (phím phụ) trên các phím chữ. Mỗi phím có tối đa 8 phím phụ ứng với các hướng Bắc, Đông Bắc, Đông, Đông Nam, Nam, Tây Nam, Tây, Tây Bắc. Ví dụ, vuốt về hướng ĐÔNG BẮC trên phím Q để nhập \'1\' (mẹo: bắt đầu từ góc Tây Nam). Vào Cài đặt → Hoạt động → Hiệu chỉnh vuốt ngắn → Tùy chỉnh thao tác từng phím để thêm phím phụ của riêng bạn.</string>
     <string name="settings_faq_cursor_q">Làm sao để di chuyển con trỏ?</string>
     <string name="settings_faq_cursor_a">Vuốt trên phím cách — tốc độ di chuyển con trỏ tỷ lệ với độ dài của cú vuốt. Để điều hướng chính xác, nhấn giữ phím điều hướng (giữa phím cách và phím enter) để vào chế độ TrackPoint, rồi di chuyển ngón tay như cần điều khiển.</string>
     <string name="settings_faq_select_delete_q">Làm sao để chọn và xóa văn bản?</string>

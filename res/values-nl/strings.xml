@@ -1142,7 +1142,7 @@
     <string name="settings_swipe_data_target_word">\'%1$s\'</string>
     <string name="settings_swipe_data_keys">Toetsen: %1$s</string>
     <string name="settings_faq_numbers_q">Hoe typ ik cijfers en symbolen?</string>
-    <string name="settings_faq_numbers_a">Gebruik korte vegen (subtoetsen) op lettertoetsen. Elke toets heeft tot 8 subtoetsen, gekoppeld aan de windrichtingen N, NO, O, ZO, Z, ZW, W, NW. Veeg bijvoorbeeld NOORDOOST op Q voor \'1\' (tip: begin in de ZW-hoek). Ga naar Instellingen → Activiteiten → Acties per toets aanpassen om je eigen subtoetstoewijzingen toe te voegen.</string>
+    <string name="settings_faq_numbers_a">Gebruik korte vegen (subtoetsen) op lettertoetsen. Elke toets heeft tot 8 subtoetsen, gekoppeld aan de windrichtingen N, NO, O, ZO, Z, ZW, W, NW. Veeg bijvoorbeeld NOORDOOST op Q voor \'1\' (tip: begin in de ZW-hoek). Ga naar Instellingen → Activiteiten → Korte veegkalibratie → Acties per toets aanpassen om je eigen subtoetstoewijzingen toe te voegen.</string>
     <string name="settings_faq_cursor_q">Hoe verplaats ik de cursor?</string>
     <string name="settings_faq_cursor_a">Veeg over de spatiebalk – de snelheid van de cursor hangt af van hoe ver je veegt. Voor precieze navigatie houd je de navigatietoets (tussen spatiebalk en enter) lang ingedrukt om de TrackPoint-modus te starten; beweeg dan je vinger als een joystick.</string>
     <string name="settings_faq_select_delete_q">Hoe selecteer en verwijder ik tekst?</string>

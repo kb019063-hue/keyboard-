@@ -1148,7 +1148,7 @@
     <string name="settings_swipe_data_target_word">„%1$s”</string>
     <string name="settings_swipe_data_keys">Billentyűk: %1$s</string>
     <string name="settings_faq_numbers_q">Hogyan írhatok be számokat és szimbólumokat?</string>
-    <string name="settings_faq_numbers_a">Használjon rövid csúsztatásokat (albillentyűket) a betűbillentyűkön. Minden billentyűnek legfeljebb 8 albillentyűje lehet, az É, ÉK, K, DK, D, DNy, Ny, ÉNy égtájaknak megfelelően. Például a Q billentyűn ÉSZAKKELETRE csúsztatva „1” írható be (tipp: a DNy-i sarokból induljon). Saját albillentyű-hozzárendeléseket a Beállítások → Tevékenységek → Billentyűnkénti műveletek testreszabása menüpontban adhat hozzá.</string>
+    <string name="settings_faq_numbers_a">Használjon rövid csúsztatásokat (albillentyűket) a betűbillentyűkön. Minden billentyűnek legfeljebb 8 albillentyűje lehet, az É, ÉK, K, DK, D, DNy, Ny, ÉNy égtájaknak megfelelően. Például a Q billentyűn ÉSZAKKELETRE csúsztatva „1” írható be (tipp: a DNy-i sarokból induljon). Saját albillentyű-hozzárendeléseket a Beállítások → Tevékenységek → Rövid csúsztatás kalibrálása → Billentyűnkénti műveletek testreszabása menüpontban adhat hozzá.</string>
     <string name="settings_faq_cursor_q">Hogyan mozgathatom a kurzort?</string>
     <string name="settings_faq_cursor_a">Csúsztasson a szóköz billentyűn – a kurzor mozgási sebessége arányos azzal, hogy milyen messzire csúsztat. A pontos navigációhoz nyomja hosszan a navigációs billentyűt (a szóköz és az Enter között) a TrackPoint módba lépéshez, majd mozgassa az ujját úgy, mint egy joystickot.</string>
     <string name="settings_faq_select_delete_q">Hogyan jelölhetek ki és törölhetek szöveget?</string>
