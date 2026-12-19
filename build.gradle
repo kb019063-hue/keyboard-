@@ -765,6 +765,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: a custom EditorInfo action label used to switch the Enter/Action swap off
     // before shouldSwapEnterActionKey ran, contradicting the #139 preference's own description.
     'tribixbite.cleverkeys.CustomActionLabelSwapTest',
+    // 2026-12-17 audit: a bare apostrophe in a string resource fails :mergeDebugResources with an
+    // unreadable aapt2 error; no local check reads resources, so this one does.
+    'tribixbite.cleverkeys.StringResourceEscapeTest',
     'tribixbite.cleverkeys.DictionaryLoadRequestsTest',
     // 2026-10-15 Pixel: Ctrl+Z did nothing in the inline clipboard editor; its own undo history.
     'tribixbite.cleverkeys.InlineEditHistoryTest',

@@ -247,7 +247,9 @@ class SuggestionBarPaletteTest {
         assertWithMessage("the strip's band collapses when the toolbar takes the row")
             .that(apply).contains("val target = if (stripTakesRow) full else 0")
         assertWithMessage("which view owns the row follows the strip's own report")
-            .that(apply).contains("val stripTakesRow = occupied || !toolbarCanFill")
+            .that(apply).contains("val stripTakesRow = SuggestionStripPolicy.stripTakesRow(")
+        assertWithMessage("and the Always Show Suggestion Strip switch is one of its inputs")
+            .that(apply).contains("alwaysVisible = _config?.suggestion_strip_always_visible")
         assertWithMessage("the toolbar is handed the same decision, so 40 dp is the whole band")
             .that(apply).contains("toolbar?.setHiddenForStrip(stripTakesRow)")
 

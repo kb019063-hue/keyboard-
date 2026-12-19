@@ -23,6 +23,24 @@ object SuggestionStripPolicy {
         hasSuggestions || hasMessage || hasInlineView
 
     /**
+     * Which view owns the one 40 dp row above the keys: the strip, or the toolbar.
+     *
+     * - [occupied] — the strip has something to say (suggestions, a message, the password toggle,
+     *   the word being typed). It takes the row.
+     * - [toolbarCanFill] — a toolbar exists and has keys. With none, the row has to stay with the
+     *   strip, because collapsing it would leave nothing above the keys.
+     * - [alwaysVisible] — the `Always Show Suggestion Strip` switch. ON keeps the row for the
+     *   strip even when it is empty (its hint is still drawn), so the toolbar never takes it.
+     *
+     * The switch used to be read nowhere but its own preference-change handler: since the row
+     * stopped changing height (2026-11-13) the band was decided purely by occupancy, and the
+     * on-screen switch promised a difference it could not produce. It is an input here so the
+     * control does what its description says.
+     */
+    fun stripTakesRow(occupied: Boolean, toolbarCanFill: Boolean, alwaysVisible: Boolean): Boolean =
+        occupied || !toolbarCanFill || alwaysVisible
+
+    /**
      * The band's height in pixels for the current occupancy.
      *
      * @param stripHeightPx the height the hierarchy was built with; 0 means "no strip at all",
