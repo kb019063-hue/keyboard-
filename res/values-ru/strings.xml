@@ -431,7 +431,7 @@
     <string name="autocorrect_starting_letter_title">Точность начальной буквы</string>
     <string name="autocorrect_starting_letter_desc">Требуемая длина совпадающего префикса (0–4)</string>
     <string name="backup_protection_state_keystore">Задан — защищён Android Keystore; экспорт шифруется</string>
-    <string name="backup_protection_state_legacy">Задан — устаревшая защита в частном хранилище приложения (Android 5); экспорт шифруется</string>
+    <string name="backup_protection_state_legacy">Задан — устаревшая защита в частном хранилище приложения из более ранней версии; экспорт шифруется</string>
     <string name="backup_protection_state_not_set">Не задан</string>
     <string name="backup_protection_status">Защита паролем: %1$s</string>
     <string name="backup_passphrase_storage_unavailable">Не удалось безопасно сохранить пароль резервной копии, поэтому он не сохранён. %1$s</string>
