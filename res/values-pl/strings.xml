@@ -1158,7 +1158,7 @@
     <string name="settings_swipe_data_target_word">„%1$s”</string>
     <string name="settings_swipe_data_keys">Klawisze: %1$s</string>
     <string name="settings_faq_numbers_q">Jak wpisywać cyfry i symbole?</string>
-    <string name="settings_faq_numbers_a">Używaj krótkich gestów (podklawiszy) na klawiszach liter. Każdy klawisz ma do 8 podklawiszy przypisanych do kierunków świata: N, NE, E, SE, S, SW, W, NW. Na przykład wykonaj gest na PÓŁNOCNY WSCHÓD na klawiszu Q, aby wpisać „1” (wskazówka: zacznij w rogu SW). Własne przypisania podklawiszy dodasz w Ustawienia → Narzędzia → Dostosuj akcje poszczególnych klawiszy.</string>
+    <string name="settings_faq_numbers_a">Używaj krótkich gestów (podklawiszy) na klawiszach liter. Każdy klawisz ma do 8 podklawiszy przypisanych do kierunków świata: N, NE, E, SE, S, SW, W, NW. Na przykład wykonaj gest na PÓŁNOCNY WSCHÓD na klawiszu Q, aby wpisać „1” (wskazówka: zacznij w rogu SW). Własne przypisania podklawiszy dodasz w Ustawienia → Narzędzia → Kalibracja krótkich gestów → Dostosuj akcje poszczególnych klawiszy.</string>
     <string name="settings_faq_cursor_q">Jak poruszać kursorem?</string>
     <string name="settings_faq_cursor_a">Przeciągnij palcem po spacji – szybkość ruchu kursora zależy od tego, jak daleko przeciągniesz. Do precyzyjnej nawigacji przytrzymaj klawisz nawigacji (między spacją a Enterem), aby włączyć tryb TrackPoint, a potem poruszaj palcem jak joystickiem.</string>
     <string name="settings_faq_select_delete_q">Jak zaznaczać i usuwać tekst?</string>

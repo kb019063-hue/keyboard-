@@ -1154,7 +1154,7 @@
     <string name="settings_swipe_data_target_word">\"%1$s\"</string>
     <string name="settings_swipe_data_keys">Mga key: %1$s</string>
     <string name="settings_faq_numbers_q">Paano ako magta-type ng mga numero at simbolo?</string>
-    <string name="settings_faq_numbers_a">Gumamit ng maikling swipe (subkey) sa mga letter key. Bawat key ay may hanggang 8 subkey na naka-map sa mga direksyon ng kompas: H, HS, S, TS, T, TK, K, HK. Halimbawa, i-swipe pa-HILAGANG-SILANGAN sa Q para sa \'1\' (tip: magsimula sa sulok na timog-kanluran). Gamitin ang Mga Setting → Mga Aktibidad → I-customize ang Mga Aksyon Bawat Key para magdagdag ng sarili mong mga subkey assignment.</string>
+    <string name="settings_faq_numbers_a">Gumamit ng maikling swipe (subkey) sa mga letter key. Bawat key ay may hanggang 8 subkey na naka-map sa mga direksyon ng kompas: H, HS, S, TS, T, TK, K, HK. Halimbawa, i-swipe pa-HILAGANG-SILANGAN sa Q para sa \'1\' (tip: magsimula sa sulok na timog-kanluran). Gamitin ang Mga Setting → Mga Aktibidad → Short Swipe Calibration → I-customize ang Mga Aksyon Bawat Key para magdagdag ng sarili mong mga subkey assignment.</string>
     <string name="settings_faq_cursor_q">Paano ko ililipat ang cursor?</string>
     <string name="settings_faq_cursor_a">Mag-swipe sa spacebar - ang bilis ng galaw ng cursor ay katumbas ng layo ng iyong swipe. Para sa tumpak na pag-navigate, pindutin nang matagal ang nav key (sa pagitan ng spacebar at enter) para pumasok sa TrackPoint mode, pagkatapos ay igalaw ang iyong daliri na parang joystick.</string>
     <string name="settings_faq_select_delete_q">Paano ako pipili at magde-delete ng text?</string>

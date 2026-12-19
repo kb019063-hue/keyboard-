@@ -771,6 +771,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: the Settings FAQ told people to swipe LEFT on backspace for delete-word,
     // but every shipped layout puts delete_last_word on nw (up-left).
     'tribixbite.cleverkeys.SettingsFaqBackspaceDirectionTest',
+    // 2026-12-17 audit: the numbers FAQ pointed at "Activities -> Customize Per-Key Actions", but
+    // that card lives inside the Short Swipe Calibration screen, not in the Activities section.
+    'tribixbite.cleverkeys.SettingsFaqNavigationPathTest',
     'tribixbite.cleverkeys.DictionaryLoadRequestsTest',
     // 2026-10-15 Pixel: Ctrl+Z did nothing in the inline clipboard editor; its own undo history.
     'tribixbite.cleverkeys.InlineEditHistoryTest',

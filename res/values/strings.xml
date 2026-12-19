@@ -1673,7 +1673,7 @@
     <string name="settings_swipe_data_target_word">\"%1$s\"</string>
     <string name="settings_swipe_data_keys">Keys: %1$s</string>
     <string name="settings_faq_numbers_q">How do I type numbers and symbols?</string>
-    <string name="settings_faq_numbers_a">Use short swipes (subkeys) on letter keys. Each key has up to 8 subkeys mapped to the cardinal directions N, NE, E, SE, S, SW, W, NW. For example, swipe NORTHEAST on Q for \'1\' (hint: start in the SW corner). Use Settings → Activities → Customize Per-Key Actions to add your own subkey assignments.</string>
+    <string name="settings_faq_numbers_a">Use short swipes (subkeys) on letter keys. Each key has up to 8 subkeys mapped to the cardinal directions N, NE, E, SE, S, SW, W, NW. For example, swipe NORTHEAST on Q for \'1\' (hint: start in the SW corner). Use Settings → Activities → Short Swipe Calibration → Customize Per-Key Actions to add your own subkey assignments.</string>
     <string name="settings_faq_cursor_q">How do I move the cursor?</string>
     <string name="settings_faq_cursor_a">Swipe on the spacebar - cursor movement speed is proportional to how far you swipe. For precision navigation, long-press the nav key (between spacebar and enter) to enter TrackPoint mode, then move your finger like a joystick.</string>
     <string name="settings_faq_select_delete_q">How do I select and delete text?</string>

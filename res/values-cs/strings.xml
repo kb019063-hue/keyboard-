@@ -1148,7 +1148,7 @@
     <string name="settings_swipe_data_target_word">„%1$s“</string>
     <string name="settings_swipe_data_keys">Klávesy: %1$s</string>
     <string name="settings_faq_numbers_q">Jak psát čísla a symboly?</string>
-    <string name="settings_faq_numbers_a">Používejte krátké tahy (podklávesy) na klávesách s písmeny. Každá klávesa má až 8 podkláves přiřazených světovým stranám S, SV, V, JV, J, JZ, Z, SZ. Například tahem na SEVEROVÝCHOD na klávese Q napíšete „1“ (tip: začněte v JZ rohu). Vlastní přiřazení podkláves přidáte v Nastavení → Aktivity → Přizpůsobit akce jednotlivých kláves.</string>
+    <string name="settings_faq_numbers_a">Používejte krátké tahy (podklávesy) na klávesách s písmeny. Každá klávesa má až 8 podkláves přiřazených světovým stranám S, SV, V, JV, J, JZ, Z, SZ. Například tahem na SEVEROVÝCHOD na klávese Q napíšete „1“ (tip: začněte v JZ rohu). Vlastní přiřazení podkláves přidáte v Nastavení → Aktivity → Kalibrace krátkého tahu → Přizpůsobit akce jednotlivých kláves.</string>
     <string name="settings_faq_cursor_q">Jak pohybovat kurzorem?</string>
     <string name="settings_faq_cursor_a">Táhněte prstem po mezerníku – rychlost pohybu kurzoru odpovídá délce tahu. Pro přesnou navigaci dlouze stiskněte navigační klávesu (mezi mezerníkem a Enterem), čímž přejdete do režimu TrackPoint, a poté pohybujte prstem jako joystickem.</string>
     <string name="settings_faq_select_delete_q">Jak vybrat a smazat text?</string>

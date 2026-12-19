@@ -1153,7 +1153,7 @@
     <string name="settings_swipe_data_target_word">“%1$s”</string>
     <string name="settings_swipe_data_keys">Tuşlar: %1$s</string>
     <string name="settings_faq_numbers_q">Rakam ve simgeleri nasıl yazarım?</string>
-    <string name="settings_faq_numbers_a">Harf tuşlarında kısa kaydırmaları (alt tuşları) kullanın. Her tuşun, K, KD, D, GD, G, GB, B, KB ana yönlerine atanmış en fazla 8 alt tuşu vardır. Örneğin, \'1\' için Q üzerinde KUZEYDOĞU yönüne kaydırın (ipucu: GB köşesinden başlayın). Kendi alt tuş atamalarınızı eklemek için Ayarlar → Etkinlikler → Tuş Başına Eylemleri Özelleştir bölümünü kullanın.</string>
+    <string name="settings_faq_numbers_a">Harf tuşlarında kısa kaydırmaları (alt tuşları) kullanın. Her tuşun, K, KD, D, GD, G, GB, B, KB ana yönlerine atanmış en fazla 8 alt tuşu vardır. Örneğin, \'1\' için Q üzerinde KUZEYDOĞU yönüne kaydırın (ipucu: GB köşesinden başlayın). Kendi alt tuş atamalarınızı eklemek için Ayarlar → Etkinlikler → Kısa Kaydırma Kalibrasyonu → Tuş Başına Eylemleri Özelleştir bölümünü kullanın.</string>
     <string name="settings_faq_cursor_q">İmleci nasıl hareket ettiririm?</string>
     <string name="settings_faq_cursor_a">Boşluk çubuğunda kaydırın - imleç hareket hızı, ne kadar uzağa kaydırdığınızla orantılıdır. Hassas gezinme için gezinme tuşuna (boşluk çubuğu ile enter arasında) uzun basarak TrackPoint moduna geçin, ardından parmağınızı bir joystick gibi hareket ettirin.</string>
     <string name="settings_faq_select_delete_q">Metni nasıl seçer ve silerim?</string>

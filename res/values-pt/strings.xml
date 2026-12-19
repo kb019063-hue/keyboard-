@@ -1145,7 +1145,7 @@
     <string name="settings_swipe_data_target_word">“%1$s”</string>
     <string name="settings_swipe_data_keys">Teclas: %1$s</string>
     <string name="settings_faq_numbers_q">Como digito números e símbolos?</string>
-    <string name="settings_faq_numbers_a">Use deslizes curtos (subteclas) nas teclas de letras. Cada tecla tem até 8 subteclas associadas às direções cardeais N, NE, L, SE, S, SO, O e NO. Por exemplo, deslize para o NORDESTE na tecla Q para obter “1” (dica: comece no canto SO). Use Configurações → Atividades → Personalizar ações por tecla para adicionar suas próprias atribuições de subteclas.</string>
+    <string name="settings_faq_numbers_a">Use deslizes curtos (subteclas) nas teclas de letras. Cada tecla tem até 8 subteclas associadas às direções cardeais N, NE, L, SE, S, SO, O e NO. Por exemplo, deslize para o NORDESTE na tecla Q para obter “1” (dica: comece no canto SO). Use Configurações → Atividades → Calibração de deslize curto → Personalizar ações por tecla para adicionar suas próprias atribuições de subteclas.</string>
     <string name="settings_faq_cursor_q">Como movo o cursor?</string>
     <string name="settings_faq_cursor_a">Deslize na barra de espaço — a velocidade do cursor é proporcional à distância do deslize. Para uma navegação precisa, mantenha pressionada a tecla de navegação (entre a barra de espaço e o Enter) para entrar no modo TrackPoint e depois mova o dedo como um joystick.</string>
     <string name="settings_faq_select_delete_q">Como seleciono e excluo texto?</string>

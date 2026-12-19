@@ -1137,7 +1137,7 @@
     <string name="settings_swipe_data_target_word">“%1$s”</string>
     <string name="settings_swipe_data_keys">按键：%1$s</string>
     <string name="settings_faq_numbers_q">如何输入数字和符号？</string>
-    <string name="settings_faq_numbers_a">在字母键上使用短滑动（子键）。每个按键最多有 8 个子键，分别对应北、东北、东、东南、南、西南、西、西北八个方向。例如，在 Q 上向东北滑动可输入“1”（提示：从按键的西南角开始）。前往 设置 → 活动 → 自定义按键操作 可添加你自己的子键设置。</string>
+    <string name="settings_faq_numbers_a">在字母键上使用短滑动（子键）。每个按键最多有 8 个子键，分别对应北、东北、东、东南、南、西南、西、西北八个方向。例如，在 Q 上向东北滑动可输入“1”（提示：从按键的西南角开始）。前往 设置 → 活动 → 短滑动校准 → 自定义按键操作 可添加你自己的子键设置。</string>
     <string name="settings_faq_cursor_q">如何移动光标？</string>
     <string name="settings_faq_cursor_a">在空格键上滑动——光标移动速度与滑动距离成正比。如需精确定位，长按导航键（位于空格键和回车键之间）进入 TrackPoint 模式，然后像操纵摇杆一样移动手指。</string>
     <string name="settings_faq_select_delete_q">如何选择和删除文字？</string>

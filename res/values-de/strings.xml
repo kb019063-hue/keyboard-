@@ -1162,7 +1162,7 @@
     <string name="settings_swipe_data_target_word">„%1$s“</string>
     <string name="settings_swipe_data_keys">Tasten: %1$s</string>
     <string name="settings_faq_numbers_q">Wie gebe ich Zahlen und Symbole ein?</string>
-    <string name="settings_faq_numbers_a">Verwenden Sie kurze Wischgesten (Untertasten) auf den Buchstabentasten. Jede Taste hat bis zu 8 Untertasten, die den Himmelsrichtungen N, NO, O, SO, S, SW, W, NW zugeordnet sind. Wischen Sie z. B. auf Q nach NORDOSTEN für „1“ (Tipp: in der SW-Ecke beginnen). Unter Einstellungen → Aktivitäten → Aktionen pro Taste anpassen können Sie eigene Untertasten-Belegungen hinzufügen.</string>
+    <string name="settings_faq_numbers_a">Verwenden Sie kurze Wischgesten (Untertasten) auf den Buchstabentasten. Jede Taste hat bis zu 8 Untertasten, die den Himmelsrichtungen N, NO, O, SO, S, SW, W, NW zugeordnet sind. Wischen Sie z. B. auf Q nach NORDOSTEN für „1“ (Tipp: in der SW-Ecke beginnen). Unter Einstellungen → Aktivitäten → Kurze Wischgesten kalibrieren → Aktionen pro Taste anpassen können Sie eigene Untertasten-Belegungen hinzufügen.</string>
     <string name="settings_faq_cursor_q">Wie bewege ich den Cursor?</string>
     <string name="settings_faq_cursor_a">Wischen Sie auf der Leertaste – die Cursorgeschwindigkeit hängt davon ab, wie weit Sie wischen. Für präzise Navigation drücken Sie lange auf die Navigationstaste (zwischen Leertaste und Eingabetaste), um den TrackPoint-Modus zu starten, und bewegen dann den Finger wie einen Joystick.</string>
     <string name="settings_faq_select_delete_q">Wie kann ich Text auswählen und löschen?</string>
