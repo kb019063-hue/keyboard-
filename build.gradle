@@ -786,6 +786,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: "Show toolbar" must describe the shared suggestion band it actually shares,
     // and only the buttons the shipped default row carries.
     'tribixbite.cleverkeys.ToolbarCopyTest',
+    // 2026-12-17 audit: the language-pack import's 64 MiB extraction budget was reported as a
+    // KiB member limit with a hard-coded byte count ("ZIP is larger than the 65536 KiB limit").
+    'tribixbite.cleverkeys.LanguagePackBudgetCopyTest',
     'tribixbite.cleverkeys.DictionaryLoadRequestsTest',
     // 2026-10-15 Pixel: Ctrl+Z did nothing in the inline clipboard editor; its own undo history.
     'tribixbite.cleverkeys.InlineEditHistoryTest',

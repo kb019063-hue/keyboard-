@@ -70,6 +70,25 @@ sealed class PackImportFailure {
             text.string(R.string.pack_error_member_too_large, fileName, limitKiB)
     }
 
+    /**
+     * The archive was refused because everything it unpacks to crossed the total extraction
+     * budget of [limitMiB] MiB — the zip-bomb guard, not any one member's cap. The archive file
+     * itself can be far smaller than that budget (a highly compressible dictionary expands past
+     * it), and when it fires, no member is necessarily over its own limit; the failure used to be
+     * reported as [MemberTooLarge] for a pseudo-member `"ZIP"`, which told the user their archive
+     * was over a *member* limit, in KiB, with a hard-coded number that was not read from the
+     * budget being enforced.
+     *
+     * The sentence is the generic, already-translated "… is larger than the N MiB limit." (the
+     * same one [ModelTooLarge] uses) with the pack as its subject, so this refusal needed no new
+     * string and no new translations.
+     */
+    data class ExtractedTooLarge(val limitMiB: Int) : PackImportFailure() {
+        override val logMessage get() = "ZIP contents exceed the $limitMiB MiB extraction budget"
+        override fun render(text: ResultText) =
+            text.string(R.string.pack_error_model_too_large, "ZIP", limitMiB)
+    }
+
     /** The model member does not hash to the manifest's sha256. */
     data class ModelChecksumMismatch(val fileName: String) : PackImportFailure() {
         override val logMessage get() = "$fileName does not match its manifest sha256"
