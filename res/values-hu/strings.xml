@@ -136,7 +136,7 @@
     <!-- Advanced Section -->
     <string name="settings_section_advanced">🔧 Speciális</string>
     <string name="settings_debug_title">Hibakeresési információk</string>
-    <string name="settings_debug_desc">Részletes naplózás és teljesítménymutatók megjelenítése</string>
+    <string name="settings_debug_desc">További diagnosztikai részletek (szerkesztő állapota indításkor, konfigurációáttelepítés) írása a rendszernaplóba hibajelentésekhez</string>
 
     <!-- Information &amp; Actions Section -->
     <string name="settings_section_info">📋 Információk és műveletek</string>

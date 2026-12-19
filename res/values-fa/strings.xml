@@ -167,7 +167,7 @@
     <!-- Advanced Section -->
     <string name="settings_section_advanced">🔧 پیشرفته</string>
     <string name="settings_debug_title">اطلاعات اشکال‌زدایی</string>
-    <string name="settings_debug_desc">نمایش گزارش‌گیری دقیق و سنجه‌های کارایی</string>
+    <string name="settings_debug_desc">نوشتن جزئیات تشخیصی بیشتر (وضعیت ویرایشگر هنگام شروع، مهاجرت پیکربندی) در گزارش سیستم برای گزارش اشکال</string>
 
     <!-- Information & Actions Section -->
     <string name="settings_section_info">📋 اطلاعات و اقدامات</string>

@@ -142,7 +142,7 @@
     <!-- Advanced Section -->
     <string name="settings_section_advanced">🔧 詳細設定</string>
     <string name="settings_debug_title">デバッグ情報</string>
-    <string name="settings_debug_desc">詳細なログとパフォーマンス指標を表示します</string>
+    <string name="settings_debug_desc">起動時のエディタ情報や設定の移行など、追加の診断情報を不具合報告用にシステムログへ書き込みます</string>
 
     <!-- Information &amp; Actions Section -->
     <string name="settings_section_info">📋 情報と操作</string>

@@ -789,6 +789,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: the language-pack import's 64 MiB extraction budget was reported as a
     // KiB member limit with a hard-coded byte count ("ZIP is larger than the 65536 KiB limit").
     'tribixbite.cleverkeys.LanguagePackBudgetCopyTest',
+    // 2026-12-17 audit: the "Debug Information" switch promised "performance metrics" in all 22
+    // locales while only feeding two logcat lines; metrics are a separate privacy opt-in.
+    'tribixbite.cleverkeys.DebugSwitchCopyTest',
     'tribixbite.cleverkeys.DictionaryLoadRequestsTest',
     // 2026-10-15 Pixel: Ctrl+Z did nothing in the inline clipboard editor; its own undo history.
     'tribixbite.cleverkeys.InlineEditHistoryTest',

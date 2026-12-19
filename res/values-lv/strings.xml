@@ -141,7 +141,7 @@
     <!-- Advanced Section -->
     <string name="settings_section_advanced">🔧 Papildu</string>
     <string name="settings_debug_title">Atkļūdošanas informācija</string>
-    <string name="settings_debug_desc">Rādīt detalizētu žurnālošanu un veiktspējas metriku</string>
+    <string name="settings_debug_desc">Rakstīt papildu diagnostikas informāciju (redaktora stāvoklis startā, konfigurācijas migrācija) sistēmas žurnālā kļūdu pārskatiem</string>
 
     <!-- Information &amp; Actions Section -->
     <string name="settings_section_info">📋 Informācija un darbības</string>

@@ -143,7 +143,7 @@
     <!-- Advanced Section -->
     <string name="settings_section_advanced">🔧 Avançado</string>
     <string name="settings_debug_title">Informações de depuração</string>
-    <string name="settings_debug_desc">Mostrar registros detalhados e métricas de desempenho</string>
+    <string name="settings_debug_desc">Escrever detalhes de diagnóstico adicionais (estado do editor na inicialização, migração de configuração) no registro do sistema para relatórios de erros</string>
 
     <!-- Information &amp; Actions Section -->
     <string name="settings_section_info">📋 Informações &amp; Ações</string>

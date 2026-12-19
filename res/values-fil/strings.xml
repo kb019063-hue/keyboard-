@@ -141,7 +141,7 @@
     <!-- Advanced Section -->
     <string name="settings_section_advanced">🔧 Advanced</string>
     <string name="settings_debug_title">Impormasyon ng Debug</string>
-    <string name="settings_debug_desc">Ipakita ang detalyadong logging at mga sukatan ng performance</string>
+    <string name="settings_debug_desc">Isulat ang karagdagang detalye ng diagnostic (katayuan ng editor sa pagsisimula, paglilipat ng configuration) sa system log para sa mga ulat ng bug</string>
 
     <!-- Information &amp; Actions Section -->
     <string name="settings_section_info">📋 Impormasyon at mga Aksyon</string>
