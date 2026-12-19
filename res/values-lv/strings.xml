@@ -1160,7 +1160,7 @@
     <string name="settings_faq_cursor_q">Kā pārvietot kursoru?</string>
     <string name="settings_faq_cursor_a">Velciet pa atstarpes taustiņu — kursora kustības ātrums ir proporcionāls tam, cik tālu velkat. Precīzai navigācijai ilgi nospiediet navigācijas taustiņu (starp atstarpi un Enter), lai pārietu TrackPoint režīmā, pēc tam kustiniet pirkstu kā kursorsviru.</string>
     <string name="settings_faq_select_delete_q">Kā atlasīt un dzēst tekstu?</string>
-    <string name="settings_faq_select_delete_a">Atlases dzēšanas režīms: īss vilkums uz Backspace, tad TURIET — kustiniet pirkstu kā kursorsviru, lai atlasītu tekstu (pa kreisi/pa labi — pa rakstzīmēm, uz augšu/uz leju — pa rindām). Atlaidiet, lai dzēstu atlasīto tekstu. Vilkums pa kreisi uz Backspace dzēš vārdu pirms kursora.</string>
+    <string name="settings_faq_select_delete_a">Atlases dzēšanas režīms: īss vilkums uz Backspace, tad TURIET — kustiniet pirkstu kā kursorsviru, lai atlasītu tekstu (pa kreisi/pa labi — pa rakstzīmēm, uz augšu/uz leju — pa rindām). Atlaidiet, lai dzēstu atlasīto tekstu. Vilkums pa kreisi uz augšu uz Backspace dzēš vārdu pirms kursora tādos izkārtojumos, kuros šī apakštaustiņa ir piešķirta.</string>
     <string name="settings_faq_switch_language_q">Kā ātri pārslēgties starp valodām?</string>
     <string name="settings_faq_switch_language_a">Pievienojiet primārās un/vai sekundārās valodas pārslēgšanas apakštaustiņus. Valodas iestatiet sadaļā Iestatījumi → Daudzvalodība (Primārā valoda un Sekundārā valoda). Pārslēgšanas apakštaustiņi pārslēdz starp tām, un, ja ir iespējots daudzvalodu režīms, abas valodas tiek izmantotas vilkšanas prognozēs.</string>
     <string name="settings_faq_emoji_q">Kā piekļūt emocijzīmēm?</string>

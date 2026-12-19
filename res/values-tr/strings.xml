@@ -1157,7 +1157,7 @@
     <string name="settings_faq_cursor_q">İmleci nasıl hareket ettiririm?</string>
     <string name="settings_faq_cursor_a">Boşluk çubuğunda kaydırın - imleç hareket hızı, ne kadar uzağa kaydırdığınızla orantılıdır. Hassas gezinme için gezinme tuşuna (boşluk çubuğu ile enter arasında) uzun basarak TrackPoint moduna geçin, ardından parmağınızı bir joystick gibi hareket ettirin.</string>
     <string name="settings_faq_select_delete_q">Metni nasıl seçer ve silerim?</string>
-    <string name="settings_faq_select_delete_a">Seçerek Silme Modu için: backspace üzerinde kısa kaydırın ve BASILI TUTUN - metin seçmek için parmağınızı bir joystick gibi hareket ettirin (karakterler için sol/sağ, satırlar için yukarı/aşağı). Seçili metni silmek için parmağınızı kaldırın. Backspace üzerinde sola kaydırmak, imleçten önceki kelimeyi siler.</string>
+    <string name="settings_faq_select_delete_a">Seçerek Silme Modu için: backspace üzerinde kısa kaydırın ve BASILI TUTUN - metin seçmek için parmağınızı bir joystick gibi hareket ettirin (karakterler için sol/sağ, satırlar için yukarı/aşağı). Seçili metni silmek için parmağınızı kaldırın. Backspace üzerinde sola yukarı kaydırmak, bu alt tuşu atayan düzenlerde imleçten önceki kelimeyi siler.</string>
     <string name="settings_faq_switch_language_q">Diller arasında nasıl hızlıca geçiş yaparım?</string>
     <string name="settings_faq_switch_language_a">Birincil ve/veya ikincil dil geçiş alt tuşlarını ekleyin. Dillerinizi Ayarlar → Çoklu Dil (Birincil Dil ve İkincil Dil) bölümünden ayarlayın. Geçiş alt tuşları bu diller arasında geçiş yapar ve Çoklu Dil modu etkinken her iki dil de kaydırma tahminlerine katkıda bulunur.</string>
     <string name="settings_faq_emoji_q">Emojilere nasıl erişirim?</string>

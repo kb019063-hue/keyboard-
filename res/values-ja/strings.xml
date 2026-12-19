@@ -1142,7 +1142,7 @@
     <string name="settings_faq_cursor_q">カーソルはどうやって移動しますか？</string>
     <string name="settings_faq_cursor_a">スペースバーの上でスワイプします。カーソルの移動速度はスワイプした距離に比例します。細かく移動するには、ナビキー(スペースバーと Enter の間)を長押しして TrackPoint モードに入り、指をジョイスティックのように動かします。</string>
     <string name="settings_faq_select_delete_q">テキストはどうやって選択・削除しますか？</string>
-    <string name="settings_faq_select_delete_a">選択削除モード: バックスペースでショートスワイプしてから「押したまま」にし、指をジョイスティックのように動かしてテキストを選択します(左右で文字単位、上下で行単位)。指を離すと選択したテキストが削除されます。バックスペースで左にスワイプすると、カーソルの前の単語が削除されます。</string>
+    <string name="settings_faq_select_delete_a">選択削除モード: バックスペースでショートスワイプしてから「押したまま」にし、指をジョイスティックのように動かしてテキストを選択します(左右で文字単位、上下で行単位)。指を離すと選択したテキストが削除されます。バックスペースで左上にスワイプすると、そのサブキーを割り当てたレイアウトではカーソルの前の単語が削除されます。</string>
     <string name="settings_faq_switch_language_q">言語はどうやってすばやく切り替えますか？</string>
     <string name="settings_faq_switch_language_a">主要言語と副言語の切り替えサブキーの一方または両方を追加します。言語は 設定 → 多言語(主要言語と副言語)で設定します。切り替えサブキーでこれらの言語を順に切り替えられます。多言語モードが有効な場合は、両方の言語がスワイプの予測に使われます。</string>
     <string name="settings_faq_emoji_q">絵文字はどうやって使いますか？</string>
