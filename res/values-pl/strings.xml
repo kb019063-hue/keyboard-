@@ -367,9 +367,9 @@
     <string name="accessibility_suggestion_tap_title">Dotknięcie podpowiedzi</string>
     <string name="accessibility_suggestion_tap_desc">Wibruj po wybraniu podpowiedzi</string>
     <string name="accessibility_trackpoint_title">Tryb TrackPoint</string>
-    <string name="accessibility_trackpoint_desc">Wibruj przy przejściu w tryb kursora na klawiszach nawigacyjnych</string>
+    <string name="accessibility_trackpoint_desc">Wibruj przy przejściu w tryb kursora na klawiszach nawigacyjnych i gdy przesunięcie na backspace zmienia się w zaznaczanie</string>
     <string name="accessibility_long_press_title">Długie naciśnięcie</string>
-    <string name="accessibility_long_press_desc">Wibruj przy blokowaniu modyfikatora</string>
+    <string name="accessibility_long_press_desc">Wibruj przy blokowaniu modyfikatora i przy otwieraniu okienka podklawiszy</string>
     <string name="accessibility_swipe_complete_title">Gest ukończony</string>
     <string name="accessibility_swipe_complete_desc">Wibruj po zakończeniu gestu przesuwania</string>
     <string name="advanced_ime_prompt_title">Przypomnienie o domyślnej klawiaturze</string>

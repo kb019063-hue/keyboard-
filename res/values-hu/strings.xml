@@ -358,9 +358,9 @@
     <string name="accessibility_suggestion_tap_title">Javaslat érintése</string>
     <string name="accessibility_suggestion_tap_desc">Rezgés javaslat kiválasztásakor</string>
     <string name="accessibility_trackpoint_title">TrackPoint mód</string>
-    <string name="accessibility_trackpoint_desc">Rezgés a navigációs billentyűk kurzormódjába lépésekor</string>
+    <string name="accessibility_trackpoint_desc">Rezgés a navigációs billentyűk kurzormódjába lépésekor és amikor a backspace-húzás kijelöléssé válik</string>
     <string name="accessibility_long_press_title">Hosszú lenyomás</string>
-    <string name="accessibility_long_press_desc">Rezgés módosítózár aktiválásakor</string>
+    <string name="accessibility_long_press_desc">Rezgés módosítózár aktiválásakor és az alkulcs-felugró megnyílásakor</string>
     <string name="accessibility_swipe_complete_title">Csúsztatás befejezve</string>
     <string name="accessibility_swipe_complete_desc">Rezgés a csúsztatási gesztus befejezésekor</string>
     <string name="advanced_ime_prompt_title">Alapértelmezett billentyűzet emlékeztető</string>

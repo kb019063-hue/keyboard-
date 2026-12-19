@@ -366,9 +366,9 @@
     <string name="accessibility_suggestion_tap_title">Ieteikuma pieskaršanās</string>
     <string name="accessibility_suggestion_tap_desc">Vibrēt, izvēloties ieteikumu</string>
     <string name="accessibility_trackpoint_title">TrackPoint režīms</string>
-    <string name="accessibility_trackpoint_desc">Vibrēt, pārejot kursora režīmā uz navigācijas taustiņiem</string>
+    <string name="accessibility_trackpoint_desc">Vibrēt, pārejot kursora režīmā uz navigācijas taustiņiem, un kad vilkšana uz backspace pārvēršas atlasē</string>
     <string name="accessibility_long_press_title">Ilga nospiešana</string>
-    <string name="accessibility_long_press_desc">Vibrēt, fiksējot modifikatoru</string>
+    <string name="accessibility_long_press_desc">Vibrēt, fiksējot modifikatoru, un kad atveras apakštaustiņu uznirstošais logs</string>
     <string name="accessibility_swipe_complete_title">Vilkums pabeigts</string>
     <string name="accessibility_swipe_complete_desc">Vibrēt, kad vilkuma žests beidzies</string>
     <string name="advanced_ime_prompt_title">Noklusējuma tastatūras atgādinājums</string>

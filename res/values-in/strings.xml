@@ -362,9 +362,9 @@
     <string name="accessibility_suggestion_tap_title">Ketuk Saran</string>
     <string name="accessibility_suggestion_tap_desc">Bergetar saat memilih saran</string>
     <string name="accessibility_trackpoint_title">Mode TrackPoint</string>
-    <string name="accessibility_trackpoint_desc">Bergetar saat masuk mode kursor pada tombol navigasi</string>
+    <string name="accessibility_trackpoint_desc">Bergetar saat masuk mode kursor pada tombol navigasi dan saat geseran di backspace menjadi pilihan</string>
     <string name="accessibility_long_press_title">Tekan Lama</string>
-    <string name="accessibility_long_press_desc">Bergetar saat mengunci tombol modifier</string>
+    <string name="accessibility_long_press_desc">Bergetar saat mengunci tombol modifier dan saat popover subkey terbuka</string>
     <string name="accessibility_swipe_complete_title">Geser Selesai</string>
     <string name="accessibility_swipe_complete_desc">Bergetar saat gesture geser selesai</string>
     <string name="advanced_ime_prompt_title">Pengingat keyboard default</string>

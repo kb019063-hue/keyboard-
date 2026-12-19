@@ -393,9 +393,9 @@
     <string name="accessibility_suggestion_tap_title">Tocco suggerimento</string>
     <string name="accessibility_suggestion_tap_desc">Vibra quando si seleziona un suggerimento</string>
     <string name="accessibility_trackpoint_title">Modalità TrackPoint</string>
-    <string name="accessibility_trackpoint_desc">Vibra quando si entra in modalità cursore sui tasti di navigazione</string>
+    <string name="accessibility_trackpoint_desc">Vibra quando si entra in modalità cursore sui tasti di navigazione e quando uno scorrimento su Backspace diventa selezione</string>
     <string name="accessibility_long_press_title">Pressione prolungata</string>
-    <string name="accessibility_long_press_desc">Vibra al blocco modificatore</string>
+    <string name="accessibility_long_press_desc">Vibra al blocco modificatore e all\'apertura del menu delle sottotasti</string>
     <string name="accessibility_swipe_complete_title">Scorrimento completato</string>
     <string name="accessibility_swipe_complete_desc">Vibra al termine del gesto di scorrimento</string>
     <string name="advanced_ime_prompt_title">Promemoria tastiera predefinita</string>

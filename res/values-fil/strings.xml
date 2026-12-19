@@ -362,9 +362,9 @@
     <string name="accessibility_suggestion_tap_title">Tapikin ang Suhestiyon</string>
     <string name="accessibility_suggestion_tap_desc">Mag-vibrate kapag pumili ng suhestiyon</string>
     <string name="accessibility_trackpoint_title">TrackPoint Mode</string>
-    <string name="accessibility_trackpoint_desc">Mag-vibrate kapag pumasok sa cursor mode sa mga navigation key</string>
+    <string name="accessibility_trackpoint_desc">Mag-vibrate kapag pumasok sa cursor mode sa mga navigation key at kapag naging selection ang swipe sa backspace</string>
     <string name="accessibility_long_press_title">Matagal na Pindutin</string>
-    <string name="accessibility_long_press_desc">Mag-vibrate kapag na-lock ang modifier key</string>
+    <string name="accessibility_long_press_desc">Mag-vibrate kapag na-lock ang modifier key at kapag bumukas ang subkey popover</string>
     <string name="accessibility_swipe_complete_title">Natapos ang Swipe</string>
     <string name="accessibility_swipe_complete_desc">Mag-vibrate kapag natapos ang swipe gesture</string>
     <string name="advanced_ime_prompt_title">Paalala sa default na keyboard</string>

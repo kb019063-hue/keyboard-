@@ -354,9 +354,9 @@
     <string name="accessibility_suggestion_tap_title">Toque em sugestão</string>
     <string name="accessibility_suggestion_tap_desc">Vibrar ao selecionar uma sugestão</string>
     <string name="accessibility_trackpoint_title">Modo TrackPoint</string>
-    <string name="accessibility_trackpoint_desc">Vibrar ao entrar no modo cursor nas teclas de navegação</string>
+    <string name="accessibility_trackpoint_desc">Vibrar ao entrar no modo cursor nas teclas de navegação e quando um deslize no Retrocesso se torna seleção</string>
     <string name="accessibility_long_press_title">Pressão longa</string>
-    <string name="accessibility_long_press_desc">Vibrar ao travar modificador</string>
+    <string name="accessibility_long_press_desc">Vibrar ao travar modificador e ao abrir o popover de subteclas</string>
     <string name="accessibility_swipe_complete_title">Deslize concluído</string>
     <string name="accessibility_swipe_complete_desc">Vibrar quando o gesto de deslize termina</string>
     <string name="advanced_ime_prompt_title">Lembrete de teclado predefinido</string>

@@ -629,9 +629,9 @@
     <string name="accessibility_suggestion_tap_title">Suggestion Tap</string>
     <string name="accessibility_suggestion_tap_desc">Vibrate when selecting a suggestion</string>
     <string name="accessibility_trackpoint_title">TrackPoint Mode</string>
-    <string name="accessibility_trackpoint_desc">Vibrate when entering cursor mode on nav keys</string>
+    <string name="accessibility_trackpoint_desc">Vibrate when entering cursor mode on nav keys, and when a backspace swipe turns into selection</string>
     <string name="accessibility_long_press_title">Long Press</string>
-    <string name="accessibility_long_press_desc">Vibrate on modifier lock</string>
+    <string name="accessibility_long_press_desc">Vibrate when a modifier locks, and when the subkey popover opens</string>
     <string name="accessibility_swipe_complete_title">Swipe Complete</string>
     <string name="accessibility_swipe_complete_desc">Vibrate when swipe gesture finishes</string>
 

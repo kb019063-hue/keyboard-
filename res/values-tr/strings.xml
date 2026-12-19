@@ -361,9 +361,9 @@
     <string name="accessibility_suggestion_tap_title">Öneri Seçimi</string>
     <string name="accessibility_suggestion_tap_desc">Öneri seçildiğinde titreşim</string>
     <string name="accessibility_trackpoint_title">TrackPoint Modu</string>
-    <string name="accessibility_trackpoint_desc">Gezinme tuşlarında imleç moduna girildiğinde titreşim</string>
+    <string name="accessibility_trackpoint_desc">Gezinme tuşlarında imleç moduna girildiğinde ve Backspace kaydırması seçime dönüştüğünde titreşim</string>
     <string name="accessibility_long_press_title">Uzun Basma</string>
-    <string name="accessibility_long_press_desc">Değiştirici kilidi etkinleştirildiğinde titreşim</string>
+    <string name="accessibility_long_press_desc">Değiştirici kilidi etkinleştirildiğinde ve alt tuş açılır penceresi açıldığında titreşim</string>
     <string name="accessibility_swipe_complete_title">Kaydırma Tamamlandı</string>
     <string name="accessibility_swipe_complete_desc">Kaydırma hareketi bittiğinde titreşim</string>
     <string name="advanced_ime_prompt_title">Varsayılan klavye hatırlatıcısı</string>
