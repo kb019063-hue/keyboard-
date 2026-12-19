@@ -1145,9 +1145,9 @@
     <string name="settings_faq_switch_language_q">如何快速切换语言？</string>
     <string name="settings_faq_switch_language_a">添加主要和/或次要语言切换子键。在 设置 → 多语言（主要语言和次要语言）中设置你的语言。切换子键会在两者之间轮换；启用多语言模式后，两种语言都会参与滑动预测。</string>
     <string name="settings_faq_emoji_q">如何使用表情符号？</string>
-    <string name="settings_faq_emoji_a">在 Fn 键上向西南滑动可打开表情选择器。搜索框会自动填入附近的文字。选择器包含分类、最近使用、搜索以及 119 个文字表情（颜文字）。你可以按关键词或表情名称搜索。</string>
+    <string name="settings_faq_emoji_a">在 Fn 键上向西南滑动可打开表情选择器。搜索框会自动填入附近的文字。选择器包含分类、最近使用、搜索以及文字表情（颜文字）。你可以按关键词或表情名称搜索。</string>
     <string name="settings_faq_clipboard_q">如何使用剪贴板？</string>
-    <string name="settings_faq_clipboard_a">在 Ctrl 键上向西南滑动可打开剪贴板历史。面板包含“历史”“已固定”和“待办”标签页。点击条目内容可展开；使用图标按钮可粘贴、移至已固定或复制为待办。注意：再次复制已在历史中的文字不会产生重复，也不会改变顺序（提示：请改用搜索）。密码管理器的内容以及标记为“敏感”的剪贴内容默认会被排除。</string>
+    <string name="settings_faq_clipboard_a">在 Ctrl 键上向西南滑动可打开剪贴板历史。面板包含“历史”“已固定”和“待办”标签页。点击条目内容可展开；使用图标按钮可粘贴、移至已固定或复制为待办。注意：再次复制已在历史中的文字不会产生重复，现有条目会移到顶部。密码管理器的内容以及标记为“敏感”的剪贴内容默认会被排除。</string>
     <string name="settings_faq_swipe_typing_q">滑动输入如何使用？</string>
     <string name="settings_faq_swipe_typing_a">按住单词的第一个字母，手指不离开屏幕依次滑过每个字母，最后在最后一个字母上松开。滑得快一些效果可能更好。要选择解码器，请前往 设置 → 滑动输入 → 预测引擎：CTC 适用于其支持的语言和布局，几何 适用于所有布局。</string>
     <string name="settings_faq_other_languages_q">可以滑动输入其他语言吗？</string>
