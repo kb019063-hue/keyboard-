@@ -591,7 +591,7 @@
     <string name="input_long_press_interval_title">فاصله فشردن طولانی</string>
     <string name="input_long_press_interval_desc">فاصله تکرار کلید هنگام فشردن طولانی (میلی‌ثانیه)</string>
     <string name="input_key_repeat_title">تکرار کلید فعال</string>
-    <string name="input_key_repeat_desc">اجازه دهید کلیدها هنگام فشردن طولانی تکرار شوند</string>
+    <string name="input_key_repeat_desc">اجازه دهید کلیدها هنگام فشردن طولانی تکرار شوند. همچنین برای پیمایش با نگه‌داشتن کلید ناوبری و برای انتخاب با کشیدن کوتاه و نگه‌داشتن روی Backspace لازم است.</string>
     <string name="input_backspace_only_repeat_title">تکرار فقط Backspace</string>
     <string name="input_backspace_only_repeat_desc">فقط کلیدهای Backspace/ناوبری را تکرار کنید، نه کلیدهای نویسه</string>
     <string name="input_double_tap_shift_title">دوبار ضربه زدن Shift برای Caps Lock</string>

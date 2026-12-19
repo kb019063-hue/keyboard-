@@ -563,7 +563,7 @@
     <string name="input_long_press_interval_title">Intervalle d\'appui long</string>
     <string name="input_long_press_interval_desc">Intervalle de répétition de touche lors d\'un appui long (millisecondes)</string>
     <string name="input_key_repeat_title">Répétition de touche activée</string>
-    <string name="input_key_repeat_desc">Permettre la répétition des touches lors d\'un appui long</string>
+    <string name="input_key_repeat_desc">Permettre la répétition des touches lors d\'un appui long. Nécessaire aussi pour naviguer en maintenant la touche de navigation et pour sélectionner par glissement court puis maintien sur Retour arrière.</string>
     <string name="input_backspace_only_repeat_title">Répéter uniquement Retour arrière</string>
     <string name="input_backspace_only_repeat_desc">Ne répéter que les touches Retour arrière/navigation, pas les touches de caractères</string>
     <string name="input_double_tap_shift_title">Double appui sur Maj pour verrouillage des majuscules</string>

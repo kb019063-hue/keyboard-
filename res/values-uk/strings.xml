@@ -571,7 +571,7 @@
     <string name="input_long_press_interval_title">Інтервал довгого натискання</string>
     <string name="input_long_press_interval_desc">Інтервал повторення при довгому натисканні (мс)</string>
     <string name="input_key_repeat_title">Повторення клавіш</string>
-    <string name="input_key_repeat_desc">Дозволити повторення клавіш при довгому натисканні</string>
+    <string name="input_key_repeat_desc">Дозволити повторення клавіш при довгому натисканні. Також потрібно для навігації утриманням навігаційної клавіші та для виділення коротким свайпом з утриманням на Backspace.</string>
     <string name="input_backspace_only_repeat_title">Повторювати лише Backspace</string>
     <string name="input_backspace_only_repeat_desc">Повторювати лише Backspace/навігаційні клавіші, а не символьні</string>
     <string name="input_double_tap_shift_title">Подвійне натискання Shift для CapsLock</string>

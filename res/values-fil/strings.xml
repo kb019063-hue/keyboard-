@@ -565,7 +565,7 @@
     <string name="input_long_press_interval_title">Interval ng Matagal na Pagpindot</string>
     <string name="input_long_press_interval_desc">Interval ng pag-uulit ng key kapag matagal na pinindot (millisecond)</string>
     <string name="input_key_repeat_title">Key Repeat na Naka-enable</string>
-    <string name="input_key_repeat_desc">Payagan ang mga key na mag-ulit kapag matagal na pinindot</string>
+    <string name="input_key_repeat_desc">Payagan ang mga key na mag-ulit kapag matagal na pinindot. Kailangan din ito para sa pag-navigate sa pamamagitan ng paghawak sa nav key at para sa pagpili gamit ang maikling swipe at paghawak sa backspace.</string>
     <string name="input_backspace_only_repeat_title">Backspace Lang ang Umuulit</string>
     <string name="input_backspace_only_repeat_desc">Ulitin lang ang backspace/navigation key, hindi mga character key</string>
     <string name="input_double_tap_shift_title">Double Tap Shift para sa Caps Lock</string>

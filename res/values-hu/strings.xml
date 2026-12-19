@@ -561,7 +561,7 @@
     <string name="input_long_press_interval_title">Hosszú lenyomás intervalluma</string>
     <string name="input_long_press_interval_desc">Billentyűismétlési intervallum hosszú lenyomáskor (ezredmásodperc)</string>
     <string name="input_key_repeat_title">Billentyűismétlés engedélyezve</string>
-    <string name="input_key_repeat_desc">Billentyűk ismétlésének engedélyezése hosszú lenyomáskor</string>
+    <string name="input_key_repeat_desc">Billentyűk ismétlésének engedélyezése hosszú lenyomáskor. A navigációs gomb nyomva tartásával való mozgatáshoz és a visszatörlésnél rövid húzás és tartás közbeni kijelöléshez is szükséges.</string>
     <string name="input_backspace_only_repeat_title">Csak törlőbillentyű ismétlése</string>
     <string name="input_backspace_only_repeat_desc">Csak a törlő/navigációs billentyűk ismétlése, a karakter billentyűké nem</string>
     <string name="input_double_tap_shift_title">Dupla Shift a CapsLockhoz</string>

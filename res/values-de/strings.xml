@@ -575,7 +575,7 @@
     <string name="input_long_press_interval_title">Langdruck-Intervall</string>
     <string name="input_long_press_interval_desc">Tastenwiederholungsintervall bei langem Druck (Millisekunden)</string>
     <string name="input_key_repeat_title">Tastenwiederholung aktiviert</string>
-    <string name="input_key_repeat_desc">Tasten bei langem Druck wiederholen lassen</string>
+    <string name="input_key_repeat_desc">Tasten bei langem Druck wiederholen lassen. Wird auch für die Navigation per Gedrückthalten auf der Nav-Taste und für Auswahl per Kurzwisch und Halten auf Backspace benötigt.</string>
     <string name="input_backspace_only_repeat_title">Nur Rücktaste wiederholen</string>
     <string name="input_backspace_only_repeat_desc">Nur Rücktaste/Navigationstasten wiederholen, nicht Zeichentasten</string>
     <string name="input_double_tap_shift_title">Doppeltippen auf Umschalt für Feststelltaste</string>

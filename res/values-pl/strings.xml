@@ -570,7 +570,7 @@
     <string name="input_long_press_interval_title">Interwał długiego naciśnięcia</string>
     <string name="input_long_press_interval_desc">Interwał powtarzania przy długim naciśnięciu (milisekundy)</string>
     <string name="input_key_repeat_title">Włączone powtarzanie klawiszy</string>
-    <string name="input_key_repeat_desc">Pozwól klawisom powtarzać się przy długim naciśnięciu</string>
+    <string name="input_key_repeat_desc">Pozwól klawisom powtarzać się przy długim naciśnięciu. Jest też potrzebne do nawigacji przez przytrzymanie klawisza nawigacji i do zaznaczania krótkim przesunięciem i przytrzymaniem na backspace.</string>
     <string name="input_backspace_only_repeat_title">Powtarzaj tylko Backspace</string>
     <string name="input_backspace_only_repeat_desc">Powtarzaj tylko Backspace/klawisze nawigacyjne, nie klawisze znaków</string>
     <string name="input_double_tap_shift_title">Podwójne naciśnięcie Shift dla Caps Lock</string>

@@ -553,7 +553,7 @@
     <string name="input_long_press_interval_title">長押しリピート間隔</string>
     <string name="input_long_press_interval_desc">長押し中のキーリピート間隔（ミリ秒）</string>
     <string name="input_key_repeat_title">キーリピートを有効にする</string>
-    <string name="input_key_repeat_desc">長押し中にキーをリピートします</string>
+    <string name="input_key_repeat_desc">長押し中にキーをリピートします。ナビキーを長押ししてのカーソル移動と、バックスペースで短くスワイプして長押しする選択にも必要です。</string>
     <string name="input_backspace_only_repeat_title">バックスペースのみリピート</string>
     <string name="input_backspace_only_repeat_desc">バックスペース/ナビゲーションキーのみリピートし、文字キーはリピートしません</string>
     <string name="input_double_tap_shift_title">シフトをダブルタップでCapsLock</string>

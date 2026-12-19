@@ -580,7 +580,7 @@
     <string name="input_long_press_interval_title">Interval apăsare lungă</string>
     <string name="input_long_press_interval_desc">Intervalul de repetare a tastei la apăsare lungă (milisecunde)</string>
     <string name="input_key_repeat_title">Repetare tastă activată</string>
-    <string name="input_key_repeat_desc">Permite tastelor să se repete la apăsare lungă</string>
+    <string name="input_key_repeat_desc">Permite tastelor să se repete la apăsare lungă. Este necesar și pentru navigarea prin ținerea apăsată a tastei de navigare și pentru selectarea cu glisare scurtă și ținere pe Backspace.</string>
     <string name="input_backspace_only_repeat_title">Repetă doar Backspace</string>
     <string name="input_backspace_only_repeat_desc">Repetă doar Backspace/tastele de navigare, nu tastele de caractere</string>
     <string name="input_double_tap_shift_title">Dublu atingere Shift pentru Caps Lock</string>

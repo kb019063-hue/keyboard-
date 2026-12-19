@@ -556,7 +556,7 @@
     <string name="input_long_press_interval_title">Interval lang indrukken</string>
     <string name="input_long_press_interval_desc">Herhalingsinterval bij lang ingedrukt houden (milliseconden)</string>
     <string name="input_key_repeat_title">Toetsherhaling ingeschakeld</string>
-    <string name="input_key_repeat_desc">Toetsen laten herhalen bij lang ingedrukt houden</string>
+    <string name="input_key_repeat_desc">Toetsen laten herhalen bij lang ingedrukt houden. Ook nodig om te navigeren door de nav-toets ingedrukt te houden en om te selecteren met een korte veeg en vasthouden op backspace.</string>
     <string name="input_backspace_only_repeat_title">Alleen backspace herhalen</string>
     <string name="input_backspace_only_repeat_desc">Alleen backspace-/navigatietoetsen herhalen, geen tekenttoetsen</string>
     <string name="input_double_tap_shift_title">Dubbel tikken op Shift voor Caps Lock</string>
