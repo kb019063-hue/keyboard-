@@ -3,8 +3,10 @@ package tribixbite.cleverkeys.ui.settings
 import tribixbite.cleverkeys.autocorrect.AutocorrectTuning
 import tribixbite.cleverkeys.autocorrect.AutocorrectTuning.Keys
 import tribixbite.cleverkeys.autocorrect.ChannelWeights
+import tribixbite.cleverkeys.autocorrect.KeyAdjacency
 import tribixbite.cleverkeys.sliderSteps
 import tribixbite.cleverkeys.toSliderRange
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -100,6 +102,24 @@ internal object AutocorrectTuningSliders {
      */
     fun rankStepsPerWrongKey(frequencyWeight: Float): Int? =
         if (frequencyWeight <= 0f || frequencyWeight.isNaN()) null else (1f / frequencyWeight).roundToInt()
+
+    /**
+     * What one wrong NEIGHBOURING key costs under the channel ranking: `1 + s₁ × ONE_KEY_PITCH`
+     * ([KeyAdjacency.ONE_KEY_PITCH] = one key pitch, 1/9). The copy quotes this as the yardstick
+     * the other weights are measured against — a missing letter costs [ChannelWeights.indelCost],
+     * one neighbour slip costs this, and the correction cutoff (κ) is compared against edit costs
+     * on the same scale.
+     *
+     * It moves with the "Neighbour key cost" slider (`0 … 4`, default 2 → 1.22), which is why the
+     * copy takes it as a format argument instead of hardcoding it: the shipped strings used to
+     * state 1 in one control and "about 1.3" in the next, and both were wrong.
+     */
+    fun neighbourKeyCost(distanceCost: Float): Float =
+        1f + distanceCost * KeyAdjacency.ONE_KEY_PITCH
+
+    /** [neighbourKeyCost] the way the copy prints it — one decimal, locale-aware ("1,2" / "1.2"). */
+    fun formatNeighbourKeyCost(distanceCost: Float, locale: Locale = Locale.getDefault()): String =
+        String.format(locale, "%.1f", neighbourKeyCost(distanceCost))
 
     /** γ as a slider position: the "always keep" ∞ sits on the last position. */
     fun inflectionCostSliderValue(inflectionCost: Float): Float =

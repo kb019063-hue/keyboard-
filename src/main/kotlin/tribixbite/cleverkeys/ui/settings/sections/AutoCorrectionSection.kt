@@ -487,9 +487,14 @@ private fun SettingsActivity.ChannelRankingControls(tuning: AutocorrectTuning) {
         displayValue = sliders.CHANNEL_DISTANCE_COST.format(weights.distanceCost)
     )
 
+    // The yardstick both descriptions below quote: what one wrong neighbouring key costs at the
+    // CURRENT neighbour-key cost, not the number the copy used to hardcode (see
+    // AutocorrectTuningSliders.neighbourKeyCost).
+    val neighbourCost = sliders.formatNeighbourKeyCost(weights.distanceCost)
+
     SettingsSlider(
         title = stringResource(R.string.autocorrect_channel_indel_cost_title),
-        description = stringResource(R.string.autocorrect_channel_indel_cost_desc),
+        description = stringResource(R.string.autocorrect_channel_indel_cost_desc, neighbourCost),
         value = weights.indelCost,
         valueRange = Keys.CHANNEL_INDEL_COST.range,
         increment = sliders.CHANNEL_INDEL_COST.increment,
@@ -581,7 +586,10 @@ private fun SettingsActivity.ChannelRankingControls(tuning: AutocorrectTuning) {
     val kappaSlider = sliders.maxCorrectionCostSliderValue(weights.maxCorrectionCost)
     SettingsSlider(
         title = stringResource(R.string.autocorrect_channel_max_correction_cost_title),
-        description = stringResource(R.string.autocorrect_channel_max_correction_cost_desc),
+        description = stringResource(
+            R.string.autocorrect_channel_max_correction_cost_desc,
+            neighbourCost
+        ),
         value = kappaSlider,
         valueRange = Keys.CHANNEL_MAX_CORRECTION_COST.range,
         increment = sliders.CHANNEL_MAX_CORRECTION_COST.increment,

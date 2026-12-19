@@ -1196,7 +1196,7 @@
     <string name="autocorrect_channel_distance_cost_title">遠いキーのコスト</string>
     <string name="autocorrect_channel_distance_cost_desc">意図したキーから離れた誤り文字の追加コスト。0 = どの誤り文字も同じコスト。</string>
     <string name="autocorrect_channel_indel_cost_title">欠落・余分な文字のコスト</string>
-    <string name="autocorrect_channel_indel_cost_desc">欠落または余分な文字のコスト。隣のキーの誤り1つのコストが1です。</string>
+    <string name="autocorrect_channel_indel_cost_desc">欠落または余分な文字のコスト。隣のキーの誤り1つのコストが%1$sです。</string>
     <string name="autocorrect_channel_double_cost_title">重ね文字のコスト</string>
     <string name="autocorrect_channel_double_cost_desc">隣の文字を繰り返す欠落または余分な文字のコスト（helo → hello）</string>
     <string name="autocorrect_channel_transposition_cost_title">入れ替わり文字のコスト</string>
@@ -1208,7 +1208,7 @@
     <string name="autocorrect_channel_short_deletion_cost_title">短い単語への削除コスト</string>
     <string name="autocorrect_channel_short_deletion_cost_desc">修正で文字を削って1〜2文字の単語にする場合の追加コストです。打ち間違えた先頭の文字が単に消されないようにします。0 = 追加コストなし。</string>
     <string name="autocorrect_channel_max_correction_cost_title">最大修正距離</string>
-    <string name="autocorrect_channel_max_correction_cost_desc">これより編集コストが大きい修正は行いません。辞書にない正しい単語が別の単語に書き換えられないようにします。隣のキーの打ち間違い1つは約1.3です。</string>
+    <string name="autocorrect_channel_max_correction_cost_desc">これより編集コストが大きい修正は行いません。辞書にない正しい単語が別の単語に書き換えられないようにします。隣のキーの打ち間違い1つは約%1$sです。</string>
     <string name="autocorrect_max_correction_cost_off">オフ</string>
     <string name="autocorrect_short_deletion_scope_title">削除コストの適用範囲</string>
     <string name="autocorrect_short_deletion_scope_desc">ヘブライ語の1文字の接頭辞にはこのコストが役立ちます。英語では2文字の単語の横の余分な文字(tpo → to)は本当の打ち間違いなので、他の文字では既定でオフです。</string>
