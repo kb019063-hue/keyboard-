@@ -1162,7 +1162,7 @@
     <string name="settings_faq_cursor_q">Jak poruszać kursorem?</string>
     <string name="settings_faq_cursor_a">Przeciągnij palcem po spacji – szybkość ruchu kursora zależy od tego, jak daleko przeciągniesz. Do precyzyjnej nawigacji przytrzymaj klawisz nawigacji (między spacją a Enterem), aby włączyć tryb TrackPoint, a potem poruszaj palcem jak joystickiem.</string>
     <string name="settings_faq_select_delete_q">Jak zaznaczać i usuwać tekst?</string>
-    <string name="settings_faq_select_delete_a">Tryb zaznacz i usuń: wykonaj krótki gest na Backspace, a potem PRZYTRZYMAJ – poruszaj palcem jak joystickiem, aby zaznaczyć tekst (lewo/prawo po znakach, góra/dół po wierszach). Puść, aby usunąć zaznaczony tekst. Gest w lewo na Backspace usuwa słowo przed kursorem.</string>
+    <string name="settings_faq_select_delete_a">Tryb zaznacz i usuń: wykonaj krótki gest na Backspace, a potem PRZYTRZYMAJ – poruszaj palcem jak joystickiem, aby zaznaczyć tekst (lewo/prawo po znakach, góra/dół po wierszach). Puść, aby usunąć zaznaczony tekst. Gest w lewo w górę na Backspace usuwa słowo przed kursorem, w układach, które przypisują ten podklawisz.</string>
     <string name="settings_faq_switch_language_q">Jak szybko przełączać języki?</string>
     <string name="settings_faq_switch_language_a">Dodaj podklawisze przełączania języka głównego i/lub pomocniczego. Ustaw języki w Ustawienia → Wiele języków (Język główny i Język pomocniczy). Podklawisze przełączają między nimi cyklicznie, a gdy tryb wielu języków jest włączony, oba języki są uwzględniane w przewidywaniach pisania gestem.</string>
     <string name="settings_faq_emoji_q">Jak otworzyć emoji?</string>

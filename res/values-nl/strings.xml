@@ -1146,7 +1146,7 @@
     <string name="settings_faq_cursor_q">Hoe verplaats ik de cursor?</string>
     <string name="settings_faq_cursor_a">Veeg over de spatiebalk – de snelheid van de cursor hangt af van hoe ver je veegt. Voor precieze navigatie houd je de navigatietoets (tussen spatiebalk en enter) lang ingedrukt om de TrackPoint-modus te starten; beweeg dan je vinger als een joystick.</string>
     <string name="settings_faq_select_delete_q">Hoe selecteer en verwijder ik tekst?</string>
-    <string name="settings_faq_select_delete_a">Voor de selectie-verwijdermodus: korte veeg op backspace en dan VASTHOUDEN – beweeg je vinger als een joystick om tekst te selecteren (links/rechts voor tekens, omhoog/omlaag voor regels). Loslaten verwijdert de geselecteerde tekst. Naar links vegen op backspace verwijdert het woord vóór de cursor.</string>
+    <string name="settings_faq_select_delete_a">Voor de selectie-verwijdermodus: korte veeg op backspace en dan VASTHOUDEN – beweeg je vinger als een joystick om tekst te selecteren (links/rechts voor tekens, omhoog/omlaag voor regels). Loslaten verwijdert de geselecteerde tekst. Naar linksboven vegen op backspace verwijdert het woord vóór de cursor, op indelingen die die subtoets toewijzen.</string>
     <string name="settings_faq_switch_language_q">Hoe wissel ik snel tussen talen?</string>
     <string name="settings_faq_switch_language_a">Voeg de subtoetsen toe om de primaire en/of secundaire taal te wisselen. Stel je talen in via Instellingen → Meertalig (Primaire taal en Secundaire taal). De wisselsubtoetsen schakelen tussen die talen, en beide talen dragen bij aan veegvoorspellingen wanneer Meertalig is ingeschakeld.</string>
     <string name="settings_faq_emoji_q">Hoe open ik emoji\'s?</string>

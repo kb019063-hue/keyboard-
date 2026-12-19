@@ -1143,7 +1143,7 @@
     <string name="settings_faq_cursor_q">커서는 어떻게 이동하나요?</string>
     <string name="settings_faq_cursor_a">스페이스바에서 스와이프하세요. 커서 이동 속도는 스와이프한 거리에 비례합니다. 정밀하게 이동하려면 탐색 키(스페이스바와 Enter 사이)를 길게 눌러 TrackPoint 모드로 전환한 다음, 손가락을 조이스틱처럼 움직이세요.</string>
     <string name="settings_faq_select_delete_q">텍스트는 어떻게 선택하고 삭제하나요?</string>
-    <string name="settings_faq_select_delete_a">선택 삭제 모드: 백스페이스에서 짧은 스와이프한 다음 \'누른 상태를 유지\'하고, 손가락을 조이스틱처럼 움직여 텍스트를 선택하세요(좌우는 문자 단위, 상하는 줄 단위). 손을 떼면 선택한 텍스트가 삭제됩니다. 백스페이스에서 왼쪽으로 스와이프하면 커서 앞의 단어가 삭제됩니다.</string>
+    <string name="settings_faq_select_delete_a">선택 삭제 모드: 백스페이스에서 짧은 스와이프한 다음 \'누른 상태를 유지\'하고, 손가락을 조이스틱처럼 움직여 텍스트를 선택하세요(좌우는 문자 단위, 상하는 줄 단위). 손을 떼면 선택한 텍스트가 삭제됩니다. 백스페이스에서 왼쪽 위로 스와이프하면 해당 하위 키를 지정한 배열에서 커서 앞의 단어가 삭제됩니다.</string>
     <string name="settings_faq_switch_language_q">언어를 빠르게 전환하려면 어떻게 하나요?</string>
     <string name="settings_faq_switch_language_a">기본 언어 및/또는 보조 언어 전환 하위 키를 추가하세요. 언어는 설정 → 다국어(기본 언어 및 보조 언어)에서 지정합니다. 전환 하위 키로 두 언어를 번갈아 사용할 수 있으며, 다국어 모드가 켜져 있으면 두 언어 모두 스와이프 예측에 반영됩니다.</string>
     <string name="settings_faq_emoji_q">이모지는 어떻게 사용하나요?</string>

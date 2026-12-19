@@ -1677,7 +1677,7 @@
     <string name="settings_faq_cursor_q">How do I move the cursor?</string>
     <string name="settings_faq_cursor_a">Swipe on the spacebar - cursor movement speed is proportional to how far you swipe. For precision navigation, long-press the nav key (between spacebar and enter) to enter TrackPoint mode, then move your finger like a joystick.</string>
     <string name="settings_faq_select_delete_q">How do I select and delete text?</string>
-    <string name="settings_faq_select_delete_a">For Selection-Delete mode: short swipe on backspace then HOLD - move your finger like a joystick to select text (left/right for characters, up/down for lines). Release to delete selected text. Swipe left on backspace deletes the word before cursor.</string>
+    <string name="settings_faq_select_delete_a">For Selection-Delete mode: short swipe on backspace then HOLD - move your finger like a joystick to select text (left/right for characters, up/down for lines). Release to delete selected text. Swipe up-left on backspace deletes the word before the cursor, on layouts that assign that subkey.</string>
     <string name="settings_faq_switch_language_q">How do I quickly switch between languages?</string>
     <string name="settings_faq_switch_language_a">Add the primary and/or secondary language toggle subkeys. Set your languages in Settings → Multi-Language (Primary and Secondary). The toggle subkeys cycle between them, and both languages contribute to swipe predictions when Multi-Language mode is enabled.</string>
     <string name="settings_faq_emoji_q">How do I access emojis?</string>

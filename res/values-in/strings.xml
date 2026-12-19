@@ -1155,7 +1155,7 @@
     <string name="settings_faq_cursor_q">Bagaimana cara memindahkan kursor?</string>
     <string name="settings_faq_cursor_a">Geser pada bilah spasi - kecepatan gerak kursor sebanding dengan seberapa jauh Anda menggeser. Untuk navigasi presisi, tekan lama tombol navigasi (di antara bilah spasi dan enter) untuk masuk ke mode TrackPoint, lalu gerakkan jari Anda seperti joystick.</string>
     <string name="settings_faq_select_delete_q">Bagaimana cara memilih dan menghapus teks?</string>
-    <string name="settings_faq_select_delete_a">Untuk mode Seleksi-Hapus: geser pendek pada backspace lalu TAHAN - gerakkan jari Anda seperti joystick untuk memilih teks (kiri/kanan untuk karakter, atas/bawah untuk baris). Lepaskan untuk menghapus teks yang dipilih. Geser ke kiri pada backspace menghapus kata sebelum kursor.</string>
+    <string name="settings_faq_select_delete_a">Untuk mode Seleksi-Hapus: geser pendek pada backspace lalu TAHAN - gerakkan jari Anda seperti joystick untuk memilih teks (kiri/kanan untuk karakter, atas/bawah untuk baris). Lepaskan untuk menghapus teks yang dipilih. Geser ke kiri atas pada backspace menghapus kata sebelum kursor, pada tata letak yang memetakan subkey itu.</string>
     <string name="settings_faq_switch_language_q">Bagaimana cara cepat beralih antarbahasa?</string>
     <string name="settings_faq_switch_language_a">Tambahkan subtombol pengalih bahasa utama dan/atau sekunder. Atur bahasa Anda di Pengaturan → Multi-Bahasa (Utama dan Sekunder). Subtombol pengalih berganti di antara keduanya, dan kedua bahasa berkontribusi pada prediksi geser saat mode Multi-Bahasa diaktifkan.</string>
     <string name="settings_faq_emoji_q">Bagaimana cara mengakses emoji?</string>
