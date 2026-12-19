@@ -1116,8 +1116,11 @@ class LanguagePackImportTest {
             "extra-2.bin" to member,
             "extra-3.bin" to member,
         ))
+        // The refusal names the budget that was enforced, in the unit the sentence states (MiB),
+        // instead of a pseudo-member "ZIP" over a KiB limit; LanguagePackBudgetCopyTest pins the
+        // number and unit against the constant itself.
         assertThat(import(zip)).isEqualTo(
-            ImportResult.Error(PackImportFailure.MemberTooLarge("ZIP", 64 * 1024))
+            ImportResult.Error(PackImportFailure.ExtractedTooLarge(LanguagePackManager.MAX_TOTAL_EXTRACT_MIB))
         )
         assertThat(installedDir("el").exists()).isFalse()
         assertThat(cacheDir.listFiles()?.toList().orEmpty()).isEmpty()

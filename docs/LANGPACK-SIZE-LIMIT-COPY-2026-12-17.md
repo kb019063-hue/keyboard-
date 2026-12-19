@@ -86,6 +86,13 @@ to the wrong subject, in an error dialog they have no way to see past.
   constant;
 * the member and model sentences still render KiB and MiB respectively.
 
+The existing end-to-end row
+`langpack/LanguagePackImportTest.aggregateArchiveCapRejectsIndividuallyAllowedMembers` (five 16 MiB
+members, each under its own cap, 80 MiB unpacked) pinned the old
+`MemberTooLarge("ZIP", 64 * 1024)` value and was updated to expect
+`ExtractedTooLarge(LanguagePackManager.MAX_TOTAL_EXTRACT_MIB)`; its scenario — individually
+allowed members rejected by the aggregate budget — is unchanged.
+
 ## Dev note
 
 When a limit is both enforced and quoted, quote it through one constant in the unit the string
