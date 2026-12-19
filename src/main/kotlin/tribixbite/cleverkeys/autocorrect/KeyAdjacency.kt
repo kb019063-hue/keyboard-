@@ -98,6 +98,14 @@ object KeyAdjacency {
     private val GRID_SCALE: Float = computeMaxDistance(DEFAULT_POSITIONS)
 
     /**
+     * Normalized distance between two adjacent keys — one key pitch: `1 / GRID_SCALE` (1/9 on the
+     * QWERTY table). Every grid is normalized by [GRID_SCALE], so a neighbour slip costs the same
+     * on a Hebrew or Cyrillic board as on QWERTY, and the settings copy can quote ONE number for
+     * "one wrong neighbouring key" rather than a per-layout one.
+     */
+    val ONE_KEY_PITCH: Float = 1f / GRID_SCALE
+
+    /**
      * Currently-active position table — defaults to QWERTY, replaced by
      * the most recent [setLayout] call. `@Volatile` so calls from the UI
      * thread (`Keyboard2View.onLayout`) are visible to autocorrect calls

@@ -1243,7 +1243,7 @@
     <string name="autocorrect_channel_distance_cost_title">Costo dei tasti lontani</string>
     <string name="autocorrect_channel_distance_cost_desc">Costo aggiuntivo di una lettera sbagliata lontana dal tasto voluto. 0 = ogni lettera sbagliata costa uguale.</string>
     <string name="autocorrect_channel_indel_cost_title">Costo di lettera mancante o in più</string>
-    <string name="autocorrect_channel_indel_cost_desc">Costo di una lettera mancante o in più. Un tasto vicino sbagliato costa 1.</string>
+    <string name="autocorrect_channel_indel_cost_desc">Costo di una lettera mancante o in più. Un tasto vicino sbagliato costa %1$s.</string>
     <string name="autocorrect_channel_double_cost_title">Costo della doppia</string>
     <string name="autocorrect_channel_double_cost_desc">Costo di una lettera mancante o in più che ripete la lettera accanto (helo → hello)</string>
     <string name="autocorrect_channel_transposition_cost_title">Costo delle lettere scambiate</string>
@@ -1255,7 +1255,7 @@
     <string name="autocorrect_channel_short_deletion_cost_title">Costo di cancellazione verso parole brevi</string>
     <string name="autocorrect_channel_short_deletion_cost_desc">Costo extra quando una correzione toglie lettere per arrivare a una parola di una o due lettere, così una prima lettera sbagliata non viene semplicemente rimossa. 0 = nessun costo extra.</string>
     <string name="autocorrect_channel_max_correction_cost_title">Distanza massima di correzione</string>
-    <string name="autocorrect_channel_max_correction_cost_desc">Le correzioni con un costo di modifica maggiore non vengono fatte, così una parola valida assente dal dizionario non viene riscritta in un\'altra. Un tasto vicino sbagliato costa circa 1,3.</string>
+    <string name="autocorrect_channel_max_correction_cost_desc">Le correzioni con un costo di modifica maggiore non vengono fatte, così una parola valida assente dal dizionario non viene riscritta in un\'altra. Un tasto vicino sbagliato costa circa %1$s.</string>
     <string name="autocorrect_max_correction_cost_off">Disattivato</string>
     <string name="autocorrect_short_deletion_scope_title">Il costo di cancellazione vale per</string>
     <string name="autocorrect_short_deletion_scope_desc">I prefissi ebraici di una lettera rendono utile questo costo; in inglese una lettera in più accanto a una parola di due lettere (tpo → to) è un vero refuso, quindi per le altre scritture è disattivato per impostazione predefinita.</string>

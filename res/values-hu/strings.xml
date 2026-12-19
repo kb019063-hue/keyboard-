@@ -1206,7 +1206,7 @@
     <string name="autocorrect_channel_distance_cost_title">Távoli billentyű költsége</string>
     <string name="autocorrect_channel_distance_cost_desc">Többletköltség a kívánt billentyűtől távoli hibás betűért. 0 = minden hibás betű ugyanannyiba kerül.</string>
     <string name="autocorrect_channel_indel_cost_title">Hiányzó vagy fölösleges betű költsége</string>
-    <string name="autocorrect_channel_indel_cost_desc">Egy hiányzó vagy fölösleges betű költsége. Egy hibás szomszédos billentyű költsége 1.</string>
+    <string name="autocorrect_channel_indel_cost_desc">Egy hiányzó vagy fölösleges betű költsége. Egy hibás szomszédos billentyű költsége %1$s.</string>
     <string name="autocorrect_channel_double_cost_title">Dupla betű költsége</string>
     <string name="autocorrect_channel_double_cost_desc">Olyan hiányzó vagy fölösleges betű költsége, amely a mellette lévő betűt ismétli (helo → hello)</string>
     <string name="autocorrect_channel_transposition_cost_title">Felcserélt betűk költsége</string>
@@ -1218,7 +1218,7 @@
     <string name="autocorrect_channel_short_deletion_cost_title">Rövid szóra törlés költsége</string>
     <string name="autocorrect_channel_short_deletion_cost_desc">Többletköltség, ha a javítás betűket hagy el, és egy- vagy kétbetűs szó lesz belőle, így egy elgépelt első betű nem egyszerűen eltűnik. 0 = nincs többletköltség.</string>
     <string name="autocorrect_channel_max_correction_cost_title">Legnagyobb javítási távolság</string>
-    <string name="autocorrect_channel_max_correction_cost_desc">Ennél nagyobb szerkesztési költségű javítás nem történik, így a szótárból hiányzó érvényes szó nem íródik át másikra. Egy rossz szomszédos billentyű kb. 1,3.</string>
+    <string name="autocorrect_channel_max_correction_cost_desc">Ennél nagyobb szerkesztési költségű javítás nem történik, így a szótárból hiányzó érvényes szó nem íródik át másikra. Egy rossz szomszédos billentyű kb. %1$s.</string>
     <string name="autocorrect_max_correction_cost_off">Ki</string>
     <string name="autocorrect_short_deletion_scope_title">A törlési költség hatóköre</string>
     <string name="autocorrect_short_deletion_scope_desc">A héber egybetűs előtagok miatt ott hasznos ez a költség; angolul egy kétbetűs szó melletti fölös betű (tpo → to) valódi elírás, ezért más írásoknál alapból ki van kapcsolva.</string>
