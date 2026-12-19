@@ -604,7 +604,7 @@
          each command's own cmd_<id> resource, so they are already translated in 21 locales. -->
     <string name="settings_section_toolbar">🧰 Toolbar</string>
     <string name="toolbar_enable_title">Show toolbar</string>
-    <string name="toolbar_enable_desc">A row of one-tap buttons above the suggestions: undo, copy, paste, cursor moves and more.</string>
+    <string name="toolbar_enable_desc">A one-row toolbar that shares the row above the keys with the suggestions: the buttons fill it only while the strip has nothing to show, and once words, a message or the password toggle appear the strip keeps the row and carries More Tools (left) and Voice Typing (right) itself. Always Show Suggestion Strip keeps the row for the strip even when empty, so the toolbar then stays hidden. Defaults: Undo, Select Word, Clipboard History, Settings, More Tools, GIF, Voice Typing — any command can be added, up to 12.</string>
     <string name="toolbar_keys_title">Buttons</string>
     <string name="toolbar_keys_empty">No buttons yet. Add one below.</string>
     <!-- A bare ratio, not a count with a noun: avoids needing <plurals> for "1 button". -->

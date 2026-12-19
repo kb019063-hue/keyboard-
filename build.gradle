@@ -783,6 +783,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: the two autocorrect controls that quote "one wrong neighbouring key"
     // must read the price from the ranking's own weights, not from a hardcoded number.
     'tribixbite.cleverkeys.AutocorrectChannelCostCopyTest',
+    // 2026-12-17 audit: "Show toolbar" must describe the shared suggestion band it actually shares,
+    // and only the buttons the shipped default row carries.
+    'tribixbite.cleverkeys.ToolbarCopyTest',
     'tribixbite.cleverkeys.DictionaryLoadRequestsTest',
     // 2026-10-15 Pixel: Ctrl+Z did nothing in the inline clipboard editor; its own undo history.
     'tribixbite.cleverkeys.InlineEditHistoryTest',
