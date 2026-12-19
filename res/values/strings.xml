@@ -766,7 +766,7 @@
          also substituted into backup_protection_status for the headless (am start) toast.
          "Android Keystore" is a platform product name and stays untranslated. -->
     <string name="backup_protection_state_keystore">Set — protected by Android Keystore; exports are encrypted</string>
-    <string name="backup_protection_state_legacy">Set — legacy app-private protection (Android 5); exports are encrypted</string>
+    <string name="backup_protection_state_legacy">Set — legacy app-private protection from an older version; exports are encrypted</string>
     <string name="backup_protection_state_not_set">Not set</string>
     <!-- %1$s = one of the backup_protection_state_* labels above. -->
     <string name="backup_protection_status">Password protection: %1$s</string>

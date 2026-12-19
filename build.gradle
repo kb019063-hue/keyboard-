@@ -792,6 +792,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: the "Debug Information" switch promised "performance metrics" in all 22
     // locales while only feeding two logcat lines; metrics are a separate privacy opt-in.
     'tribixbite.cleverkeys.DebugSwitchCopyTest',
+    // 2026-12-17 audit: the legacy backup-passphrase label said "(Android 5)" — a device claim no
+    // installable device can satisfy (minSdk 24); the state comes from an older app version.
+    'tribixbite.cleverkeys.LegacyProtectionCopyTest',
     'tribixbite.cleverkeys.DictionaryLoadRequestsTest',
     // 2026-10-15 Pixel: Ctrl+Z did nothing in the inline clipboard editor; its own undo history.
     'tribixbite.cleverkeys.InlineEditHistoryTest',
