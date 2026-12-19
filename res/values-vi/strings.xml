@@ -582,7 +582,7 @@
     <string name="input_long_press_interval_title">Khoảng lặp nhấn giữ</string>
     <string name="input_long_press_interval_desc">Khoảng lặp phím khi nhấn giữ (mili giây)</string>
     <string name="input_key_repeat_title">Bật lặp phím</string>
-    <string name="input_key_repeat_desc">Cho phép phím lặp khi nhấn giữ</string>
+    <string name="input_key_repeat_desc">Cho phép phím lặp khi nhấn giữ. Cũng cần thiết để di chuyển bằng cách giữ phím điều hướng và để chọn bằng cách vuốt ngắn rồi giữ trên Backspace.</string>
     <string name="input_backspace_only_repeat_title">Chỉ lặp phím xóa lùi</string>
     <string name="input_backspace_only_repeat_desc">Chỉ lặp phím xóa lùi/điều hướng, không lặp phím ký tự</string>
     <string name="input_double_tap_shift_title">Nhấn kép Shift để CapsLock</string>

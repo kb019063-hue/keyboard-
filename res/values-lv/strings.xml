@@ -569,7 +569,7 @@
     <string name="input_long_press_interval_title">Ilgās nospiešanas intervāls</string>
     <string name="input_long_press_interval_desc">Taustiņa atkārtošanas intervāls ilgas nospiešanas laikā (milisekundes)</string>
     <string name="input_key_repeat_title">Taustiņu atkārtošana</string>
-    <string name="input_key_repeat_desc">Atļaut taustiņiem atkārtoties ilgas nospiešanas laikā</string>
+    <string name="input_key_repeat_desc">Atļaut taustiņiem atkārtoties ilgas nospiešanas laikā. Tas nepieciešams arī pārvietošanai, turot navigācijas taustiņu, un atlasei ar īsu vilkšanu un turēšanu uz backspace.</string>
     <string name="input_backspace_only_repeat_title">Atkārtot tikai Backspace</string>
     <string name="input_backspace_only_repeat_desc">Atkārtot tikai Backspace/navigācijas taustiņus, nevis rakstzīmju taustiņus</string>
     <string name="input_double_tap_shift_title">Dubultklikšķis Shift — CapsLock</string>

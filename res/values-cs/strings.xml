@@ -560,7 +560,7 @@
     <string name="input_long_press_interval_title">Interval dlouhého stisku</string>
     <string name="input_long_press_interval_desc">Interval opakování při dlouhém stisku (milisekundy)</string>
     <string name="input_key_repeat_title">Opakování klávesy povoleno</string>
-    <string name="input_key_repeat_desc">Umožnit opakování kláves při dlouhém stisku</string>
+    <string name="input_key_repeat_desc">Umožnit opakování kláves při dlouhém stisku. Je také nutné pro navigaci podržením na navigační klávese a pro výběr krátkým tahem a podržením na backspace.</string>
     <string name="input_backspace_only_repeat_title">Opakovat pouze Backspace</string>
     <string name="input_backspace_only_repeat_desc">Opakovat pouze Backspace/navigační klávesy, nikoli znakové klávesy</string>
     <string name="input_double_tap_shift_title">Dvojitý stisk Shift pro Caps Lock</string>

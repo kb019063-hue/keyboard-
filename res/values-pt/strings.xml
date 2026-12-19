@@ -557,7 +557,7 @@
     <string name="input_long_press_interval_title">Intervalo de pressão longa</string>
     <string name="input_long_press_interval_desc">Intervalo de repetição de tecla quando pressionada longamente (milissegundos)</string>
     <string name="input_key_repeat_title">Repetição de tecla ativada</string>
-    <string name="input_key_repeat_desc">Permitir que teclas se repitam quando mantidas pressionadas</string>
+    <string name="input_key_repeat_desc">Permitir que teclas se repitam quando mantidas pressionadas. Também é necessário para navegar mantendo a tecla de navegação pressionada e para selecionar com um deslize curto e manter em Retrocesso.</string>
     <string name="input_backspace_only_repeat_title">Repetir apenas Backspace</string>
     <string name="input_backspace_only_repeat_desc">Repetir apenas Backspace/teclas de navegação, não teclas de caractere</string>
     <string name="input_double_tap_shift_title">Duplo toque em Shift para Caps Lock</string>

@@ -554,7 +554,7 @@
     <string name="input_long_press_interval_title">길게 누르기 반복 간격</string>
     <string name="input_long_press_interval_desc">길게 누를 때 키 반복 간격（밀리초）</string>
     <string name="input_key_repeat_title">키 반복 활성화</string>
-    <string name="input_key_repeat_desc">길게 누를 때 키를 반복합니다</string>
+    <string name="input_key_repeat_desc">길게 누를 때 키를 반복합니다. 내비게이션 키를 길게 눌러 이동하는 기능과 백스페이스에서 짧게 스와이프한 뒤 길게 눌러 선택하는 기능에도 필요합니다.</string>
     <string name="input_backspace_only_repeat_title">백스페이스만 반복</string>
     <string name="input_backspace_only_repeat_desc">문자 키는 반복하지 않고 백스페이스/탐색 키만 반복합니다</string>
     <string name="input_double_tap_shift_title">Shift 두 번 탭으로 Caps Lock</string>

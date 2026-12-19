@@ -552,7 +552,7 @@
     <string name="input_long_press_interval_title">长按重复间隔</string>
     <string name="input_long_press_interval_desc">长按时按键重复间隔（毫秒）。</string>
     <string name="input_key_repeat_title">启用按键重复</string>
-    <string name="input_key_repeat_desc">允许长按时按键重复。</string>
+    <string name="input_key_repeat_desc">允许长按时按键重复。 在导航键上长按以移动光标，以及在退格键上短滑后长按以选择文本，也需要它。</string>
     <string name="input_backspace_only_repeat_title">仅退格重复</string>
     <string name="input_backspace_only_repeat_desc">仅重复退格/导航键，不重复字符键。</string>
     <string name="input_double_tap_shift_title">双击 Shift 锁定大写</string>

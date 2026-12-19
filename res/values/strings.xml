@@ -926,7 +926,7 @@
     <string name="input_long_press_interval_title">Key repeat speed</string>
     <string name="input_long_press_interval_desc">How fast the key repeats once it starts — backspace is the one you feel. 25 ms is fastest, 50 ms matches Gboard.</string>
     <string name="input_key_repeat_title">Key Repeat Enabled</string>
-    <string name="input_key_repeat_desc">Allow keys to repeat when long-pressed</string>
+    <string name="input_key_repeat_desc">Allow keys to repeat when long-pressed. Also required for hold-to-navigate on the nav key and for short-swipe-then-hold selection on backspace.</string>
     <string name="input_backspace_only_repeat_title">Backspace Only Repeat</string>
     <string name="input_backspace_only_repeat_desc">Only repeat backspace/navigation keys, not character keys</string>
     <string name="input_double_tap_shift_title">Double Tap Shift for Caps Lock</string>

@@ -564,7 +564,7 @@
     <string name="input_long_press_interval_title">Uzun Basma Aralığı</string>
     <string name="input_long_press_interval_desc">Uzun basıldığında tuş tekrarlama aralığı (milisaniye)</string>
     <string name="input_key_repeat_title">Tuş Tekrarı Etkin</string>
-    <string name="input_key_repeat_desc">Uzun basıldığında tuşların tekrarlamasına izin ver</string>
+    <string name="input_key_repeat_desc">Uzun basıldığında tuşların tekrarlamasına izin ver. Gezinme tuşunu basılı tutarak gezinme ve Backspace üzerinde kısa kaydırma ve basılı tutma ile seçim için de gereklidir.</string>
     <string name="input_backspace_only_repeat_title">Yalnızca Geri Silme Tekrarı</string>
     <string name="input_backspace_only_repeat_desc">Yalnızca geri silme/gezinme tuşlarını tekrarla, karakter tuşlarını değil</string>
     <string name="input_double_tap_shift_title">Caps Lock için Shift\'e Çift Dokun</string>

@@ -575,7 +575,7 @@
     <string name="input_long_press_interval_title">Intervalo de pulsación larga</string>
     <string name="input_long_press_interval_desc">Intervalo de repetición de tecla al mantener pulsada (milisegundos)</string>
     <string name="input_key_repeat_title">Repetición de tecla activada</string>
-    <string name="input_key_repeat_desc">Permite que las teclas se repitan al mantener pulsadas</string>
+    <string name="input_key_repeat_desc">Permite que las teclas se repitan al mantener pulsadas. También es necesario para navegar manteniendo pulsada la tecla de navegación y para seleccionar con un deslizamiento corto y mantener en Retroceso.</string>
     <string name="input_backspace_only_repeat_title">Solo repetir retroceso</string>
     <string name="input_backspace_only_repeat_desc">Solo repite las teclas de retroceso/navegación, no las teclas de caracteres</string>
     <string name="input_double_tap_shift_title">Doble toque en Mayús para bloqueo de mayúsculas</string>

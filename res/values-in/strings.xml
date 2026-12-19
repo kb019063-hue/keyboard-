@@ -565,7 +565,7 @@
     <string name="input_long_press_interval_title">Interval Tekan Lama</string>
     <string name="input_long_press_interval_desc">Interval pengulangan tombol saat tekan lama (milidetik)</string>
     <string name="input_key_repeat_title">Pengulangan Tombol Aktif</string>
-    <string name="input_key_repeat_desc">Izinkan tombol berulang saat tekan lama</string>
+    <string name="input_key_repeat_desc">Izinkan tombol berulang saat tekan lama. Juga diperlukan untuk menavigasi dengan menahan tombol nav dan untuk memilih dengan geser pendek lalu tahan pada backspace.</string>
     <string name="input_backspace_only_repeat_title">Ulang Hanya Backspace</string>
     <string name="input_backspace_only_repeat_desc">Hanya ulangi backspace/tombol navigasi, bukan tombol karakter</string>
     <string name="input_double_tap_shift_title">Ketuk Dua Kali Shift untuk Caps Lock</string>
