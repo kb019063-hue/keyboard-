@@ -45,10 +45,16 @@ object EditorInfoHelper {
      * Extract action information from EditorInfo.
      *
      * This method:
-     * 1. First checks info.actionLabel for custom action label
-     * 2. Falls back to info.imeOptions for standard IME actions
-     * 3. Maps IME actions to string resources
-     * 4. Determines Enter/Action key swap behavior
+     * 1. Determines the Enter/Action key swap behaviour — from the field alone, see below
+     * 2. Prefers info.actionLabel when the app supplied its own label
+     * 3. Otherwise maps the standard IME action to a string resource
+     *
+     * The swap decision is made **once, before** the label is chosen. Where the label came from
+     * must not change it: an app that supplies its own label (a "Tweet" or a custom "Send") gets
+     * the same treatment as one that names [EditorInfo.IME_ACTION_SEND]. The old code hardcoded
+     * "never swap" for custom labels, which contradicted `input_enter_always_newline_desc` — that
+     * string promises single-line fields *keep their action*, and a custom-labelled search box had
+     * its action demoted to a swipe instead.
      *
      * @param info The EditorInfo from the input field
      * @param resources Android Resources for string lookup
@@ -63,18 +69,20 @@ object EditorInfoHelper {
         resources: Resources,
         enterAlwaysNewline: Boolean = false
     ): EditorActionInfo {
+        // Same decision for both label sources — see the KDoc above.
+        val swapEnterActionKey =
+            shouldSwapEnterActionKey(info.imeOptions, info.inputType, enterAlwaysNewline)
+
         // First try to look at 'info.actionLabel', if it isn't set, look at 'imeOptions'
         if (info.actionLabel != null) {
             return EditorActionInfo(
                 actionLabel = info.actionLabel.toString(),
                 actionId = info.actionId,
-                swapEnterActionKey = false
+                swapEnterActionKey = swapEnterActionKey
             )
         } else {
             val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
             val actionLabel = actionLabelFor(action, resources)
-            val swapEnterActionKey =
-                shouldSwapEnterActionKey(info.imeOptions, info.inputType, enterAlwaysNewline)
 
             return EditorActionInfo(
                 actionLabel = actionLabel,
