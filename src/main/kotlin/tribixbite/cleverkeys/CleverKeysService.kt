@@ -2071,11 +2071,13 @@ class CleverKeysService : InputMethodService(),
      * never blank: the bar fills it with the word before the caret or the swipe hint
      * (SuggestionStripBandPolicy).
      *
-     * The strip's own band is therefore no longer reserved-or-collapsed by occupancy, and neither
-     * the `always visible` preference nor [StripBandLatch] is consulted here any more. Both are
-     * kept: the latch still tells the service which fields have been typed in (the write-up and
-     * its tests describe it), and the preference is a user's stated wish for a keyboard whose
-     * height never moves — which is now what every keyboard does.
+     * The strip's own band is therefore no longer reserved-or-collapsed by occupancy, and
+     * [StripBandLatch] is not consulted here any more: the latch still tells the service which
+     * fields have been typed in (the write-up and its tests describe it), but the row's height is
+     * the same either way. The `always visible` preference **is** consulted, and not for height:
+     * ON keeps the row for the strip when the strip is empty, so the toolbar does not take it.
+     * Before that it was read only by its own preference-change handler, which meant the switch on
+     * screen changed nothing at all.
      */
     /**
      * Size the row above the keys, and give it to whichever of the two live in it.
@@ -2105,8 +2107,16 @@ class CleverKeysService : InputMethodService(),
         if (full <= 0) return
         val toolbar = _keyboardToolbar
         val toolbarCanFill = toolbar?.canOwnRow() == true
-        // With no toolbar to hand the row to, the strip always keeps the band.
-        val stripTakesRow = occupied || !toolbarCanFill
+        // With no toolbar to hand the row to, the strip always keeps the band. And the
+        // `Always Show Suggestion Strip` switch keeps it there even when the strip is empty, which
+        // is exactly what that switch's description promises -- it used to be read nowhere but its
+        // own preference-change handler, so turning it on changed nothing.
+        val stripTakesRow = SuggestionStripPolicy.stripTakesRow(
+            occupied = occupied,
+            toolbarCanFill = toolbarCanFill,
+            alwaysVisible = _config?.suggestion_strip_always_visible
+                ?: Defaults.SUGGESTION_STRIP_ALWAYS_VISIBLE
+        )
         toolbar?.setHiddenForStrip(stripTakesRow)
         val target = if (stripTakesRow) full else 0
         if (top.layoutParams.height != target) {

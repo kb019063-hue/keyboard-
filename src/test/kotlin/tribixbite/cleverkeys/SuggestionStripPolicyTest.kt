@@ -37,6 +37,38 @@ class SuggestionStripPolicyTest {
     }
 
     @Test
+    fun `the always visible switch keeps the row for the strip`() {
+        // Who owns the one 40 dp row above the keys. 2026-12-17: the switch used to be read by
+        // nothing but its own preference-change handler, so turning it on changed nothing while
+        // its description promised a reserved row.
+        assertEquals(
+            false,
+            SuggestionStripPolicy.stripTakesRow(occupied = false, toolbarCanFill = true, alwaysVisible = false)
+        )
+        assertEquals(
+            true,
+            SuggestionStripPolicy.stripTakesRow(occupied = false, toolbarCanFill = true, alwaysVisible = true)
+        )
+        assertEquals(
+            true,
+            SuggestionStripPolicy.stripTakesRow(occupied = true, toolbarCanFill = true, alwaysVisible = false)
+        )
+    }
+
+    @Test
+    fun `without a toolbar the strip keeps the row whatever the switch says`() {
+        // Collapsing the row would leave nothing above the keys at all.
+        assertEquals(
+            true,
+            SuggestionStripPolicy.stripTakesRow(occupied = false, toolbarCanFill = false, alwaysVisible = false)
+        )
+        assertEquals(
+            true,
+            SuggestionStripPolicy.stripTakesRow(occupied = false, toolbarCanFill = false, alwaysVisible = true)
+        )
+    }
+
+    @Test
     fun `a keyboard built without a strip stays without one`() {
         // Predictions and swipe typing both off: there is no topPane at all, and no preference
         // may conjure a band for a bar that does not exist.
