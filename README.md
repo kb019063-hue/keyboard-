@@ -65,8 +65,9 @@ Gradle 8.10.2 · AGP 8.8.2 · Kotlin 2.0.0 · compileSdk 34 · minSdk 24 · Java
 Two build-time details that are easy to trip over:
 
 - **Python 3 is required at build time.** `build.gradle` shells out to `scripts/generate_binary_dict.py`,
-  `generate_binary_contractions.py`, `generate_settings_search_index.py`, `generate_compose_bin.py`,
-  `tools/check_layout.py` and `normalize_apk.py`. All are **stdlib-only** — no pip installs needed.
+  `scripts/generate_binary_contractions.py`, `scripts/generate_settings_search_index.py`,
+  `scripts/generate_compose_bin.py`, `tools/check_layout.py` and `scripts/normalize_apk.py`. All are
+  **stdlib-only** — no pip installs needed.
   Their outputs feed back into `kotlin.srcDirs` and `res.srcDirs` under `build/generated/`.
 - **Dependency locking is ACTIVE** for the debug/release compile and runtime classpaths
   (`gradle.lockfile`). Any dependency change must be regenerated with
