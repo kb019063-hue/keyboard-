@@ -88,6 +88,20 @@ class LanguagePackManager(
         const val MAX_NOTICE_CHARS = 64 * 1024
 
         /**
+         * Total budget for everything one pack unpacks to — the zip-bomb guard. Every member is
+         * extracted against `min(its own cap, what is left of this budget)`, so a 2 MB archive of
+         * 90 MB of highly compressible dictionary text is refused even though no single member is
+         * over its own limit.
+         *
+         * Single source of truth: the extractor bounds each member with it *and* the refusal
+         * message reads its size from here (in MiB — see [MAX_TOTAL_EXTRACT_MIB]).
+         */
+        internal const val MAX_TOTAL_EXTRACT_BYTES = 64L * 1024 * 1024
+
+        /** [MAX_TOTAL_EXTRACT_BYTES] in MiB, the unit the refusal sentence states. */
+        internal val MAX_TOTAL_EXTRACT_MIB = (MAX_TOTAL_EXTRACT_BYTES / (1024 * 1024)).toInt()
+
+        /**
          * The pack's optional CTC encoder. Name and size cap come from [CtcPackModel] so the
          * importer and the loader can never disagree about which file this is or how big it is
          * allowed to be.
@@ -221,7 +235,7 @@ class LanguagePackManager(
                             MANIFEST_FILE, NOTICE_FILE -> 64L * 1024
                             else -> CkdtDictionaryReader.MAX_DICTIONARY_BYTES
                         }
-                        val remaining = 64L * 1024 * 1024 - extractedBytes
+                        val remaining = MAX_TOTAL_EXTRACT_BYTES - extractedBytes
                         val cap = minOf(memberCap, remaining)
                         val withinCap = FileOutputStream(outFile).use { fos ->
                             copyBounded(zis, fos, cap)
@@ -229,7 +243,7 @@ class LanguagePackManager(
                         if (!withinCap) {
                             val limitMiB = (cap / (1024 * 1024)).toInt()
                             val failure = when {
-                                cap < memberCap -> PackImportFailure.MemberTooLarge("ZIP", 64 * 1024)
+                                cap < memberCap -> PackImportFailure.ExtractedTooLarge(MAX_TOTAL_EXTRACT_MIB)
                                 fileName == MODEL_FILE -> PackImportFailure.ModelTooLarge(fileName, limitMiB)
                                 else -> PackImportFailure.MemberTooLarge(fileName, (memberCap / 1024).toInt())
                             }
