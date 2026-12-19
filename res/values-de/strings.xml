@@ -372,9 +372,9 @@
     <string name="accessibility_suggestion_tap_title">Vorschlag antippen</string>
     <string name="accessibility_suggestion_tap_desc">Vibrieren beim Auswählen eines Vorschlags</string>
     <string name="accessibility_trackpoint_title">TrackPoint-Modus</string>
-    <string name="accessibility_trackpoint_desc">Vibrieren beim Wechsel in den Cursormodus über Navigationstasten</string>
+    <string name="accessibility_trackpoint_desc">Vibrieren beim Wechsel in den Cursormodus über Navigationstasten und wenn ein Backspace-Wisch zur Auswahl wird</string>
     <string name="accessibility_long_press_title">Langer Druck</string>
-    <string name="accessibility_long_press_desc">Vibrieren beim Sperren eines Modifikators</string>
+    <string name="accessibility_long_press_desc">Vibrieren beim Sperren eines Modifikators und beim Öffnen des Untertasten-Popovers</string>
     <string name="accessibility_swipe_complete_title">Wischgeste abgeschlossen</string>
     <string name="accessibility_swipe_complete_desc">Vibrieren, wenn eine Wischgeste beendet wird</string>
     <string name="advanced_ime_prompt_title">Erinnerung an Standardtastatur</string>

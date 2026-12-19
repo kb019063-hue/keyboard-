@@ -357,9 +357,9 @@
     <string name="accessibility_suggestion_tap_title">Выбор подсказки</string>
     <string name="accessibility_suggestion_tap_desc">Вибрировать при выборе подсказки</string>
     <string name="accessibility_trackpoint_title">Режим TrackPoint</string>
-    <string name="accessibility_trackpoint_desc">Вибрировать при переходе в режим курсора на навигационных клавишах</string>
+    <string name="accessibility_trackpoint_desc">Вибрировать при переходе в режим курсора на навигационных клавишах и когда свайп по Backspace становится выделением</string>
     <string name="accessibility_long_press_title">Долгое нажатие</string>
-    <string name="accessibility_long_press_desc">Вибрировать при фиксации модификатора</string>
+    <string name="accessibility_long_press_desc">Вибрировать при фиксации модификатора и при открытии окна подклавиш</string>
     <string name="accessibility_swipe_complete_title">Завершение свайпа</string>
     <string name="accessibility_swipe_complete_desc">Вибрировать после завершения жеста свайпа</string>
     <string name="advanced_ime_prompt_title">Напоминание о клавиатуре по умолчанию</string>

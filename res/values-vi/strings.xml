@@ -379,9 +379,9 @@
     <string name="accessibility_suggestion_tap_title">Chọn gợi ý</string>
     <string name="accessibility_suggestion_tap_desc">Rung khi chọn một gợi ý</string>
     <string name="accessibility_trackpoint_title">Chế độ TrackPoint</string>
-    <string name="accessibility_trackpoint_desc">Rung khi vào chế độ con trỏ trên phím điều hướng</string>
+    <string name="accessibility_trackpoint_desc">Rung khi vào chế độ con trỏ trên phím điều hướng và khi thao tác vuốt trên Backspace thành chọn văn bản</string>
     <string name="accessibility_long_press_title">Nhấn giữ</string>
-    <string name="accessibility_long_press_desc">Rung khi khóa phím bổ trợ</string>
+    <string name="accessibility_long_press_desc">Rung khi khóa phím bổ trợ và khi bảng phím phụ mở ra</string>
     <string name="accessibility_swipe_complete_title">Hoàn tất vuốt</string>
     <string name="accessibility_swipe_complete_desc">Rung khi cử chỉ vuốt kết thúc</string>
     <string name="advanced_ime_prompt_title">Nhắc bàn phím mặc định</string>

@@ -388,9 +388,9 @@
     <string name="accessibility_suggestion_tap_title">ضربه به پیشنهاد</string>
     <string name="accessibility_suggestion_tap_desc">هنگام انتخاب پیشنهاد لرزش ایجاد شود</string>
     <string name="accessibility_trackpoint_title">حالت TrackPoint</string>
-    <string name="accessibility_trackpoint_desc">هنگام ورود به حالت مکان‌نما روی کلیدهای ناوبری لرزش ایجاد شود</string>
+    <string name="accessibility_trackpoint_desc">هنگام ورود به حالت مکان‌نما روی کلیدهای ناوبری و وقتی کشیدن روی Backspace به انتخاب تبدیل می‌شود لرزش ایجاد شود</string>
     <string name="accessibility_long_press_title">فشردن طولانی</string>
-    <string name="accessibility_long_press_desc">هنگام قفل کردن کلید اصلاح‌کننده لرزش ایجاد شود</string>
+    <string name="accessibility_long_press_desc">هنگام قفل کردن کلید اصلاح‌کننده و هنگام باز شدن پنجره زیرکلیدها لرزش ایجاد شود</string>
     <string name="accessibility_swipe_complete_title">اتمام کشیدن</string>
     <string name="accessibility_swipe_complete_desc">هنگام پایان اشاره کشیدن لرزش ایجاد شود</string>
     <string name="advanced_ime_prompt_title">یادآور صفحه‌کلید پیش‌فرض</string>

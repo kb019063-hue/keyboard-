@@ -377,9 +377,9 @@
     <string name="accessibility_suggestion_tap_title">Atingere sugestie</string>
     <string name="accessibility_suggestion_tap_desc">Vibrează la selectarea unei sugestii</string>
     <string name="accessibility_trackpoint_title">Modul TrackPoint</string>
-    <string name="accessibility_trackpoint_desc">Vibrează la intrarea în modul cursor pe tastele de navigare</string>
+    <string name="accessibility_trackpoint_desc">Vibrează la intrarea în modul cursor pe tastele de navigare și când o glisare pe Backspace devine selecție</string>
     <string name="accessibility_long_press_title">Apăsare lungă</string>
-    <string name="accessibility_long_press_desc">Vibrează la blocarea modificatorului</string>
+    <string name="accessibility_long_press_desc">Vibrează la blocarea modificatorului și la deschiderea popover-ului de subtaste</string>
     <string name="accessibility_swipe_complete_title">Glisare finalizată</string>
     <string name="accessibility_swipe_complete_desc">Vibrează când gestul de glisare se termină</string>
     <string name="advanced_ime_prompt_title">Memento tastatură implicită</string>

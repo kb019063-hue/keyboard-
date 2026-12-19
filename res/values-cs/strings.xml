@@ -357,9 +357,9 @@
     <string name="accessibility_suggestion_tap_title">Klepnutí na návrh</string>
     <string name="accessibility_suggestion_tap_desc">Vibrovat při výběru návrhu</string>
     <string name="accessibility_trackpoint_title">Režim TrackPoint</string>
-    <string name="accessibility_trackpoint_desc">Vibrovat při přechodu do režimu kurzoru na navigačních klávesách</string>
+    <string name="accessibility_trackpoint_desc">Vibrovat při přechodu do režimu kurzoru na navigačních klávesách a při změně tahu na backspace ve výběr</string>
     <string name="accessibility_long_press_title">Dlouhý stisk</string>
-    <string name="accessibility_long_press_desc">Vibrovat při zamknutí modifikátoru</string>
+    <string name="accessibility_long_press_desc">Vibrovat při zamknutí modifikátoru a při otevření popoveru podkláves</string>
     <string name="accessibility_swipe_complete_title">Tah dokončen</string>
     <string name="accessibility_swipe_complete_desc">Vibrovat po dokončení tahového gesta</string>
     <string name="advanced_ime_prompt_title">Připomenutí výchozí klávesnice</string>

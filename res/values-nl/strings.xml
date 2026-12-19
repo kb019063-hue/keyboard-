@@ -353,9 +353,9 @@
     <string name="accessibility_suggestion_tap_title">Tikken op suggestie</string>
     <string name="accessibility_suggestion_tap_desc">Trillen bij het selecteren van een suggestie</string>
     <string name="accessibility_trackpoint_title">TrackPoint-modus</string>
-    <string name="accessibility_trackpoint_desc">Trillen bij het activeren van de cursormodus op navigatietoetsen</string>
+    <string name="accessibility_trackpoint_desc">Trillen bij het activeren van de cursormodus op navigatietoetsen en wanneer een veeg op backspace selecteren wordt</string>
     <string name="accessibility_long_press_title">Lang indrukken</string>
-    <string name="accessibility_long_press_desc">Trillen bij het vergrendelen van een modifier</string>
+    <string name="accessibility_long_press_desc">Trillen bij het vergrendelen van een modifier en bij het openen van de subtoets-popover</string>
     <string name="accessibility_swipe_complete_title">Veeggebaar voltooid</string>
     <string name="accessibility_swipe_complete_desc">Trillen als het veeggebaar klaar is</string>
     <string name="advanced_ime_prompt_title">Herinnering standaardtoetsenbord</string>

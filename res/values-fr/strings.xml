@@ -360,9 +360,9 @@
     <string name="accessibility_suggestion_tap_title">Appui sur suggestion</string>
     <string name="accessibility_suggestion_tap_desc">Vibrer lors de la sélection d\'une suggestion</string>
     <string name="accessibility_trackpoint_title">Mode TrackPoint</string>
-    <string name="accessibility_trackpoint_desc">Vibrer lors du passage en mode curseur via les touches de navigation</string>
+    <string name="accessibility_trackpoint_desc">Vibrer lors du passage en mode curseur via les touches de navigation et quand un glissement sur Retour arrière devient une sélection</string>
     <string name="accessibility_long_press_title">Appui long</string>
-    <string name="accessibility_long_press_desc">Vibrer lors du verrouillage d\'un modificateur</string>
+    <string name="accessibility_long_press_desc">Vibrer lors du verrouillage d\'un modificateur et à l\'ouverture du menu des sous-touches</string>
     <string name="accessibility_swipe_complete_title">Glissé terminé</string>
     <string name="accessibility_swipe_complete_desc">Vibrer lorsqu\'un geste de glissé se termine</string>
     <string name="advanced_ime_prompt_title">Rappel du clavier par défaut</string>

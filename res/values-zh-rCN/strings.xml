@@ -349,9 +349,9 @@
     <string name="accessibility_suggestion_tap_title">候选词触感</string>
     <string name="accessibility_suggestion_tap_desc">选择候选词时振动</string>
     <string name="accessibility_trackpoint_title">TrackPoint 模式</string>
-    <string name="accessibility_trackpoint_desc">在导航键进入光标模式时振动</string>
+    <string name="accessibility_trackpoint_desc">在导航键进入光标模式时，以及退格键滑动变为选择文本时振动</string>
     <string name="accessibility_long_press_title">长按触感</string>
-    <string name="accessibility_long_press_desc">修饰键锁定时振动</string>
+    <string name="accessibility_long_press_desc">修饰键锁定时，以及子键浮层打开时振动</string>
     <string name="accessibility_swipe_complete_title">滑动完成触感</string>
     <string name="accessibility_swipe_complete_desc">滑动手势完成时振动</string>
     <string name="advanced_ime_prompt_title">默认键盘提醒</string>

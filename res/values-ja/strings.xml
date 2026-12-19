@@ -350,9 +350,9 @@
     <string name="accessibility_suggestion_tap_title">候補タップ</string>
     <string name="accessibility_suggestion_tap_desc">候補を選択したときに振動します</string>
     <string name="accessibility_trackpoint_title">TrackPointモード</string>
-    <string name="accessibility_trackpoint_desc">ナビキーでカーソルモードに入るときに振動します</string>
+    <string name="accessibility_trackpoint_desc">ナビキーでカーソルモードに入るときと、バックスペースのスワイプが選択になるときに振動します</string>
     <string name="accessibility_long_press_title">長押し</string>
-    <string name="accessibility_long_press_desc">修飾キーロック時に振動します</string>
+    <string name="accessibility_long_press_desc">修飾キーロック時と、サブキーポップオーバーが開くときに振動します</string>
     <string name="accessibility_swipe_complete_title">スワイプ完了</string>
     <string name="accessibility_swipe_complete_desc">スワイプジェスチャー完了時に振動します</string>
     <string name="advanced_ime_prompt_title">既定のキーボードのリマインダー</string>

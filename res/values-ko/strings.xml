@@ -351,9 +351,9 @@
     <string name="accessibility_suggestion_tap_title">추천어 탭</string>
     <string name="accessibility_suggestion_tap_desc">추천어 선택 시 진동합니다</string>
     <string name="accessibility_trackpoint_title">TrackPoint 모드</string>
-    <string name="accessibility_trackpoint_desc">탐색 키에서 커서 모드로 전환 시 진동합니다</string>
+    <string name="accessibility_trackpoint_desc">탐색 키에서 커서 모드로 전환할 때와 백스페이스 스와이프가 선택으로 바뀔 때 진동합니다</string>
     <string name="accessibility_long_press_title">길게 누르기</string>
-    <string name="accessibility_long_press_desc">수정자 키 잠금 시 진동합니다</string>
+    <string name="accessibility_long_press_desc">수정자 키 잠금 시와 하위 키 팝오버가 열릴 때 진동합니다</string>
     <string name="accessibility_swipe_complete_title">스와이프 완료</string>
     <string name="accessibility_swipe_complete_desc">스와이프 제스처 완료 시 진동합니다</string>
     <string name="advanced_ime_prompt_title">기본 키보드 알림</string>
