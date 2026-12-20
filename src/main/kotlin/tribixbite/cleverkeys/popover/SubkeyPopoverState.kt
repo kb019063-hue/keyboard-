@@ -46,12 +46,13 @@ class SubkeyPopoverState(
      * while holding, which is the thing the owner was complaining about. He wants Gboard's deal:
      * hold, release, get the alternate; drag back to the middle if you want the plain letter.
      *
-     * The owner asked for this by holding k and expecting the left bracket, but `[` sits in k's
-     * SOUTHWEST slot while the rule above picks its NORTHEAST `}` first — so k is not an example of
-     * the behaviour, it is a case where the rule overrode his guess. The settings description
-     * therefore demonstrates it with `v` (only a southwest `,`, so the outcome does not depend on
-     * the order at all) and states the rule in words; see `SubkeyPopoverExampleCopyTest`, which
-     * recomputes the example from the shipped QWERTY layout.
+     * Which slot this picks is the glyph the key PRINTS, on the layout the keyboard starts on:
+     * `latn_qwerty_us_gboard_style` gives every letter exactly one corner hint, and a hint sits to
+     * the north-east of its letter, so walking north-first lands on the symbol the user can see.
+     * That correspondence is the point — the popover must type what the key shows. The owner's
+     * reference for it is K → `(` and T → `[` (2026-12-17); T printed `|` before that date, and the
+     * layout was corrected rather than the sentence. `SubkeyPopoverExampleCopyTest` recomputes both
+     * ends from the layout file.
      */
     val primary: SwipeDirection? = slots
         .firstOrNull { it !is PopoverSlot.Empty }?.direction
