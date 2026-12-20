@@ -41,11 +41,17 @@ class SubkeyPopoverState(
     /**
      * The key's primary alternate: the first slot that holds something, clockwise from north.
      *
-     * The popover opens with this SELECTED (2026-11-28, owner: "just holding k and then releasing
-     * it gives the left bracket"). Before this the selection started neutral, so a hold-and-release
-     * typed nothing — the alternate was only reachable by dragging to it while holding, which is
-     * the thing the owner was complaining about. He wants Gboard's deal: hold, release, get the
-     * alternate; drag back to the middle if you want the plain letter instead.
+     * The popover opens with this SELECTED (2026-11-28). Before this the selection started neutral,
+     * so a hold-and-release typed nothing — the alternate was only reachable by dragging to it
+     * while holding, which is the thing the owner was complaining about. He wants Gboard's deal:
+     * hold, release, get the alternate; drag back to the middle if you want the plain letter.
+     *
+     * The owner asked for this by holding k and expecting the left bracket, but `[` sits in k's
+     * SOUTHWEST slot while the rule above picks its NORTHEAST `}` first — so k is not an example of
+     * the behaviour, it is a case where the rule overrode his guess. The settings description
+     * therefore demonstrates it with `v` (only a southwest `,`, so the outcome does not depend on
+     * the order at all) and states the rule in words; see `SubkeyPopoverExampleCopyTest`, which
+     * recomputes the example from the shipped QWERTY layout.
      */
     val primary: SwipeDirection? = slots
         .firstOrNull { it !is PopoverSlot.Empty }?.direction

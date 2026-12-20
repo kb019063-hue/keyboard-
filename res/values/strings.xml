@@ -1295,7 +1295,7 @@
     <!-- Subkey popover (hold-then-select), docs/specs/subkey-popover.md -->
     <string name="gesture_subkey_popover_header">Hold for Subkeys</string>
     <string name="gesture_subkey_popover_title">Subkey popover on hold</string>
-    <string name="gesture_subkey_popover_desc">Hold a key to show its subkeys around your finger. Let go and the highlighted one is typed — hold k, let go, get a left bracket. Slide to another to pick that instead, or slide back to the middle for the plain letter. An empty slot can be assigned; slide onto a symbol and rest 3 seconds to edit it. Replaces key repeat on letter keys.</string>
+    <string name="gesture_subkey_popover_desc">Hold a key to show its subkeys around your finger. One is already picked when the popover opens — the first filled slot, counting clockwise from the top — and letting go types it: hold v, let go, get a comma. Slide to another to pick that instead, or slide back to the middle for the plain letter. An empty slot can be assigned; slide onto a symbol and rest 3 seconds to edit it. Replaces key repeat on letter keys.</string>
     <string name="gesture_popover_neutral_width_title">Neutral zone width</string>
     <string name="gesture_popover_neutral_width_desc" formatted="false">Width of the middle area where letting go types the plain key, as % of the key width</string>
     <string name="gesture_popover_neutral_height_title">Neutral zone height</string>
