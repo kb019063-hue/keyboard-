@@ -1,21 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The ?123 pane. Shown for "switch to numbers" from every text layout.
+
+     Calm rendering (`CornerLabelPolicy`, on unless "print every symbol on keys" is
+     enabled) draws at most ONE corner per key, and only on a key whose centre types a
+     character. It picks the north-east corner first, then north-west, south-east,
+     south-west (CornerLabelPolicy.PRIORITY).
+
+     That makes the placement below load-bearing: a symbol parked on a corner of a key
+     whose centre is a command (`loc esc`, `loc tab`, `space`, `enter`, `backspace`,
+     `shift`) is never drawn AND never opens the subkey popover, because holding a
+     command key does not start the popover. On the default layout the letters page
+     carries exactly one symbol per letter (docs/GBOARD-HOLD-SYMBOLS-2026-12-17.md), so
+     the pane is the only place the remaining symbols can be *found*, not merely reached.
+     Every symbol that the letters page does not carry therefore sits in a printed slot
+     here -- a north-east corner of a character key (or the key's only corner when the
+     north-east is taken by a command). Symbols the letters page does carry (`! = " ' _
+     # % : ; < { }`) may keep a hidden corner: they are decoration for the swipe, not the
+     only way to type them. NumericPaneSymbolVisibilityTest holds that rule.
+-->
 <keyboard bottom_row="false" numpad_height="true">
   <row>
-    <key width="0.75" key0="loc esc" key2="~" key4="!"/>
+    <key width="0.75" key0="loc esc" key4="!"/>
     <key width="0.75" key0="(" key2="[" key4="{"/>
     <key key0="7" key1="&lt;" key2="&gt;"/>
     <key key0="8" key2="∞"/>
     <key key0="9" key2="π"/>
-    <key width="0.75" key0="*" key1="√" key2="×" key3="\#"/>
-    <key width="0.75" key0="/" key1="%" key3="÷"/>
+    <key width="0.75" key0="*" key2="×" key3="\#"/>
+    <key width="0.75" key0="/" key1="%" key2="÷"/>
   </row>
   <row>
-    <key width="0.75" key0="loc tab" key2="|" key4="\\"/>
+    <key width="0.75" key0="loc tab"/>
     <key width="0.75" key0=")" key2="]" key4="}"/>
-    <key key0="4" key1="box" key3="arrows"/>
-    <key key0="5" key7="up" key6="right" key5="left" key8="down"/>
-    <key key0="6"/>
-    <key width="0.75" key0="+" key1="Σ" key2="$"/>
+    <key key0="4" key1="box" key2="~" key3="arrows"/>
+    <key key0="5" key2="|" key7="up" key6="right" key5="left" key8="down"/>
+    <key key0="6" key2="\\"/>
+    <key width="0.75" key0="+" key2="$"/>
     <key width="0.75" key0="-" key1="^"/>
   </row>
   <row>
@@ -24,15 +43,15 @@
     <key width="0.75" key0="loc switch_greekmath"/>
     <key width="0.75" key0="shift" key2="fn" key4="loc alt"/>
     <key key0="1" key1="superscript" key2="ordinal" key3="subscript"/>
-    <key key0="2"/>
-    <key key0="3"/>
+    <key key0="2" key2="√"/>
+    <key key0="3" key2="Σ"/>
     <key width="1.5" key0="backspace" key2="delete"/>
   </row>
   <row height="0.95">
     <key width="1.5" key0="switch_text" key2="ctrl"/>
-    <key width="1.5" key0="0"/>
+    <key width="1.5" key0="0" key2="±"/>
     <key width="0.75" key0="." key1=":" key2="," key3=";"/>
     <key width="0.75" key0="space" key1="&quot;" key2="'" key3="loc compose" key4="_"/>
-    <key width="1.5" key0="enter" key1="±" key2="action" key3="="/>
+    <key width="1.5" key0="enter" key2="action" key3="="/>
   </row>
 </keyboard>

@@ -1727,6 +1727,11 @@ tasks.register('runMockTests', JavaExec) {
     // (and the v1.2.8 release claim) controlled only the Fn rewrite. Mock-tier: loads
     // ExtraKeysPreference (androidx.preference supertype).
     'tribixbite.cleverkeys.NumericPaneGreekmathRemovalTest',
+    // 2026-12-17 (owner: "the rest are found by pressing the number option"): calm
+    // rendering draws one corner per character key, so pane-only symbols parked on the
+    // esc/tab/enter cells were invisible and had no popover. Pins that every symbol the
+    // ?123 pane carries alone is a printed slot, and that no symbol was lost in the move.
+    'tribixbite.cleverkeys.NumericPaneSymbolVisibilityTest',
     'tribixbite.cleverkeys.ImeDefaultDetectionTest',
     'tribixbite.cleverkeys.KeyboardTileServiceTest',
     'tribixbite.cleverkeys.SwipeDataExportSafTest',

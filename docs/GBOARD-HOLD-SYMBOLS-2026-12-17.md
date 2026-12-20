@@ -79,3 +79,12 @@ layout and pins:
 `tools/check_layout.py` runs at preBuild and independently enforces "each letter has exactly one
 visible hint, in the north-east" on this layout; the change keeps that check green (verified
 locally), and the file's header now records why T carries `[`.
+## The other half: where the removed symbols live
+
+One symbol per letter only works if the symbols the letters gave up are findable somewhere
+else. They are on the `?123` pane — and that pane had the same kind of defect one layer
+down: seven symbols (`~ | \ ± √ Σ ÷`) existed only there, on corners that calm rendering
+never draws (command-centred cells: `loc esc`, `loc tab`, `enter`, and corners shadowed by a
+printed sibling). Fixed and guarded in the same session:
+`docs/NUMERIC-PANE-SYMBOLS-2026-12-17.md`,
+`src/test/kotlin/tribixbite/cleverkeys/NumericPaneSymbolVisibilityTest.kt`.
