@@ -2585,8 +2585,16 @@
     <!-- The exit control drawn in the gap beside a shrunken keyboard. translatable="false" like
          app_name: a symbol shown identically in every locale. It is a resource rather than a
          literal in OneHandedRoot because HardcodedUiStringTest treats a string assigned to `text`
-         as UI prose that must live in resources. -->
-    <string name="one_handed_stop_symbol" translatable="false">↔</string>
+         as UI prose that must live in resources.
+
+         2026-12-17: this is a cross (close), not the ↔ it shipped with. The control's only visible
+         label is this glyph, and a left-right arrow is the picture this app already uses for
+         moving the shrunken keyboard to the other edge: the one_handed_side command is "1H⇄", and
+         the design's HeliBoard notes call side-flipping "a mirrored arrow". Tapping the arrow did
+         something other than what it looked like — it widened the keyboard instead of flipping it
+         — so the exit keeps the universal close mark and the arrow stays with the flip. Guarded
+         by OneHandedStopGlyphCopyTest. -->
+    <string name="one_handed_stop_symbol" translatable="false">✕</string>
     <string name="one_handed_stop_desc">Exit one-handed mode</string>
 
     <!-- Settings surface for one-handed mode. The section title carries a leading emoji like every

@@ -71,6 +71,11 @@ class OneHandedRoot(
      * string assigned to `text` as UI prose that must live in resources, and a symbol shown
      * identically in every locale belongs in a `translatable="false"` string the same way
      * `app_name` does.
+     *
+     * The glyph itself is `✕`, a close mark. It shipped as `↔` (2026-12-17 fix), which is the
+     * picture this keyboard already uses for the *other* one-handed action — the `one_handed_side`
+     * command's symbol is `1H⇄` — so the one button that means "widen it back" looked like the
+     * button that means "move it to the other edge". See `OneHandedStopGlyphCopyTest`.
      */
     private val stopButton = TextView(context)
 
