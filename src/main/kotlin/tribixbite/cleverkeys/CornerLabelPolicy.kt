@@ -75,10 +75,25 @@ object CornerLabelPolicy {
      * So the calm default prints a corner only when it types something: a character, a
      * compose/hangul jamo, or a string. Every command keeps working exactly as before by
      * corner swipe; it just stops being decoration. `print_all_key_symbols` still overrides
-     * this -- the dense rendering is one tap away, unchanged.
+     * this -- the dense rendering is one tap away, unchanged -- but the override only means
+     * anything if callers ask [printsCorner] rather than this predicate directly: the settings
+     * text promises "every corner symbol" with `loc` as the sole exception, so a caller that
+     * filtered command kinds out unconditionally would silently make that promise false.
      */
     fun isPrintableCornerKind(kind: KeyValue.Kind?): Boolean =
         isCharacterKind(kind) || kind == KeyValue.Kind.String
+
+    /**
+     * Whether one corner label is printed at all — the whole gate, in one place.
+     *
+     * @param printAll the "print every symbol on keys" preference: when on, the dense rendering
+     *   returns and a corner's [KeyValue.Kind] no longer matters (only `loc` placement does).
+     * @param kind the corner label's kind, passed to [isPrintableCornerKind] in calm mode.
+     * @param locPlaced the slot carries `KeyboardData.Key.F_LOC`: a placement marker, never drawn
+     *   in either mode (the layout grammar says so, and the settings text says so).
+     */
+    fun printsCorner(printAll: Boolean, kind: KeyValue.Kind?, locPlaced: Boolean): Boolean =
+        !locPlaced && (printAll || isPrintableCornerKind(kind))
 
     /**
      * The set of corner slots to draw, as a bit mask over the slot indices above.
@@ -86,7 +101,8 @@ object CornerLabelPolicy {
      * @param printAll the "print every symbol on keys" preference. True is the pre-phase-4
      *   rendering, unchanged, bit for bit.
      * @param mainIsCharacter [isCharacterKind] of the key's centre label.
-     * @param present bit [i] set when the key carries a label in slot [i].
+     * @param present bit [i] set when the key carries a label in slot [i] that [printsCorner]
+     *   allows — command icons are excluded in calm mode, never in [printAll] mode.
      */
     fun drawn(printAll: Boolean, mainIsCharacter: Boolean, present: Int): Int {
         if (printAll) return present

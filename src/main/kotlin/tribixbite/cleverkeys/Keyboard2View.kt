@@ -1986,14 +1986,23 @@ class Keyboard2View @JvmOverloads constructor(
                 var presentCorners = 0
                 for (i in 1..8) {
                     val cornerKv = k.keys[i]
-                    if (cornerKv != null && !k.keyHasFlag(i, KeyboardData.Key.F_LOC) &&
-                        // Calm mode prints symbols, not command icons (CornerLabelPolicy
-                        // .isPrintableCornerKind): Gboard never draws a gear/scissors/undo
-                        // picture on a key, and our command labels are private-use icon
-                        // glyphs that reached the sub-label paint without their font -- the
-                        // gear on the comma, the scissors on X and the two tofu boxes on C/V
-                        // in the owner's screenshot. They all stay reachable by swipe.
-                        CornerLabelPolicy.isPrintableCornerKind(cornerKv.getKind())
+                    // Calm mode prints symbols, not command icons (CornerLabelPolicy
+                    // .isPrintableCornerKind): Gboard never draws a gear/scissors/undo picture
+                    // on a key -- our command labels are private-use icon glyphs, which is how
+                    // the owner's screenshot got a gear on the comma and a scissors on X. They
+                    // all stay reachable by swipe.
+                    //
+                    // "Print every symbol on keys" is the documented way back to the dense
+                    // rendering, so the kind filter must NOT apply in that mode: the setting's
+                    // own text promises every corner symbol with `loc` as the only exception.
+                    // (The glyphs paint through the key font now -- sublabel_paint takes
+                    // FLAG_KEY_FONT -- so the old tofu boxes are not a reason to keep hiding
+                    // them from the mode that asks for them.)
+                    if (cornerKv != null && CornerLabelPolicy.printsCorner(
+                            snap.print_all_key_symbols,
+                            cornerKv.getKind(),
+                            k.keyHasFlag(i, KeyboardData.Key.F_LOC)
+                        )
                     )
                         presentCorners = presentCorners or (1 shl i)
                 }

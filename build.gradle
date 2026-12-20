@@ -795,6 +795,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: the legacy backup-passphrase label said "(Android 5)" — a device claim no
     // installable device can satisfy (minSdk 24); the state comes from an older app version.
     'tribixbite.cleverkeys.LegacyProtectionCopyTest',
+    // 2026-12-17 audit: "Print Every Symbol on Keys" promised every corner but a kind filter ran
+    // before the override, so command corners (esc, tab, gear, scissors) could never be printed.
+    'tribixbite.cleverkeys.EverySymbolSettingTest',
     'tribixbite.cleverkeys.DictionaryLoadRequestsTest',
     // 2026-10-15 Pixel: Ctrl+Z did nothing in the inline clipboard editor; its own undo history.
     'tribixbite.cleverkeys.InlineEditHistoryTest',
