@@ -13,7 +13,7 @@
      carries exactly one symbol per letter (docs/GBOARD-HOLD-SYMBOLS-2026-12-17.md), so
      the pane is the only place the remaining symbols can be *found*, not merely reached.
      Every symbol that the letters page does not carry therefore sits in a printed slot
-     here -- a north-east corner of a character key (or the key's only corner when the
+     here — a north-east corner of a character key (or the key's only corner when the
      north-east is taken by a command). Symbols the letters page does carry (`! = " ' _
      # % : ; < { }`) may keep a hidden corner: they are decoration for the swipe, not the
      only way to type them. NumericPaneSymbolVisibilityTest holds that rule.
