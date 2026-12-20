@@ -29,9 +29,15 @@ they turned the feature off — the same class of defect as any other promise th
 * `SuggestionStripBandPolicy.Placeholder.Hint` now carries `swipeTypingEnabled`, and
   `placeholder(passwordField, textBeforeCursor, swipeTypingEnabled)` passes it through. The default
   keeps the long-standing text for any caller with no opinion.
-* `SuggestionBar` reads the live setting (`Config.globalConfig().snapshot.swipe_typing_enabled`,
-  falling back to `true` if the config cannot be read) on every rebind, and prints
-  **"Swipe to type"** while swiping types, **"Type to see suggestions"** when it does not.
+* `SuggestionBar` holds the state (`setSwipeTypingEnabled`, the same pattern `setPasswordMode` uses)
+  and `CleverKeysService` pushes it in from the live config next to
+  `setAllowSwipeInPasswordMode(_config?.swipe_on_password_fields …)`. The view does **not** read the
+  static config: `ConfigSnapshotRatchetTest`'s ARC-072 ceiling only ratchets down, and reaching for
+  `Config.globalConfig()` here would have made `SuggestionBar.kt` the 25th consumer — the ratchet
+  caught exactly that on the first push.
+
+  The strip then prints **"Swipe to type"** while swiping types and **"Type to see suggestions"**
+  when it does not.
 * New base-only string `suggestion_strip_hint_type` — untranslated, like the hint it sits beside.
 
 Nothing about the row's height, ownership or the magic-word echo changes; only which sentence the

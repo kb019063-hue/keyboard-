@@ -76,13 +76,22 @@ class SuggestionStripHintCopyTest {
 
     @Test
     fun theBarReadsTheLiveSettingAndPicksTheHint() {
+        val service = File("src/main/kotlin/tribixbite/cleverkeys/CleverKeysService.kt").readText()
         assertTrue(
-            "the bar must pass the swipe-typing setting into the policy",
-            bar.contains("swipeTypingEnabled = swipeTypingEnabledForHint()"),
+            "the bar must pass its swipe-typing state into the policy",
+            bar.contains("swipeTypingEnabled = swipeTypingEnabled"),
         )
         assertTrue(
-            "…and that helper must read the setting, not a constant",
-            Regex("""swipeTypingEnabledForHint\(\)[\s\S]{0,400}?swipe_typing_enabled""").containsMatchIn(bar),
+            "the service must push the setting in — setPasswordMode's pattern",
+            bar.contains("fun setSwipeTypingEnabled(enabled: Boolean)"),
+        )
+        assertTrue(
+            "…from the live config",
+            service.contains("_suggestionBar?.setSwipeTypingEnabled(_config?.snapshot?.swipe_typing_enabled"),
+        )
+        assertFalse(
+            "the view must not read the static config itself (ARC-072 ratchet)",
+            bar.contains("Config.globalConfig()"),
         )
         assertTrue(
             "the swipe-off branch must use its own string",

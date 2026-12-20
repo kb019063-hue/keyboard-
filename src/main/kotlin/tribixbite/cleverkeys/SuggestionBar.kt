@@ -200,27 +200,29 @@ class SuggestionBar : LinearLayout {
     /** Whether the placeholder is currently framed by the row's two ends (see [showPlaceholder]). */
     private var placeholderFramed = false
 
+    /**
+     * Whether swiping currently types a word, pushed in by the service from the live config (set
+     * like [setPasswordMode]). The empty-strip hint quotes it, so it must not be *read* here: the
+     * view has no business reaching into the static config (ARC-072), and the setting is applied to
+     * the strip every time the service applies config.
+     */
+    private var swipeTypingEnabled = true
+
+    /** Update the swipe-typing state the empty-strip hint quotes. */
+    fun setSwipeTypingEnabled(enabled: Boolean) {
+        if (swipeTypingEnabled == enabled) return
+        swipeTypingEnabled = enabled
+        // Text-only change while the hint is up; no re-layout of the band is needed.
+        if (!isOccupied()) rebindPlaceholder()
+    }
+
     /** What the row should show when it has no suggestions, message or chip. */
     private fun placeholder(): SuggestionStripBandPolicy.Placeholder =
         SuggestionStripBandPolicy.placeholder(
             isPasswordMode,
             textBeforeCaret,
-            swipeTypingEnabled = swipeTypingEnabledForHint()
+            swipeTypingEnabled = swipeTypingEnabled
         )
-
-    /**
-     * Whether swiping currently types a word, read from the live config at the moment the hint is
-     * rendered. The empty-strip hint must not tell the user to swipe on a keyboard where swipe
-     * typing is off; the config change that turns it off rebuilds the strip, so this is read on
-     * every rebind rather than cached.
-     */
-    private fun swipeTypingEnabledForHint(): Boolean = try {
-        Config.globalConfig().snapshot.swipe_typing_enabled
-    } catch (e: Exception) {
-        // A config that cannot be read is no reason to change what the row says.
-        Log.w("SuggestionBar", "Could not read swipe typing for the strip hint: ${e.message}")
-        true
-    }
 
     /**
      * The app reported the text before its caret (or null when it would not say). Called from
