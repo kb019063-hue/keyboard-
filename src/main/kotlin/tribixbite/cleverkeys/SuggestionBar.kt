@@ -200,9 +200,29 @@ class SuggestionBar : LinearLayout {
     /** Whether the placeholder is currently framed by the row's two ends (see [showPlaceholder]). */
     private var placeholderFramed = false
 
+    /**
+     * Whether swiping currently types a word, pushed in by the service from the live config (set
+     * like [setPasswordMode]). The empty-strip hint quotes it, so it must not be *read* here: the
+     * view has no business reaching into the static config (ARC-072), and the setting is applied to
+     * the strip every time the service applies config.
+     */
+    private var swipeTypingEnabled = true
+
+    /** Update the swipe-typing state the empty-strip hint quotes. */
+    fun setSwipeTypingEnabled(enabled: Boolean) {
+        if (swipeTypingEnabled == enabled) return
+        swipeTypingEnabled = enabled
+        // Text-only change while the hint is up; no re-layout of the band is needed.
+        if (!isOccupied()) rebindPlaceholder()
+    }
+
     /** What the row should show when it has no suggestions, message or chip. */
     private fun placeholder(): SuggestionStripBandPolicy.Placeholder =
-        SuggestionStripBandPolicy.placeholder(isPasswordMode, textBeforeCaret)
+        SuggestionStripBandPolicy.placeholder(
+            isPasswordMode,
+            textBeforeCaret,
+            swipeTypingEnabled = swipeTypingEnabled
+        )
 
     /**
      * The app reported the text before its caret (or null when it would not say). Called from
@@ -247,7 +267,13 @@ class SuggestionBar : LinearLayout {
             }
             is SuggestionStripBandPolicy.Placeholder.Hint -> {
                 placeholderIsWord = false
-                showPlaceholder(context.getString(R.string.suggestion_strip_hint_swipe), clickable = false)
+                // "Swipe to type" only while swiping types; otherwise the true instruction.
+                val hint = if (p.swipeTypingEnabled) {
+                    R.string.suggestion_strip_hint_swipe
+                } else {
+                    R.string.suggestion_strip_hint_type
+                }
+                showPlaceholder(context.getString(hint), clickable = false)
             }
         }
         notifyPlaceholderRowChange(wasWord)

@@ -1036,6 +1036,8 @@ class CleverKeysService : InputMethodService(),
         )
         // #39: Allow swipe predictions in password fields if enabled
         _suggestionBar?.setAllowSwipeInPasswordMode(_config?.swipe_on_password_fields ?: false)
+        // The empty strip quotes this in its hint: "Swipe to type" only while swiping types.
+        _suggestionBar?.setSwipeTypingEnabled(_config?.snapshot?.swipe_typing_enabled ?: true)
         // Wire up InputConnectionProvider for accurate password text reading
         // This enables the eye toggle to show actual field content even after cursor moves
         _suggestionBar?.setInputConnectionProvider { currentInputConnection }

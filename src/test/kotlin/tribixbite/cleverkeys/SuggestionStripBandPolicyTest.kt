@@ -20,11 +20,11 @@ class SuggestionStripBandPolicyTest {
     @Test
     fun `an empty field gets the swipe hint`() {
         assertEquals(
-            SuggestionStripBandPolicy.Placeholder.Hint,
+            SuggestionStripBandPolicy.Placeholder.Hint(swipeTypingEnabled = true),
             SuggestionStripBandPolicy.placeholder(passwordField = false, textBeforeCursor = "")
         )
         assertEquals(
-            SuggestionStripBandPolicy.Placeholder.Hint,
+            SuggestionStripBandPolicy.Placeholder.Hint(swipeTypingEnabled = true),
             SuggestionStripBandPolicy.placeholder(passwordField = false, textBeforeCursor = null)
         )
     }
@@ -62,7 +62,7 @@ class SuggestionStripBandPolicyTest {
         val long = "a".repeat(SuggestionStripBandPolicy.MAX_WORD_CHARS + 1)
         assertNull(SuggestionStripBandPolicy.lastWord(long))
         assertEquals(
-            SuggestionStripBandPolicy.Placeholder.Hint,
+            SuggestionStripBandPolicy.Placeholder.Hint(swipeTypingEnabled = true),
             SuggestionStripBandPolicy.placeholder(passwordField = false, textBeforeCursor = long)
         )
     }
