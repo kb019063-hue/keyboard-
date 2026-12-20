@@ -43,6 +43,12 @@ to decode. Each placement value appears once: `esc` lives on backspace, not also
 
 embedded_number_row="true" tells LayoutModifier not to add the optional number row a second
 time, so turning that preference on cannot produce two rows of digits on this layout.
+
+2026-12-17: T's corner hint is `[`, not the `|` first transcribed. The owner corrected the
+reference on that date — on his Gboard a hold on K gives `(` and a hold on T gives `[` — and a
+hold-release types whichever hint the key prints (the popover preselects the first filled slot
+clockwise from the top), so the two have to agree. `|` no longer appears in this layout; it is
+still on P and L in the plain latn_qwerty_us. See docs/GBOARD-HOLD-SYMBOLS-2026-12-17.md.
 -->
 <keyboard name="QWERTY (Gboard-style)" script="latin" bottom_row="false" embedded_number_row="true">
   <!-- One pitch for every row, as on Gboard: the digit row is the same height as a letter row.
@@ -67,7 +73,7 @@ time, so turning that preference on cannot produce two rows of digits on this la
     <key c="w" ne="`"/>
     <key c="e" ne="'" sw="loc €"/>
     <key c="r" ne="="/>
-    <key c="t" ne="|"/>
+    <key c="t" ne="["/>
     <key c="y" ne="]"/>
     <key c="u" ne="&lt;"/>
     <key c="i" ne="&gt;"/>

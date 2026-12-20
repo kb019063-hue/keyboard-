@@ -341,10 +341,12 @@ class StyleLayoutsTest {
         // photographed off the owner's own Gboard (see the layout header); the two keys whose
         // Gboard hint repeats another key's (`f`/`h` for "-", `e`/`c` for "'") carry the
         // nearest distinct symbol instead, because a repeated value in one layout silently
-        // loses a position (KeyboardData.getKeys is keyed by value).
+        // loses a position (KeyboardData.getKeys is keyed by value). `t` carries `[` since
+        // 2026-12-17: the owner's reference is hold-K `(` / hold-T `[`, and a hold types the hint
+        // the key prints — see docs/GBOARD-HOLD-SYMBOLS-2026-12-17.md.
         assertThat(topLetterRow(kw)).isEqualTo(1)
         val expected = mapOf(
-            'q' to "%", 'w' to "`", 'e' to "'", 'r' to "=", 't' to "|", 'y' to "]",
+            'q' to "%", 'w' to "`", 'e' to "'", 'r' to "=", 't' to "[", 'y' to "]",
             'u' to "<", 'i' to ">", 'o' to "{", 'p' to "}",
             'a' to "@", 's' to "#", 'd' to "$", 'f' to "-", 'g' to "&", 'h' to "_",
             'j' to "+", 'k' to "(", 'l' to ")",
