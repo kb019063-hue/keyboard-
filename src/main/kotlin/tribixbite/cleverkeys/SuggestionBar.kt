@@ -202,7 +202,25 @@ class SuggestionBar : LinearLayout {
 
     /** What the row should show when it has no suggestions, message or chip. */
     private fun placeholder(): SuggestionStripBandPolicy.Placeholder =
-        SuggestionStripBandPolicy.placeholder(isPasswordMode, textBeforeCaret)
+        SuggestionStripBandPolicy.placeholder(
+            isPasswordMode,
+            textBeforeCaret,
+            swipeTypingEnabled = swipeTypingEnabledForHint()
+        )
+
+    /**
+     * Whether swiping currently types a word, read from the live config at the moment the hint is
+     * rendered. The empty-strip hint must not tell the user to swipe on a keyboard where swipe
+     * typing is off; the config change that turns it off rebuilds the strip, so this is read on
+     * every rebind rather than cached.
+     */
+    private fun swipeTypingEnabledForHint(): Boolean = try {
+        Config.globalConfig().snapshot.swipe_typing_enabled
+    } catch (e: Exception) {
+        // A config that cannot be read is no reason to change what the row says.
+        Log.w("SuggestionBar", "Could not read swipe typing for the strip hint: ${e.message}")
+        true
+    }
 
     /**
      * The app reported the text before its caret (or null when it would not say). Called from
@@ -247,7 +265,13 @@ class SuggestionBar : LinearLayout {
             }
             is SuggestionStripBandPolicy.Placeholder.Hint -> {
                 placeholderIsWord = false
-                showPlaceholder(context.getString(R.string.suggestion_strip_hint_swipe), clickable = false)
+                // "Swipe to type" only while swiping types; otherwise the true instruction.
+                val hint = if (p.swipeTypingEnabled) {
+                    R.string.suggestion_strip_hint_swipe
+                } else {
+                    R.string.suggestion_strip_hint_type
+                }
+                showPlaceholder(context.getString(hint), clickable = false)
             }
         }
         notifyPlaceholderRowChange(wasWord)

@@ -21,8 +21,10 @@ package tribixbite.cleverkeys
  *     shown in the dimmed sub-label colour, tappable to put the cursor back at the end of it.
  *     Not claimed: whether the Gboard the owner compares against does this; it is a decision
  *     taken here so the row is never a blank band, and it is listed in `docs/OWNER-DECISIONS.md`.
- *  3. **"Swipe to type"** — the hint this keyboard already shows in an empty suggestion bar
- *     ([EMPTY_HINT]). Kept as the fallback for a field with no text before the caret.
+ *  3. **A typing hint** — the fallback for a field with no text before the caret. Which hint
+ *     depends on what the keyboard will actually do: "Swipe to type" while swipe typing is on,
+ *     "Type to see suggestions" when the user has turned swiping off. Telling someone to swipe on
+ *     a keyboard that has stopped decoding swipes is the one thing this row must not do.
  *
  * Pure Kotlin, like [SuggestionStripPolicy]: the view applies it, this object decides it, and
  * the decision is unit-tested off-device.
@@ -37,8 +39,15 @@ object SuggestionStripBandPolicy {
         /** The last word before the caret, dimmed; tapping it returns the caret to its end. */
         data class LastWord(val word: String) : Placeholder()
 
-        /** `Swipe to type`, for a field with nothing before the caret. */
-        object Hint : Placeholder()
+        /**
+         * A typing hint, for a field with nothing before the caret.
+         *
+         * @param swipeTypingEnabled whether swiping currently types a word. When it does the row
+         *   says "Swipe to type"; when the user has turned swipe typing off it says "Type to see
+         *   suggestions" instead. The row keeps its space either way, but it must not invite a
+         *   gesture the keyboard no longer decodes.
+         */
+        data class Hint(val swipeTypingEnabled: Boolean) : Placeholder()
     }
 
     /** The longest "last word" the placeholder will show; longer text is a pasted paragraph, not a word. */
@@ -51,10 +60,17 @@ object SuggestionStripBandPolicy {
      * @param textBeforeCursor the text between the start of the field (or a line break / space)
      *   and the caret, already read by the caller. Null when the app gave us nothing, which is
      *   every app that does not report its caret.
+     * @param swipeTypingEnabled the keyboard's swipe-typing setting as it stands right now; it
+     *   chooses which hint the empty field gets. Defaults to true so a caller that has no opinion
+     *   keeps the long-standing "Swipe to type" text.
      */
-    fun placeholder(passwordField: Boolean, textBeforeCursor: CharSequence?): Placeholder {
+    fun placeholder(
+        passwordField: Boolean,
+        textBeforeCursor: CharSequence?,
+        swipeTypingEnabled: Boolean = true,
+    ): Placeholder {
         if (passwordField) return Placeholder.None
-        val word = lastWord(textBeforeCursor) ?: return Placeholder.Hint
+        val word = lastWord(textBeforeCursor) ?: return Placeholder.Hint(swipeTypingEnabled)
         return Placeholder.LastWord(word)
     }
 

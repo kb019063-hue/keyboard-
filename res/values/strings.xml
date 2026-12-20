@@ -277,6 +277,7 @@
          has nothing before the caret. The row keeps its height all the time (2026-11-13), so it
          needs something to say instead of a blank band. -->
     <string name="suggestion_strip_hint_swipe">Swipe to type</string>
+    <string name="suggestion_strip_hint_type">Type to see suggestions</string>
     <!-- Clipboard pane: the back arrow that closes the pane and returns to typing (2026-11-13). -->
     <string name="clipboard_back">Back to typing</string>
     <!-- Clipboard pane: row actions offered by holding a clip (2026-11-13). -->
