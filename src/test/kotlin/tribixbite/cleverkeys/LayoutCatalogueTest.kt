@@ -41,6 +41,9 @@ class LayoutCatalogueTest {
         val LAYOUTS_XML = File("res/values/layouts.xml")
         val LAYOUT_DIR = File("src/main/layouts")
 
+        /** The subtype table: every entry's `default_layout` must name a layout above. */
+        val METHOD_XML = File("res/xml/method.xml")
+
         /** Sentinels in `pref_layout_values` that are not backed by a layout file. */
         val SENTINELS = setOf("system", "custom")
 
@@ -72,6 +75,32 @@ class LayoutCatalogueTest {
             if (el.getAttribute("name") == name) return itemsOf(el)
         }
         throw AssertionError("array '$name' missing from ${LAYOUTS_XML.path}")
+    }
+
+    /** Every element named [tag] in [file], in document order (cheap DOM read). */
+    private fun elementsOf(file: File, tag: String): List<Element> {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+        val nodes = doc.getElementsByTagName(tag)
+        return (0 until nodes.length).map { nodes.item(it) as Element }
+    }
+
+    /** An element's attributes keyed by `nodeName`, so `android:` prefixes survive. */
+    private fun attributesOf(el: Element): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for (i in 0 until el.attributes.length) {
+            val attribute = el.attributes.item(i)
+            out[attribute.nodeName] = attribute.nodeValue
+        }
+        return out
+    }
+
+    /** `default_layout` of one subtype, or null when it declares none. */
+    private fun defaultLayoutOf(subtype: Element): String? {
+        val extra = attributesOf(subtype)["android:imeSubtypeExtraValue"] ?: return null
+        return extra.split(',')
+            .firstOrNull { it.startsWith("default_layout=") }
+            ?.removePrefix("default_layout=")
+            ?.trim()
     }
 
     private fun itemsOf(array: Element): List<String> {
@@ -171,6 +200,50 @@ class LayoutCatalogueTest {
         // lands on when they pick a layout explicitly for the first time.
         assertThat(values[1]).isEqualTo("latn_qwerty_us")
         assertThat(entries[1]).isEqualTo("QWERTY (US)")
+    }
+
+    // =========================================================================
+    // Subtypes — a `default_layout` must exist (2026-12-17)
+    // =========================================================================
+
+    /**
+     * `<subtype android:imeSubtypeExtraValue="…,default_layout=<name>">` names a layout by the same
+     * id the catalogue uses. When that name does not exist, [LayoutsPreference.layoutOfString]
+     * answers null and the IME silently substitutes the locale-less fallback
+     * (`latn_qwerty_us_gboard_style`, see `KeyboardComponentGraph.refreshSubtypeAndLayout`) — the
+     * language keeps typing, nothing looks broken, and the arrangement the subtype was given is
+     * never seen. Portuguese (Brazil) named `latn_qwerty_pt`, which no shipped file defines, while
+     * `latn_qwerty_br` ("QWERTY (Brasileiro)", ABNT NBR 10346) was in the catalogue all along.
+     */
+    @Test
+    fun catalogue_everySubtypeDefaultLayoutIsAShippedLayout() {
+        val shipped = stringArray("pref_layout_values").toSet()
+        val dangling = mutableListOf<String>()
+        var subtypes = 0
+
+        for (subtype in elementsOf(METHOD_XML, "subtype")) {
+            subtypes++
+            val locale = attributesOf(subtype)["android:imeSubtypeLocale"] ?: "<no locale>"
+            val named = defaultLayoutOf(subtype)
+            if (named == null) dangling += "$locale (no default_layout)"
+            else if (named !in shipped) dangling += "$locale -> $named"
+        }
+
+        // Sanity: the table is read at all (method.xml holds 67 subtypes today).
+        assertThat(subtypes).isAtLeast(60)
+        assertThat(dangling).isEmpty()
+    }
+
+    @Test
+    fun catalogue_portugueseSubtypeUsesTheBrazilianLayout() {
+        val portuguese = elementsOf(METHOD_XML, "subtype").first { subtype ->
+            attributesOf(subtype)["android:imeSubtypeLocale"] == "pt_BR"
+        }
+
+        // The ABNT layout is the one that carries ç as a key and the accent dead keys; the
+        // subtype's extra_keys then top it up with precomposed letters.
+        assertThat(defaultLayoutOf(portuguese)).isEqualTo("latn_qwerty_br")
+        assertThat(File(LAYOUT_DIR, "latn_qwerty_br.xml").isFile).isTrue()
     }
 
     // =========================================================================
