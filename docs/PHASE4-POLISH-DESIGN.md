@@ -143,8 +143,12 @@ They stay reachable by corner swipe — the same contract as every other unprint
 
 The owner's Gboard runs with its number row on; the shipped `latn_qwerty_us_gboard_style.xml`
 followed Gboard's *default* (row off, digit hints on the top letters) instead. It now embeds a
-ten-key digit row at `height="0.75"` with no symbol hints, sets `embedded_number_row="true"` so the
-`number_row` preference cannot add a second one, and the letters carry no hints at all.
+ten-key digit row with no symbol hints, sets `embedded_number_row="true"` so the `number_row`
+preference cannot add a second one, and the letters carry no hints at all.
+
+*(2026-12-17: the digit row is now at full letter pitch and the letters carry one north-east
+hint each, Gboard's own arrangement — see `docs/GBOARD-HOLD-SYMBOLS-2026-12-17.md`. This
+paragraph records what part 5 did that day.)*
 
 Making it *reach* the phone needed a second change: `LayoutsPreference.DEFAULT` is a `SystemLayout`,
 and a `SystemLayout` resolves to whatever the current subtype's `default_layout` names. So the 13

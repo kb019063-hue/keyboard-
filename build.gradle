@@ -1732,6 +1732,11 @@ tasks.register('runMockTests', JavaExec) {
     // esc/tab/enter cells were invisible and had no popover. Pins that every symbol the
     // ?123 pane carries alone is a printed slot, and that no symbol was lost in the move.
     'tribixbite.cleverkeys.NumericPaneSymbolVisibilityTest',
+    // 2026-12-17: KeyboardData.getKeys() is keyed by KeyValue, so two slots carrying the same
+    // value silently leave one position behind — the rule every layout header states and nothing
+    // checked. The shipped Greek/Math pane repeated `⌀` on υ and on ϡ (now ≈), and the default
+    // layout's header explains two gestures it deliberately does NOT have; both are pinned here.
+    'tribixbite.cleverkeys.LayoutKeyValueUniquenessTest',
     'tribixbite.cleverkeys.ImeDefaultDetectionTest',
     'tribixbite.cleverkeys.KeyboardTileServiceTest',
     'tribixbite.cleverkeys.SwipeDataExportSafTest',
