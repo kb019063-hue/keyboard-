@@ -196,7 +196,7 @@ class LayoutScriptDeclarationTest {
 
     private val methodXml = File("res/xml/method.xml")
 
-    private val subtypeTag = Regex("<subtype\b[^>]*?/>")
+    private val subtypeTag = Regex("""<subtype\s[^>]*?/>""")
     private val localeAttr = Regex("imeSubtypeLocale=\"([^\"]*)\"")
     private val extraValueAttr = Regex("imeSubtypeExtraValue=\"([^\"]*)\"")
 
