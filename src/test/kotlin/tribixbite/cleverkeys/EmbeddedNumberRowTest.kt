@@ -77,6 +77,40 @@ class EmbeddedNumberRowTest {
     }
 
     @Test
+    fun theShippedDefaultKeepsItsDigitRow() {
+        // 2026-12-17 (owner): the number row is ON by default. With the old "no_number_row"
+        // default the strip above runs on the layout the app starts with, and part 5 of the polish
+        // moved the digit hints off the letters — so a fresh install had no digit on screen at all.
+        // The default must therefore be a value that asks for the row.
+        assertWithMessage("the shipped default must not be the value that removes an embedded row")
+            .that(Defaults.NUMBER_ROW).isNotEqualTo("no_number_row")
+
+        val shipped = KeyboardData.load_string_exn(
+            File("src/main/layouts/latn_qwerty_us_gboard_style.xml").readText()
+        )
+        val index = shipped.embeddedNumberRowIndex()
+        assertWithMessage("the Gboard-style layout the app starts with must carry its digit row")
+            .that(index).isGreaterThan(-1)
+        assertWithMessage("and it is the ten plain digit keys Gboard draws, in order")
+            .that(shipped.rows[index].keys.map { key -> key.keys[0]?.getChar() })
+            .containsExactly('1', '2', '3', '4', '5', '6', '7', '8', '9', '0').inOrder()
+    }
+
+    @Test
+    fun aLayoutWithoutADigitRowNeverGetsOneStripped() {
+        // The default now asks for a row, which means layouts that do NOT carry one take the add
+        // path instead (LayoutModifier adds `number_row_no_symbols.xml`). Neither path may touch a
+        // layout with no recognisable digit row: the recogniser returns -1 and removing is a no-op.
+        val layout = KeyboardData.load_string_exn(
+            """<?xml version="1.0" encoding="utf-8"?>
+               <keyboard name="T" script="latin" bottom_row="false">$letterRows</keyboard>"""
+        )
+        assertThat(layout.embeddedNumberRowIndex()).isEqualTo(-1)
+        assertThat(layout.withoutRow(layout.embeddedNumberRowIndex()).rows.size)
+            .isEqualTo(layout.rows.size)
+    }
+
+    @Test
     fun aRowOfSymbolsIsNotADigitRow() {
         val layout = parse(
             """

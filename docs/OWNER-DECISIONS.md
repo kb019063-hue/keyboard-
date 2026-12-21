@@ -35,6 +35,9 @@ the tree are stale and have been removed:
   row, as on Gboard (2026-11-28)
 - the number-row preference decides both ways, including on the Gboard-style layout, which carries
   its own digit row (2026-11-28)
+- the number row is ON out of the box — "Numbers Only", the same plain ten-key row the reference
+  Gboard draws — so a fresh install shows digits; the setting can still hide it, and a stored
+  choice always wins over the default (2026-12-17)
 - an all-caps field (`TYPE_TEXT_FLAG_CAP_CHARACTERS`) opens in caps lock; a new field never
   inherits the previous field's shift (2026-11-28)
 - the space bar prints the language only while a second language is in use, which is when Gboard
