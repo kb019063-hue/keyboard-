@@ -161,10 +161,12 @@ class LayoutSlotWhitespaceTest {
     fun colemak_wCornerIsTheCombiningAcuteKey() {
         val w = keyWithCentre(doc(COLEMAK), "w")
         assertWithMessage("the Colemak layout must still carry a 'w' key").that(w).isNotNull()
-        assertThat(w!!.getAttribute("ne")).isEqualTo("combining_aigu")
+        // This file uses the numeric notation (key0..key8), so the north-east corner is `key2`
+        // and the north-west one `key1` — the cardinals are the same slots.
+        assertThat(w!!.getAttribute("key2")).isEqualTo("combining_aigu")
         // `loc accent_grave` on the north-west is untouched: this fix only replaced the value
         // that typed a space first.
-        assertThat(w.getAttribute("nw")).isEqualTo("loc accent_grave")
+        assertThat(w.getAttribute("key1")).isEqualTo("loc accent_grave")
     }
 
     /** …and that key really is U+0301 with no space in front of it. */
