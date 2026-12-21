@@ -106,8 +106,11 @@ class ConfigDefaultsTest {
     }
 
     @Test
-    fun `number row default is no_number_row`() {
-        assertThat(Defaults.NUMBER_ROW).isEqualTo("no_number_row")
+    fun `number row default is no_symbols`() {
+        // 2026-12-17 (owner): ON, because the shipped Gboard-style layout embeds the digit row and
+        // the preference now removes it when set to "no_number_row" — so the old default showed no
+        // digits anywhere on the keyboard the app starts with. "no_symbols" is Gboard's plain row.
+        assertThat(Defaults.NUMBER_ROW).isEqualTo("no_symbols")
     }
 
     @Test

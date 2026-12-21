@@ -72,7 +72,20 @@ object Defaults {
     // Layout
     const val SHOW_NUMPAD = "never"
     const val NUMPAD_LAYOUT = "default"
-    const val NUMBER_ROW = "no_number_row"
+
+    /**
+     * The number row is ON by default (owner, 2026-12-17).
+     *
+     * It used to be `no_number_row`, which was harmless while the preference could only *add* a
+     * row: the Gboard-style layout carries its own, so the keyboard still showed digits. Since
+     * 2026-11-28 the preference decides both ways and removes an embedded row when it is off
+     * (`LayoutModifier.modify_layout`), and part 5 of the polish moved the digit hints off the
+     * letters, so `no_number_row` left a fresh install with no digit on screen at all — on the
+     * one layout the keyboard ships as its default, while the reference Gboard (number row ON)
+     * shows them. "Numbers Only" is the same plain ten-key row Gboard draws: no symbol hints.
+     * Users who stored "Hidden" keep it; a stored value always wins over this default.
+     */
+    const val NUMBER_ROW = "no_symbols"
     const val NUMBER_ENTRY_LAYOUT = "pin"
     // Scale numeric keyboards (PIN/numpad) to fill full keyboard height
     const val SCALE_NUMPAD_HEIGHT = true
