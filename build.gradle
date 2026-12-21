@@ -1737,6 +1737,11 @@ tasks.register('runMockTests', JavaExec) {
     // checked. The shipped Greek/Math pane repeated `⌀` on υ and on ϡ (now ≈), and the default
     // layout's header explains two gestures it deliberately does NOT have; both are pinned here.
     'tribixbite.cleverkeys.LayoutKeyValueUniquenessTest',
+    // 2026-12-17: a whitespace inside a slot value types itself. The Colemak layout carried
+    // `key2=" ́"` (space + U+0301, inherited from upstream), so its printed north-east hint and
+    // its swipe both produced a space with the accent attached to it. check_layout.py warns
+    // about this class; no test read the warning.
+    'tribixbite.cleverkeys.LayoutSlotWhitespaceTest',
     'tribixbite.cleverkeys.ImeDefaultDetectionTest',
     'tribixbite.cleverkeys.KeyboardTileServiceTest',
     'tribixbite.cleverkeys.SwipeDataExportSafTest',
