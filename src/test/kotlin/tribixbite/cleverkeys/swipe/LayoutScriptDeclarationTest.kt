@@ -190,6 +190,101 @@ class LayoutScriptDeclarationTest {
             .map { it[0].lowercaseChar() }
             .toSet()
 
+    // =========================================================================
+    // The subtype table (`res/xml/method.xml`) — script and layout must agree
+    // =========================================================================
+
+    private val methodXml = File("res/xml/method.xml")
+
+    private val subtypeTag = Regex("""<subtype\s[^>]*?/>""")
+    private val localeAttr = Regex("imeSubtypeLocale=\"([^\"]*)\"")
+    private val extraValueAttr = Regex("imeSubtypeExtraValue=\"([^\"]*)\"")
+
+    /** `script=` and `default_layout=` of one subtype's extra value. */
+    private fun subtypeFields(tag: String): Pair<String?, String?> {
+        val extra = extraValueAttr.find(tag)?.groupValues?.get(1) ?: return null to null
+        val fields = extra.split(',').filter { '=' in it }
+            .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
+        return fields["script"] to fields["default_layout"]
+    }
+
+    /**
+     * Every subtype names a layout AND the script that layout is written in, and the two must be
+     * the same string: `SubtypeManager.extra_keys_of_subtype` hands the subtype's `script` to
+     * `ExtraKeys.parse(script: String, ...)`, which labels every extra key that subtype donates
+     * with it, and `LayoutModifier` only offers a donated key on a layout whose own script matches
+     * (that is what keeps German `ä` off a Cyrillic board). A wrong label therefore hides the keys
+     * the moment any are added, and a missing one is `null` in a non-null parameter.
+     *
+     * ## The bug this pins
+     *
+     * Seven of the 67 entries disagreed with the layout they name. Upstream's table agrees
+     * everywhere; this fork's hand-edited rewrite of `method.xml` (the Gboard-style migration,
+     * which repointed the Latin subtypes) clobbered the column on the way past: `ru_RU`, `kk_KZ`
+     * and `sr_` declared `script=latin` on Cyrillic boards, `ka_GE` declared latin on the Georgian
+     * board, `fa_IR`/`tly_IR` declared none at all, and `ko_KR` — the one with a user-visible
+     * consequence — declared `script=hangul` while naming the LATIN Gboard-style layout, so a
+     * Korean user was given a QWERTY board that cannot type Hangul while
+     * `hang_dubeolsik_kr.xml` (the Dubeolsik layout, upstream's own choice for `ko_KR`) shipped
+     * unused.
+     */
+    @Test
+    fun everySubtypeDeclaresTheScriptOfTheLayoutItNames() {
+        assertWithMessage("method.xml must exist (run from project root)")
+            .that(methodXml.isFile).isTrue()
+
+        val problems = mutableListOf<String>()
+        var subtypes = 0
+        for (tag in subtypeTag.findAll(methodXml.readText()).map { it.value }) {
+            subtypes++
+            val locale = localeAttr.find(tag)?.groupValues?.get(1) ?: "<no locale>"
+            val (script, layout) = subtypeFields(tag)
+            if (layout == null) {
+                problems += "$locale: no default_layout"
+                continue
+            }
+            val file = File(layoutsDir, "$layout.xml")
+            if (!file.isFile) {
+                problems += "$locale: default_layout=$layout has no file"
+                continue
+            }
+            val declared = scriptAttr.find(file.readText())?.groupValues?.get(1)?.lowercase()
+            when {
+                script == null -> problems +=
+                    "$locale: no script= (null reaches ExtraKeys.parse, a non-null parameter)"
+                declared != null && script.lowercase() != declared -> problems +=
+                    "$locale: script=$script but $layout declares script=$declared"
+            }
+        }
+
+        // Sanity: the table is read at all (method.xml holds 67 subtypes today).
+        assertThat(subtypes).isAtLeast(60)
+        assertWithMessage(
+            "A subtype's script is the label on every extra key it donates, and the filter that " +
+                "keeps those keys off layouts of another script. It must be the script of the " +
+                "layout the subtype names."
+        ).that(problems).isEmpty()
+    }
+
+    /**
+     * The Korean entry by name: the shipped Hangul board must be the one the subtype gives out.
+     * Its script (`hangul`) was right while its layout was the Latin Gboard-style one, so the
+     * general rule above would have caught this only after reading the layout's own attribute —
+     * which is exactly why the board's file is asserted to exist here too.
+     */
+    @Test
+    fun koreanSubtypeUsesTheDubeolsikHangulLayout() {
+        val korean = subtypeTag.findAll(methodXml.readText()).map { it.value }
+            .first { localeAttr.find(it)?.groupValues?.get(1) == "ko_KR" }
+        val (script, layout) = subtypeFields(korean)
+
+        assertThat(script).isEqualTo("hangul")
+        assertThat(layout).isEqualTo("hang_dubeolsik_kr")
+        val board = File(layoutsDir, "hang_dubeolsik_kr.xml")
+        assertThat(board.isFile).isTrue()
+        assertThat(scriptAttr.find(board.readText())?.groupValues?.get(1)).isEqualTo("hangul")
+    }
+
     /**
      * The two layouts with no `script` attribute are non-letter keypads. Pinned so that a new
      * letter layout cannot be added without a script attribute and quietly default to geometric.
