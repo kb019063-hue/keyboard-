@@ -27,11 +27,23 @@ What is mimicked, top to bottom:
   (? on M, ! on N, : on V, - on F, apostrophe on E).
 
 How the Gboard features map onto CleverKeys keys:
-- ?123 is `switch_numeric` with a "?123" label. It opens CleverKeys' own number pane; the
-  Gboard ?123 / =\< symbol panes cannot be expressed by a layout file.
-- Comma: swipe up for emoji (Gboard: hold comma); settings, clipboard, GIF and the
-  keyboard picker (Gboard's language key) sit on its other corners.
-- Period: Gboard's hold-period punctuation popup becomes ? ! ' - : on its corners.
+- ?123 is `switch_numeric` with a "?123" label. It opens CleverKeys' own number pane
+  (`src/main/layouts/numeric.xml`), which is where every symbol this letters page does not
+  carry can be *found*: docs/NUMERIC-PANE-SYMBOLS-2026-12-17.md. Gboard's second,
+  symbol-only page has no event of its own — a layout file CAN express such a page, but
+  `switch_numeric` loads the numpad and nothing else — so its symbols live on that pane
+  and on the letters.
+- Comma: the keyboard picker (Gboard's language key) north-west, clipboard south-west,
+  GIF south-east, "back to clipboard" south. Gboard's *hold-comma popup* has no up corner
+  here on purpose: the emoji switch already stands on its own key, and a second
+  `switch_emoji` value would be dropped, because `KeyboardData.getKeys()` is keyed by
+  value (see the note further down). Settings is not here either — it is on ?123's west
+  corner, and each placement value may appear only once.
+- Period: Gboard's hold-period punctuation popup does NOT live on this key. A bare comma
+  and period are what Gboard prints, so their hints moved onto the letters above
+  (? on M, ! on N, : on V, - on F, apostrophe on E) and the period carries no corners at
+  all — adding ? ! ' - : back here would duplicate four letter hints and lose one
+  position of each pair.
 - Gboard's space-bar cursor slide maps to the space bar's cursor_left / cursor_right.
 - Ctrl, Fn, the arrow keys and the remaining CleverKeys bottom-row keys stay reachable as
   corner swipes on ?123, enter, Shift and Delete.

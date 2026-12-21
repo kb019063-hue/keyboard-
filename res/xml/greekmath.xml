@@ -22,7 +22,10 @@
     <key key0="ξ" key1="⊖" key3="ℕ" key4="5"/>
     <key key0="κ" key1="⊙" key3="ℝ" key4="6"/>
     <key key0="λ" key1="⊗"/>
-    <key key0="ϡ" key1="⌀"/>
+    <!-- ⌀ (diameter) is already on υ's north-west corner; a second copy would be dropped,
+         because KeyboardData.getKeys() is keyed by value. ϡ carried that repeat until
+         2026-12-17; it now carries ≈ (approximately equal), which no pane offered. -->
+    <key key0="ϡ" key1="≈"/>
   </row>
   <row>
     <key width="1.5" key0="shift" key2="loc capslock"/>
