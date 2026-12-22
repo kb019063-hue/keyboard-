@@ -11,6 +11,13 @@ import xml.etree.ElementTree as XML
 # are sorted alphabetically.
 FIRST_LAYOUTS = [ "latn_qwerty_us", "latn_colemak", "latn_dvorak" ]
 
+# Lint's Typo detector reads the layout id `hebr_1_il` as a misspelling when it appears as a
+# string-array item, and the committed file silences it with `tools:ignore`. The generator has
+# to write that annotation too: without it, re-running the generator would delete the
+# suppression, which is why nobody did (see docs/LAYOUTS-GENERATOR-2026-12-17.md).
+TOOLS_NS = "http://schemas.android.com/tools"
+LINT_TYPO_IGNORED = set([ "hebr_1_il" ])
+
 # Read a layout from a file. Returns [None] if [fname] is not a layout.
 def read_layout(fname):
     root = XML.parse(fname).getroot()
@@ -44,6 +51,8 @@ def generate_arrays(out, layouts):
         elem = XML.Element(tag, name=name)
         for s in strings_items:
             item = XML.Element("item")
+            if s in LINT_TYPO_IGNORED:
+                item.set("tools:ignore", "Typos")
             item.text = s
             elem.append(item)
         return elem
@@ -52,6 +61,7 @@ def generate_arrays(out, layouts):
     values_items, entries_items = zip(*(system_item + layouts + custom_item)) # unzip
     ids_items = map(lambda s: "@raw/%s" % s if s not in ["system", "custom"] else "-1", values_items)
     root = XML.Element("resources")
+    root.set("xmlns:tools", TOOLS_NS)
     root.append(XML.Comment(text=" DO NOT EDIT. This file is generated, run 'gradle genLayoutsList'. "))
     root.append(mk_array("string-array", "pref_layout_values", values_items))
     root.append(mk_array("string-array", "pref_layout_entries", entries_items))
