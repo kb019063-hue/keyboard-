@@ -45,3 +45,10 @@ filters out because it is meaningless as a button. Picking it closed the sheet a
 - every name `availableKeys()` offers survives `parse` as itself (the assertion that catches a
   `removed`-style dead entry), with no duplicates and no `NO_KEYS` collision;
 - order round-trips and duplicates collapse.
+
+## Registration
+
+`ToolbarKeysPersistenceTest` is listed in `mockTestClasses` in `build.gradle`: it reaches
+`CommandRegistry` through `ToolbarConfig.availableKeys()`, so it belongs with the registry-backed
+tests that run against the android.jar stubs (and `TestRunnerListDriftTest` fails the suite for any
+`*Test` class that no runner list mentions).

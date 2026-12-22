@@ -1943,6 +1943,11 @@ tasks.register('runMockTests', JavaExec) {
     'tribixbite.cleverkeys.PointersSliderSpeedTest',
     'tribixbite.cleverkeys.ModifiersValueSemanticsTest',
     'tribixbite.cleverkeys.a11y.SplitKeyboardGeometryTest',
+    // 2026-12-17 audit: the toolbar could not be emptied (an empty list serialized to "", the
+    // value parse() reads as "never configured") and the picker offered `removed`, which parse
+    // refuses. Covers the round trip and every offered name; builds CommandRegistry through
+    // availableKeys(), so it belongs here with the other registry-backed tests.
+    'tribixbite.cleverkeys.ToolbarKeysPersistenceTest',
   ]
 
   mainClass = 'org.junit.runner.JUnitCore'
