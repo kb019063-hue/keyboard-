@@ -3868,19 +3868,9 @@ class SuggestionHandler(
 
                 // Terminal-style editors: a tap there only appends what follows the tracked word
                 // (it cannot verify the line — [TerminalSuggestionPolicy]), so offer only words
-                // that extend it, spelled as the tap will leave them. With none, the bar is
-                // cleared rather than left showing the previous word's chips.
+                // that extend it, spelled as the tap will leave them.
                 val barRows = TerminalSuggestionPolicy.BarRows(finalWords, finalScores, finalMetas).let {
                     if (inTerminal) TerminalSuggestionPolicy.restrictBar(partial, it) else it
-                }
-                if (inTerminal && barRows.words.isEmpty()) {
-                    if (Thread.currentThread().isInterrupted) return@cancelAndSubmit
-                    mainHandler.post {
-                        if (contextTracker.getCurrentWord() == partial && !specialPromptActive) {
-                            suggestionBar?.clearSuggestions()
-                        }
-                    }
-                    return@cancelAndSubmit
                 }
 
                 // Bar highlight == space commit (2026-10-11): run the dictionary-sweeping
@@ -3890,11 +3880,23 @@ class SuggestionHandler(
                     memoizedAutoCorrect(predictionCoordinator.getWordPredictor(), partial) != partial
                 if (Thread.currentThread().isInterrupted) return@cancelAndSubmit
 
+                // Nothing to offer for this word: clear the bar rather than leave the previous
+                // word's chips up. Tapping one of those replaced the word being typed with a
+                // completion of what it used to be.
+                if (barRows.words.isEmpty() && !wouldCorrect) {
+                    mainHandler.post {
+                        if (contextTracker.getCurrentWord() == partial && !specialPromptActive) {
+                            suggestionBar?.clearSuggestions()
+                        }
+                    }
+                    return@cancelAndSubmit
+                }
+
                 // Post result to UI thread
                 // v1.2.6 FIX: Check if task was cancelled or special prompt is active
                 // (An empty prediction list still posts when space would correct the word, so the
                 // bar can show the correction it is about to commit.)
-                if ((barRows.words.isNotEmpty() || wouldCorrect) && suggestionBar != null &&
+                if (suggestionBar != null &&
                     !Thread.currentThread().isInterrupted && !specialPromptActive) {
                     LatencyMeter.predicted(System.nanoTime() - predictionAsked)
                     // Use Handler.post() instead of View.post() — View.post() silently
@@ -3915,7 +3917,11 @@ class SuggestionHandler(
                             AutocorrectContextGuard.isNonProseContext(editorTextBeforeCursor(ic, 72))
                         }
                         val plan = BarHighlightPlanner.plan(barRows.words, barRows.scores, barRows.metas, partial, spaceCommit)
-                        if (plan.words.isEmpty()) return@post
+                        if (plan.words.isEmpty()) {
+                            // The correction was the only thing to show and a guard refused it.
+                            suggestionBar?.clearSuggestions()
+                            return@post
+                        }
 
                         suggestionBar?.let { bar ->
                             // Prefix predictions supersede any next-word display state

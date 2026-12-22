@@ -147,7 +147,7 @@ class SuggestionBar : LinearLayout {
      * The echoed word counts: it means typing is in progress, and letting the band flap
      * between toolbar and strip on every keystroke that has no suggestion yet would read as
      * flicker. Not part of [isOccupied] on purpose — the placeholder rebinds only while the
-     * bar is NOT occupied (see [setTextBeforeCaret]), so making it self-referential would
+     * bar is NOT occupied (see [onCaretMoved]), so making it self-referential would
      * freeze the echoed word at its first letter.
      */
     fun ownsRow(): Boolean = isOccupied() || placeholderIsWord
@@ -217,22 +217,50 @@ class SuggestionBar : LinearLayout {
     }
 
     /** What the row should show when it has no suggestions, message or chip. */
-    private fun placeholder(): SuggestionStripBandPolicy.Placeholder =
-        SuggestionStripBandPolicy.placeholder(
+    private fun placeholder(): SuggestionStripBandPolicy.Placeholder {
+        pendingCaretRead?.let { read ->
+            pendingCaretRead = null
+            textBeforeCaret = read()
+        }
+        return SuggestionStripBandPolicy.placeholder(
             isPasswordMode,
             textBeforeCaret,
             swipeTypingEnabled = swipeTypingEnabled
         )
+    }
 
     /**
-     * The app reported the text before its caret (or null when it would not say). Called from
-     * the caret reports the keyboard already handles; it re-binds the placeholder only when the
-     * word it would show has changed, so the typing path pays one comparison per report.
+     * The caret moved, and [read] fetches the text before it. That is a blocking call into the
+     * app on the UI thread, and it used to be made for every letter typed even though the row
+     * was full of suggestions and the answer was thrown away. So it is made only when the row
+     * has nothing else to show: now, or in [placeholder] when what it is showing goes away.
      */
-    fun setTextBeforeCaret(text: CharSequence?) {
-        textBeforeCaret = text
+    fun onCaretMoved(read: () -> CharSequence?) {
+        pendingCaretRead = read
         if (isOccupied()) return
         rebindPlaceholder()
+    }
+
+    /** The read [onCaretMoved] put off because the row was occupied; null when nothing is owed. */
+    private var pendingCaretRead: (() -> CharSequence?)? = null
+
+    /**
+     * The user left this field: forget what the bar knows about its text. Without this the next
+     * field opened with the previous one's last word in the row, and going from one password
+     * field straight to another kept the first password — shown in clear if the eye was open —
+     * because [setPasswordMode] does nothing when the mode has not changed.
+     */
+    fun onFieldLeft() {
+        pendingCaretRead = null
+        textBeforeCaret = null
+        if (isPasswordMode) {
+            isPasswordVisible = false
+            currentPasswordText.clear()
+            updatePasswordDisplay()
+            updateEyeToggle()
+        } else if (!isOccupied()) {
+            rebindPlaceholder()
+        }
     }
 
     /**
@@ -362,7 +390,7 @@ class SuggestionBar : LinearLayout {
 
     /**
      * Asked when the dimmed word in the placeholder is tapped: put the caret back at the end of
-     * that word. Wired by the service to the same route a suggestion tap uses, without a commit.
+     * that word. Wired by the service, which owns the connection to the app.
      */
     var onRestoreCaretListener: (() -> Unit)? = null
 
@@ -403,11 +431,16 @@ class SuggestionBar : LinearLayout {
     }
 
     /**
-     * The press ripple every suggestion chip carries at rest. Held here (not only applied at
-     * creation) because the Gboard-style highlighted chip replaces its background with an accent
-     * pill and a recycled view has to get the ripple back when it stops being the highlight.
+     * A press ripple for one suggestion chip, or null when the theme has no ripple colour (XML
+     * themes: no chip ripple). One per chip: a drawable draws for a single view, so when every
+     * chip shared one, the ripple showed only on whichever chip had been given it last.
      */
-    private var chipRipple: Drawable? = null
+    private fun newChipRipple(): Drawable? =
+        theme?.rippleColor?.takeIf { it != 0 }?.let { ripple ->
+            android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(ripple), null, null
+            )
+        }
 
     private fun initialize(context: Context) {
         orientation = HORIZONTAL
@@ -437,12 +470,7 @@ class SuggestionBar : LinearLayout {
 
             // Audit H-4: themed press feedback — the Theme-Creator's Ripple colour.
             // 0 = unset (XML themes): keep the default (no chip ripple), as before.
-            chipRipple = theme?.rippleColor?.takeIf { it != 0 }?.let { ripple ->
-                android.graphics.drawable.RippleDrawable(
-                    android.content.res.ColorStateList.valueOf(ripple), null, null
-                )
-            }
-            background = chipRipple
+            background = newChipRipple()
 
             setPadding(dpToPx(context, 12), 0, dpToPx(context, 12), 0)
             maxLines = 2
@@ -692,7 +720,7 @@ class SuggestionBar : LinearLayout {
      * moved (views are pooled in `[createSuggestionView]` and reused).
      */
     private fun resetChip(view: TextView) {
-        view.background = chipRipple
+        if (view.background !is android.graphics.drawable.RippleDrawable) view.background = newChipRipple()
         view.setPadding(
             dpToPx(context, 12), 0, dpToPx(context, 12), 0
         )
@@ -1151,17 +1179,6 @@ class SuggestionBar : LinearLayout {
         // Schedule restore
         mainHandler.postDelayed(restoreRunnable, durationMs)
         notifyOccupancy()
-    }
-
-    /**
-     * Clear saved suggestions so they won't be restored after temporary message.
-     * Call this before showTemporaryMessage when you want to clear the bar after the message.
-     *
-     * @since v1.2.2
-     */
-    fun clearSavedSuggestions() {
-        savedSuggestions = emptyList()
-        savedScores = emptyList()
     }
 
     // ==================== Emoji Search Mode (#41) ====================
@@ -1734,7 +1751,13 @@ class SuggestionBar : LinearLayout {
 
         updatePasswordDisplay()
 
-        // Update eye icon drawable and color
+        updateEyeToggle()
+
+        if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Password visibility toggled: ${if (isPasswordVisible) "visible" else "hidden"}")
+    }
+
+    /** Draw the eye open or closed to match [isPasswordVisible]. */
+    private fun updateEyeToggle() {
         eyeToggleView?.apply {
             setImageDrawable(getVisibilityDrawable(isPasswordVisible))
             val color = if (isPasswordVisible) {
@@ -1744,8 +1767,6 @@ class SuggestionBar : LinearLayout {
             }
             setColorFilter(color)
         }
-
-        Log.d(TAG, "Password visibility toggled: ${if (isPasswordVisible) "visible" else "hidden"}, ${currentPasswordText.length} chars")
     }
 
     /**

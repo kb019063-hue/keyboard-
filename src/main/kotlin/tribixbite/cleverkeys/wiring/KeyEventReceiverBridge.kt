@@ -198,6 +198,11 @@ class KeyEventReceiverBridge(
         receiver?.backspaceGifSearch()
     }
 
+    // Must delegate, or Enter in a panel field silently does nothing.
+    override fun submitInlineField() {
+        receiver?.submitInlineField()
+    }
+
     // Swipe typing into inline fields (InlineSwipeSession) — must delegate, or swiped words
     // silently go nowhere while a panel field is open.
     override fun inlineFieldState(field: InlineField): InlineFieldState? =

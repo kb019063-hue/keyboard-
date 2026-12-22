@@ -85,7 +85,9 @@ off has no row at all. The `always visible` preference remains and now describes
 
 The word is read from `onUpdateSelection`, the report that already knows where the caret is: one
 bounded `getTextBeforeCursor(32, 0)` per caret change, never on the letter path. It is re-bound only
-when the word actually changes, and it never resizes anything.
+when the word actually changes, and it never resizes anything. (2026-12-22: the read was in fact made
+for every letter; it is now made only when the row has no suggestions to show instead. Tapping the
+word did nothing until then either: its listener was never set.)
 
 ## 3. The suggestions belong in the row, not in the tools panel
 

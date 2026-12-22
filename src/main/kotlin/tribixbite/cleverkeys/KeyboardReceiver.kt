@@ -1,5 +1,6 @@
 package tribixbite.cleverkeys
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -12,6 +13,7 @@ import android.text.TextUtils
 import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -170,6 +172,8 @@ class KeyboardReceiver(
         clipboardManager.setOnCloseCallback {
             handle_event_key(KeyValue.Event.SWITCH_BACK_CLIPBOARD)
         }
+        // Search, tag entry and clip editing are typed on these keys, so the keys follow them.
+        clipboardManager.setOnTypingChanged { typing -> setTypingInPane(typing) }
         // The clipboard pane is as tall as the WHOLE keyboard, keys included (2026-11-13):
         // it takes their place instead of sitting over them. See ClipboardPanePolicy.
     }
@@ -192,8 +196,13 @@ class KeyboardReceiver(
     private var keysHidden = false
 
     private fun measuredKeyboardTotalPx(): Int {
-        val containerHeight = (topPane?.parent as? View)?.height ?: 0
-        if (!keysHidden && containerHeight > 0) {
+        val container = topPane?.parent as? View
+        val containerHeight = container?.height ?: 0
+        // Only a keyboard with no pane over it measures as "the keyboard": while a pane's field
+        // is typed in, the keys show under a pane and the window is taller than that. A pending
+        // layout still has the old size, so it is not trusted over a height already known.
+        val settled = lastKeyboardTotalPx <= 0 || container?.isLayoutRequested != true
+        if (!keysHidden && !isContentPaneShowing && containerHeight > 0 && settled) {
             lastKeyboardTotalPx = containerHeight
         }
         return lastKeyboardTotalPx
@@ -246,6 +255,46 @@ class KeyboardReceiver(
         // never removed — the typing state lives in the view, and removing it would drop shift,
         // the layer and any swipe in progress.
         setKeysVisible(!hideKeys)
+    }
+
+    /**
+     * The user started or stopped typing into the open pane (2026-12-22).
+     *
+     * Every pane hides the keys ([ClipboardPanePolicy.keysDrawnFor]), and its fields are typed on
+     * those keys: with nothing drawn under the pane, search, tags and clip editing could be
+     * opened but not used. While a field is in use the pane therefore drops to the height the
+     * user set for panes and the keys show under it; afterwards the pane is full height again.
+     * A no-op when no pane is open, so a close route can report "stopped" at any point.
+     */
+    private fun setTypingInPane(typing: Boolean) {
+        if (!isContentPaneShowing) return
+        val drawKeys = ClipboardPanePolicy.keysDrawnFor(currentPaneType.kind(), typing)
+        if (drawKeys == !keysHidden) return
+        val height = if (drawKeys && contentPaneHeight > 0) contentPaneHeight else clipboardHeight()
+        contentPaneContainer?.getChildAt(0)?.layoutParams = paneLayoutParams(height)
+        showContentPane(height = height, hideKeys = !drawKeys)
+    }
+
+    private fun PaneType.kind(): ClipboardPanePolicy.PaneKind = when (this) {
+        PaneType.NONE -> ClipboardPanePolicy.PaneKind.NONE
+        PaneType.EMOJI -> ClipboardPanePolicy.PaneKind.EMOJI
+        PaneType.CLIPBOARD -> ClipboardPanePolicy.PaneKind.CLIPBOARD
+        PaneType.GIF -> ClipboardPanePolicy.PaneKind.GIF
+        PaneType.TOOLS -> ClipboardPanePolicy.PaneKind.TOOLS
+    }
+
+    /**
+     * Bring the keys up when [field] is tapped. The touch listener is what makes it reliable: a
+     * tap on an unfocused EditText only focuses it and never reaches the click listener. The
+     * click listener stays for TalkBack, which clicks without touching.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun showKeysWhenTapped(field: EditText?) {
+        field?.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_UP) setTypingInPane(true)
+            false
+        }
+        field?.setOnClickListener { setTypingInPane(true) }
     }
 
     /**
@@ -434,6 +483,20 @@ class KeyboardReceiver(
      * Call this from CleverKeysService.onFinishInputView().
      */
     fun resetContentPaneState() {
+        closeOpenPane()
+
+        // Phase 4 part 1: a dictation session belongs to the field that started it. The editor is
+        // going away here, so end the session rather than let a late transcript commit into
+        // whatever the user focuses next.
+        dictationController?.cancel()
+    }
+
+    /**
+     * Put away whatever pane is open. Also called before a theme change rebuilds the keyboard:
+     * the new view hierarchy starts without a pane, and state left over from the old one sent
+     * typing to the search field of a pane that was no longer on screen.
+     */
+    fun closeOpenPane() {
         // CRITICAL: Always reset state, even if views are null
         // This prevents stale state after app switches
         if (isContentPaneShowing) {
@@ -443,11 +506,6 @@ class KeyboardReceiver(
         // Always reset pane type to prevent toggle issues
         currentPaneType = PaneType.NONE
         closeCurrentPaneRoutingState()
-
-        // Phase 4 part 1: a dictation session belongs to the field that started it. The editor is
-        // going away here, so end the session rather than let a late transcript commit into
-        // whatever the user focuses next.
-        dictationController?.cancel()
     }
 
     /**
@@ -635,6 +693,10 @@ class KeyboardReceiver(
                         ?.getTextBeforeCursor(100, 0)
                     val contextWord = emojiSearchManager?.extractWordBeforeCursor(textBeforeCursor)
                     emojiSearchManager?.onPaneOpened(contextWord)
+                    // The pane opens on the grid; tapping its search field brings the keys up, and
+                    // picking a category goes back to browsing.
+                    showKeysWhenTapped(pane.findViewById<EditText>(R.id.emoji_search_input))
+                    emojiSearchManager?.setOnBrowseCallback { setTypingInPane(false) }
 
                     // Wire up search manager to category buttons
                     pane.findViewById<EmojiGroupButtonsBar>(R.id.emoji_group_buttons)
@@ -810,6 +872,7 @@ class KeyboardReceiver(
                 gifSearchInput = searchInput
                 gifSearchActive = true
                 searchInput?.requestFocus()
+                showKeysWhenTapped(searchInput)
                 val searchClear = gifPaneView.findViewById<ImageButton>(R.id.gif_search_clear)
                 val noResults = gifPaneView.findViewById<TextView>(R.id.gif_no_results)
 
@@ -863,6 +926,7 @@ class KeyboardReceiver(
                 val groupButtons = gifPaneView.findViewById<GifGroupButtonsBar>(R.id.gif_group_buttons)
                 groupButtons?.setOnCategorySelectedListener {
                     searchInput?.text?.clear()
+                    setTypingInPane(false)
                 }
                 groupButtons?.onCategoryChanged = { category ->
                     gifGrid?.setCategory(category)
@@ -1433,10 +1497,16 @@ class KeyboardReceiver(
         val input = gifSearchInput ?: return
         val current = input.text?.toString() ?: ""
         if (current.isNotEmpty()) {
-            val newText = current.dropLast(1)
+            val newText = InlineFieldState.withoutLastCharacter(current)
             input.setText(newText)
             input.setSelection(newText.length)
         }
+    }
+
+    // Enter in a panel field. A tag is added and the next one can be typed; a search is finished,
+    // so the keys go and its results get the whole pane. Tapping the field brings them back.
+    override fun submitInlineField() {
+        if (clipboardManager.isInTagMode()) clipboardManager.submitTag() else setTypingInPane(false)
     }
 
     // Swipe typing into inline fields: each field's state / range replacement, read from and

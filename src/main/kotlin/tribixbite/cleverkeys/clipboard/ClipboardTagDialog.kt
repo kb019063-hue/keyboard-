@@ -280,6 +280,9 @@ object ClipboardTagPanel {
             refreshChips()
         }
 
+        // Enter on the keyboard adds the tag, like the button (ClipboardManager.submitTag).
+        newTagInput.setOnEditorActionListener { _, _, _ -> addButton.performClick() }
+
         return newTagInput
     }
 

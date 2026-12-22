@@ -80,6 +80,15 @@ class SuggestionStripBandPolicyTest {
         )
     }
 
+    @Test
+    fun `tapping the echoed word goes back over what was typed after it`() {
+        assertEquals(0, SuggestionStripBandPolicy.charsAfterLastWord("hello"))
+        assertEquals(2, SuggestionStripBandPolicy.charsAfterLastWord("say hello, "))
+        // No word to go back to: the caret stays.
+        assertEquals(0, SuggestionStripBandPolicy.charsAfterLastWord("  "))
+        assertEquals(0, SuggestionStripBandPolicy.charsAfterLastWord(null))
+    }
+
     /** The resource the hint string names must exist, or the row would show a raw id. */
     @Test
     fun `the hint and the clipboard strings exist in the shipped resources`() {

@@ -126,6 +126,20 @@ class WordPredictorFuzzyTypingTest {
     private fun bar(typed: String, context: List<String> = emptyList()): WordPredictor.PredictionResult =
         predictor.predictWordsWithContext(typed, context)
 
+    @Test
+    fun anInterruptedPredictionStopsInsteadOfScoringEveryWord() {
+        // The next letter interrupts the prediction for the last one; it must give the worker
+        // thread back rather than finish. The flag stays set for the caller, which checks it.
+        assertTrue("precondition", bar("pla").words.isNotEmpty())
+        try {
+            Thread.currentThread().interrupt()
+            assertEquals(emptyList<String>(), bar("pla").words)
+            assertTrue("the interrupt must not be swallowed", Thread.currentThread().isInterrupted)
+        } finally {
+            Thread.interrupted()
+        }
+    }
+
     // ── The report ────────────────────────────────────────────────────────
 
     @Test

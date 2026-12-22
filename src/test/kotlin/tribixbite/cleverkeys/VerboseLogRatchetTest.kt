@@ -34,8 +34,10 @@ class VerboseLogRatchetTest {
      * 2026-11-11: 244, after gating the two SuggestionBar calls that printed the bar's message.
      * 2026-11-12: 242, after gating the two lines written for every text field that takes focus
      * (PredictionViewSetup's "Else branch", SuggestionBar.setAllowSwipeInPasswordMode).
+     * 2026-12-22: 241, after gating SuggestionBar's password-visibility line, which also printed
+     * the password's length.
      */
-    private val MAX_UNGUARDED_LOG_CALLS = 242
+    private val MAX_UNGUARDED_LOG_CALLS = 241
 
     private val logCall = Regex("""\bLog\.[div]\(""")
 

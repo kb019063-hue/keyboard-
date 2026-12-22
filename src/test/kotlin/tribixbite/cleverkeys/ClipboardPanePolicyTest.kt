@@ -48,6 +48,20 @@ class ClipboardPanePolicyTest {
     }
 
     @Test
+    fun `the keys come back while a pane's own field is typed in`() {
+        // 2026-12-22: search, tags and clip editing are typed on these keys. The tools grid has
+        // no field, so it never shows them.
+        for (pane in listOf(
+            ClipboardPanePolicy.PaneKind.CLIPBOARD,
+            ClipboardPanePolicy.PaneKind.EMOJI,
+            ClipboardPanePolicy.PaneKind.GIF,
+        )) {
+            assertTrue("$pane", ClipboardPanePolicy.keysDrawnFor(pane, typingInPane = true))
+        }
+        assertFalse(ClipboardPanePolicy.keysDrawnFor(ClipboardPanePolicy.PaneKind.TOOLS, typingInPane = true))
+    }
+
+    @Test
     fun `the toolbar stays usable above the clipboard`() {
         // Settings, emoji and the microphone must stay one tap away while the list is open.
         assertTrue(ClipboardPanePolicy.toolbarUsableFor(ClipboardPanePolicy.PaneKind.CLIPBOARD))

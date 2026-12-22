@@ -93,5 +93,15 @@ object SuggestionStripBandPolicy {
         return word
     }
 
+    /**
+     * How many `Char`s lie between the end of the word [lastWord] returns and the caret: the
+     * spaces and punctuation typed after it. 0 when the caret is already at its end or there is
+     * no word.
+     */
+    fun charsAfterLastWord(textBeforeCursor: CharSequence?): Int {
+        if (textBeforeCursor == null || lastWord(textBeforeCursor) == null) return 0
+        return textBeforeCursor.length - textBeforeCursor.trimEnd { !it.isLetterOrDigit() }.length
+    }
+
     private fun isBoundary(c: Char): Boolean = c.isWhitespace()
 }
