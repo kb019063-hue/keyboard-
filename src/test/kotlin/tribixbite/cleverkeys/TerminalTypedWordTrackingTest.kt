@@ -238,6 +238,23 @@ class TerminalTypedWordTrackingTest {
     }
 
     @Test
+    fun aWordWithNoSuggestionsClearsThePreviousWordsChips() {
+        // An ordinary text field, not a terminal: "helloz" matched nothing and used to leave
+        // the chips for "hello" up, and a tap on one replaced what had been typed since.
+        val chat = editor("com.example.chat")
+        predictions["qzx"] = emptyList()
+        type("qz", chat)
+        runPredictions()
+        assertWithMessage("precondition: the shorter word had chips").that(barPosts.last()).isNotEmpty()
+        barPosts.clear()
+        io.mockk.clearMocks(bar, answers = false)
+        type("x", chat)
+        runPredictions()
+        assertWithMessage("nothing to show for qzx").that(barPosts).isEmpty()
+        verify(atLeast = 1) { bar.clearSuggestions() }
+    }
+
+    @Test
     fun aTappedSuggestionAfterEnterCompletesOnlyTheNewWord() {
         val termux = editor()
         type("ls", termux)

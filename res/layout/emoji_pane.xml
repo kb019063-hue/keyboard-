@@ -111,6 +111,7 @@
 
   </FrameLayout>
 
-  <!-- Note: Bottom row keyboard removed - main keyboard is visible below content pane -->
+  <!-- Note: no key row here. The pane covers the keys; they show below it only while the
+       search field is being typed in (KeyboardReceiver.setTypingInPane) -->
 
 </LinearLayout>

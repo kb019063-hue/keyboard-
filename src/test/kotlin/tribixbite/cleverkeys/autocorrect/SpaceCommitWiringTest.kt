@@ -71,10 +71,10 @@ class SpaceCommitWiringTest {
     @Test
     fun thePreCheckIsAGateAndNotASecondAnswer() {
         val source = handler()
-        // `wouldCorrect` exists only so an empty bar still posts when space will correct; its
-        // value must never reach the bar as a highlight.
+        // `wouldCorrect` exists only so an empty bar still posts when space will correct (and is
+        // cleared when it will not, 2026-12-22); its value must never reach the bar as a highlight.
         assertThat(source).contains("val wouldCorrect = config.autocorrectEffective && !inTerminal &&")
-        assertThat(source).contains("if ((barRows.words.isNotEmpty() || wouldCorrect) && suggestionBar != null &&")
+        assertThat(source).contains("if (barRows.words.isEmpty() && !wouldCorrect) {")
         assertThat(Regex("wouldCorrect").findAll(source).count()).isEqualTo(2)
     }
 

@@ -345,6 +345,49 @@ class KeyboardReceiverPaneHostTest {
         verify(exactly = 1) { clipboardManager.resetSearchOnHide() }
     }
 
+    // ── Typing into a pane's own field brings the keys back (2026-12-22) ─────────
+
+    private fun setTyping(typing: Boolean) {
+        val m = KeyboardReceiver::class.java.getDeclaredMethod("setTypingInPane", Boolean::class.javaPrimitiveType)
+        m.isAccessible = true
+        m.invoke(receiver, typing)
+    }
+
+    private fun keysHidden(): Boolean =
+        KeyboardReceiver::class.java.getDeclaredField("keysHidden").apply { isAccessible = true }.getBoolean(receiver)
+
+    @Test
+    fun keysShowOnlyWhileAPaneFieldIsTypedIn() {
+        wireContainer()
+        receiver.handle_event_key(KeyValue.Event.SWITCH_CLIPBOARD)
+        org.junit.Assert.assertTrue("an open pane hides the keys", keysHidden())
+
+        setTyping(true)
+        org.junit.Assert.assertFalse("search is typed on the keys", keysHidden())
+
+        // Enter: the search is done, its results get the whole pane.
+        receiver.submitInlineField()
+        org.junit.Assert.assertTrue(keysHidden())
+
+        // Leaving while a field is in use must not strand the keys hidden or the pane open.
+        setTyping(true)
+        receiver.handle_event_key(KeyValue.Event.SWITCH_BACK_CLIPBOARD)
+        org.junit.Assert.assertFalse(keysHidden())
+        setTyping(true)
+        org.junit.Assert.assertFalse("no pane: nothing to do", keysHidden())
+    }
+
+    @Test
+    fun enterInTheTagFieldAddsTheTagAndKeepsTheKeys() {
+        wireContainer()
+        receiver.handle_event_key(KeyValue.Event.SWITCH_CLIPBOARD)
+        setTyping(true)
+        every { clipboardManager.isInTagMode() } returns true
+        receiver.submitInlineField()
+        verify(exactly = 1) { clipboardManager.submitTag() }
+        org.junit.Assert.assertFalse(keysHidden())
+    }
+
     // ── 4. Pane close in the hosted path restores suggestion-bar mode ────────────
 
     @Test

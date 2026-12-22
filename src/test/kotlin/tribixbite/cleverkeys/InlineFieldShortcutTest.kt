@@ -174,6 +174,42 @@ class InlineFieldShortcutTest {
         assertEquals(listOf("app.keyDownUp(${KeyEvent.KEYCODE_V})"), ctrl(KeyEvent.KEYCODE_V).filter { it.startsWith("app.keyDownUp") })
     }
 
+    /** Press a key by layout name, as [editingKey] does; named apart for Enter, arrows and Tab. */
+    private fun plainKey(keyCode: Int): List<String> {
+        log.clear()
+        handler.setField("metaState", 0)
+        handler.key_up(KeyValue.keyeventKey("k", keyCode, 0), Pointers.Modifiers.EMPTY, false)
+        return log.filter { !it.startsWith("is") && !it.startsWith("get") }
+    }
+
+    @Test
+    fun enterFinishesASearchOrTagAndNeverReachesTheApp() {
+        for (field in listOf("search", "tag", "emoji", "gif")) {
+            mode = field
+            assertEquals(field, listOf("submitInlineField()"), plainKey(KeyEvent.KEYCODE_ENTER))
+            assertEquals(field, listOf("submitInlineField()"), editingKey("action"))
+        }
+    }
+
+    @Test
+    fun arrowsAndTabInASearchOrTagFieldDoNotReachTheApp() {
+        for (field in listOf("search", "tag", "emoji", "gif")) {
+            mode = field
+            for (code in listOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_UP)) {
+                assertEquals("$field $code", emptyList<String>(), plainKey(code))
+            }
+        }
+    }
+
+    @Test
+    fun theActionKeyInTheClipEditorBreaksTheLineInsteadOfSendingTheAppsMessage() {
+        mode = "edit"
+        assertEquals(
+            listOf("dispatchKeyToClipboardEdit(${KeyEvent.KEYCODE_ENTER})"),
+            editingKey("action")
+        )
+    }
+
     /** A proxy that logs every call as `prefix + name(args)` and answers via [answer]. */
     @Suppress("UNCHECKED_CAST")
     private fun <T> recordingProxy(type: Class<T>, prefix: String, answer: (String) -> Any?): T =

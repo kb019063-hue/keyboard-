@@ -38,6 +38,7 @@ class EmojiSearchManager {
 
     // Callback to close emoji pane and return to keyboard
     private var onCloseCallback: (() -> Unit)? = null
+    private var onBrowseCallback: (() -> Unit)? = null
 
     /**
      * Initialize the search manager with views from the emoji pane.
@@ -64,6 +65,11 @@ class EmojiSearchManager {
      */
     fun setOnCloseCallback(callback: () -> Unit) {
         onCloseCallback = callback
+    }
+
+    /** Called when the user picks a category: they are browsing the grid, not typing a search. */
+    fun setOnBrowseCallback(callback: () -> Unit) {
+        onBrowseCallback = callback
     }
 
     /**
@@ -215,6 +221,7 @@ class EmojiSearchManager {
      * Clears the search to show the selected category.
      */
     fun onCategorySelected() {
+        onBrowseCallback?.invoke()
         if (searchInput?.text?.isNotEmpty() == true) {
             searchInput?.setText("")
             clearButton?.visibility = View.GONE
@@ -278,7 +285,7 @@ class EmojiSearchManager {
         val input = searchInput ?: return
         val current = input.text?.toString() ?: ""
         if (current.isNotEmpty()) {
-            val newText = current.dropLast(1)
+            val newText = InlineFieldState.withoutLastCharacter(current)
             input.setText(newText)
             input.setSelection(newText.length)
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Backspace in search: '$current' -> '$newText'")
@@ -360,6 +367,8 @@ class EmojiSearchManager {
         emojiGrid = null
         groupButtonsBar = null
         onCloseCallback = null
+        onBrowseCallback = null
+        searchActive = false
         isInitialized = false
         if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "EmojiSearchManager cleaned up")
     }

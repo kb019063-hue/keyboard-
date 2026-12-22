@@ -37,6 +37,10 @@ import kotlin.math.roundToInt
 class WordPredictor : Predictor {
     companion object {
         private const val TAG = "WordPredictor"
+
+        /** How many candidates are scored between two looks at the interrupt flag. */
+        private const val INTERRUPT_CHECK_EVERY = 32
+
         /**
          * How many suggestions the row offers while a word is being typed.
          *
@@ -1712,9 +1716,9 @@ class WordPredictor : Predictor {
 
                 isLoadingState = false
                 // v1.2.0: Enhanced logging for debugging language toggle issues
-                val sampleWords = this@WordPredictor.dictionary.get().keys.take(5).joinToString(", ")
+                // Counts only: the map also holds the user's own words, and this line is not gated.
                 Log.i(TAG, "Async dictionary load complete for '$language': ${this@WordPredictor.dictionary.get().size} words, " +
-                    "${this@WordPredictor.prefixIndex.get().size} prefixes (sample: $sampleWords)")
+                    "${this@WordPredictor.prefixIndex.get().size} prefixes")
                 MemoryProbe.mark("primary.dictionary", settle = true) {
                     val idx = this@WordPredictor.prefixIndex.get()
                     "lang=$language words=${this@WordPredictor.dictionary.get().size} " +
@@ -2540,7 +2544,14 @@ class WordPredictor : Predictor {
             // "are the exact results strong?" input (see shouldSearchFuzzy).
             var bestExactFrequency = Int.MIN_VALUE
 
+            var scored = 0
             for (word in candidateWords) {
+                // The next letter cancels this prediction by interrupting it, but nothing here
+                // blocks, so it used to score every remaining word first — on the one thread the
+                // new prediction was waiting for. The caller drops an interrupted result.
+                if (scored++ % INTERRUPT_CHECK_EVERY == 0 && Thread.currentThread().isInterrupted) {
+                    return PredictionResult(emptyList(), emptyList())
+                }
                 // SKIP DISABLED WORDS - Filter out words disabled via Dictionary Manager
                 if (isWordDisabled(word)) {
                     if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
@@ -2601,6 +2612,7 @@ class WordPredictor : Predictor {
             // exact prefix results are empty, too few to fill the bar, or all rare. Scored
             // by the same unified scorer with an explicit penalty, so they fill in BELOW
             // exact completions of similar frequency (see FUZZY_PENALTY_PER_EDIT).
+            if (Thread.currentThread().isInterrupted) return PredictionResult(emptyList(), emptyList())
             val fuzzySearched = shouldSearchFuzzy(lowerSequence, candidates.size, bestExactFrequency)
             if (fuzzySearched) {
                 addFuzzyCandidates(lowerSequence, context, candidates)

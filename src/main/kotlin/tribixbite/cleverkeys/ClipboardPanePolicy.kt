@@ -63,8 +63,18 @@ object ClipboardPanePolicy {
      * pick could be followed by typing, and the tools grid inherited that. The owner found the
      * live keyboard under a tools/emoji/GIF pane only blocks the content the pane was opened
      * for, so all four now take the keyboard's whole area.
+     *
+     * The one exception (2026-12-22): [typingInPane], while the user is typing INTO the pane — a
+     * clipboard, emoji or GIF search, a new tag, or a clip being edited. Those fields are filled
+     * only by this keyboard's own keys (an IME cannot open a second keyboard over itself), so
+     * with the keys hidden they could be opened but never typed in. The keys come back under a
+     * shorter pane for exactly as long as the field is in use, which is also what Gboard's emoji
+     * and GIF search do. The tools grid has no field and never shows them.
      */
-    fun keysDrawnFor(pane: PaneKind): Boolean = false
+    fun keysDrawnFor(pane: PaneKind, typingInPane: Boolean = false): Boolean = when (pane) {
+        PaneKind.CLIPBOARD, PaneKind.EMOJI, PaneKind.GIF -> typingInPane
+        PaneKind.NONE, PaneKind.TOOLS -> false
+    }
 
     /**
      * Whether the toolbar above the pane stays usable. It does: it is the only way to reach

@@ -19,6 +19,7 @@ import android.view.ViewGroup
 import android.view.ViewParent
 import android.view.Window
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
 import android.widget.FrameLayout
@@ -803,6 +804,8 @@ class CleverKeysService : InputMethodService(),
      * Re-creates keyboard views with new theme.
      */
     override fun onThemeChanged(oldTheme: Int, newTheme: Int) {
+        // The rebuilt keyboard starts without a pane, so an open one is closed properly first.
+        _receiver?.closeOpenPane()
         // Recreate views with new theme
         _keyboardView = inflate_view(R.layout.keyboard) as Keyboard2View
         _emojiPane = null
@@ -990,6 +993,7 @@ class CleverKeysService : InputMethodService(),
 
         // Update components from setup result
         _suggestionBar = predictionSetup.suggestionBar
+        _suggestionBar?.onRestoreCaretListener = ::moveCaretToEndOfLastWord
         _inputViewContainer = predictionSetup.inputViewContainer
         _contentPaneContainer = predictionSetup.contentPaneContainer
         _topPane = predictionSetup.topPane
@@ -1707,12 +1711,11 @@ class CleverKeysService : InputMethodService(),
             applyStripHeight(_suggestionBar?.ownsRow() == true)
         }
         // The row's dimmed placeholder echoes the word before the caret. This is the one place
-        // that already knows where the caret is, so the word is read here (a bounded read of a
-        // few characters, the same call `SuggestionBar` already makes for its password display)
-        // and pushed to the bar, which re-binds only when the word has changed. Nothing is
-        // resized: the row keeps its height whether or not the word changes.
+        // that already knows where the caret is, so the bar is told here and does the (bounded,
+        // but blocking) read itself, only when the row has no suggestions to show instead.
+        // Nothing is resized: the row keeps its height whether or not the word changes.
         if (newSelStart != oldSelStart || newSelEnd != oldSelEnd) {
-            _suggestionBar?.setTextBeforeCaret(textBeforeCaret(NEEDED_BEFORE_CHARS))
+            _suggestionBar?.onCaretMoved(_readBeforeCaret)
         }
         // Selection UI sees every callback, including ranges owned by a suffix
         // edit. Only manual/unowned movement reaches phrase and cursor tracking.
@@ -1754,7 +1757,9 @@ class CleverKeysService : InputMethodService(),
         _minimizer.reset()
         _keyboardView.reset()
 
-        // Clear suggestions to prevent stale state/crashes on app switch
+        // Clear suggestions to prevent stale state/crashes on app switch. The field's own text
+        // goes first, so clearing the row neither echoes it nor asks the app for it again.
+        _suggestionBar?.onFieldLeft()
         _suggestionBar?.clearSuggestions()
 
         // v1.2.6: Cancel any pending cursor sync
@@ -2137,6 +2142,24 @@ class CleverKeysService : InputMethodService(),
         val bar = _suggestionBar ?: return
         val (start, end) = toolbar.rowEnds()
         bar.setRowEnds(start, end) { name -> toolbar.dispatchCommand(name) }
+    }
+
+    /** The read the bar makes when it has nothing else to show (SuggestionBar.onCaretMoved). */
+    private val _readBeforeCaret: () -> CharSequence? = { textBeforeCaret(NEEDED_BEFORE_CHARS) }
+
+    /**
+     * The dimmed word in the row was tapped: put the caret back at its end, past any spaces or
+     * punctuation typed since. Moves the caret only, and does nothing in an app that will not
+     * say where the caret is (terminals) or while text is selected.
+     */
+    private fun moveCaretToEndOfLastWord() {
+        val back = SuggestionStripBandPolicy.charsAfterLastWord(textBeforeCaret(NEEDED_BEFORE_CHARS))
+        if (back <= 0) return
+        val ic = currentInputConnection ?: return
+        val text = ic.getExtractedText(ExtractedTextRequest(), 0) ?: return
+        if (text.selectionStart != text.selectionEnd) return
+        val target = text.startOffset + text.selectionStart - back
+        if (target >= 0) ic.setSelection(target, target)
     }
 
     /**

@@ -3,7 +3,6 @@ package tribixbite.cleverkeys
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
-import java.text.Normalizer
 
 /**
  * Tracks typing context for word predictions.
@@ -65,24 +64,14 @@ class PredictionContextTracker {
             ' ', '\t', '\n', '\r',           // Whitespace
             '.', ',', ';', ':', '!', '?',    // Sentence punctuation
             '(', ')', '[', ']', '{', '}',    // Brackets
-            '"', '"', '"', '„', '«', '»',    // Quotation marks
+            // Curly quotes as escapes: typed literally they had been flattened to three straight
+            // ones, so “hello was one token with its quote and matched no dictionary word.
+            '"', '\u201C', '\u201D', '„', '«', '»', '‹', '›', // Quotation marks
             '-', '—', '–',                   // Dashes (word-breaking)
             '/', '\\', '@', '#', '$', '%',   // Symbols
             '&', '*', '+', '=', '<', '>',    // Math/logic
             '|', '~', '`', '^'               // Technical
         )
-
-        /**
-         * Combining diacritical marks (Unicode general category Mn), stripped by
-         * [normalizeForPrediction] so `café` matches a `cafe` entry.
-         *
-         * Compiled ONCE, in the companion: the old inline `Regex("\\p{Mn}")` inside
-         * [normalizeForPrediction] compiled a fresh pattern on every call, and that call runs
-         * twice per [synchronizeWithCursor] (prefix and suffix) and again for every committed
-         * word on the typing path. A `Pattern.compile` is tens of microseconds and an
-         * allocation, which is the wrong shape of work for a per-keystroke function.
-         */
-        private val COMBINING_MARKS = Regex("\\p{Mn}")
 
         /**
          * SAS-1: current absolute cursor position, or -1 when unknown (editor
@@ -745,8 +734,8 @@ class PredictionContextTracker {
         // Extract word prefix (before cursor) and suffix (after cursor)
         // v1.2.6: Pass afterText to prefix extraction and beforeText to suffix extraction
         // to properly handle apostrophes at cursor boundary (e.g., "don'|t")
-        val (normalizedPrefix, rawPrefix) = extractWordPrefix(beforeText, afterText)
-        val (normalizedSuffix, rawSuffix) = extractWordSuffix(afterText, beforeText)
+        val rawPrefix = extractWordPrefix(beforeText, afterText)
+        val rawSuffix = extractWordSuffix(afterText, beforeText)
 
         // Update state
         // Issue #72: Use rawPrefix/rawSuffix to preserve original case for add-to-dictionary prompts
@@ -765,8 +754,7 @@ class PredictionContextTracker {
         // Autocorrect tracking is cleared separately when user starts typing a new word.
 
         if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
-            android.util.Log.d(TAG, "synchronizeWithCursor: prefix='$normalizedPrefix', suffix='$normalizedSuffix', " +
-                "rawPrefix='$rawPrefix', rawSuffix='$rawSuffix'")
+            android.util.Log.d(TAG, "synchronizeWithCursor: rawPrefix='$rawPrefix', rawSuffix='$rawSuffix'")
         }
     }
 
@@ -786,10 +774,10 @@ class PredictionContextTracker {
      *
      * @param beforeText Text before cursor
      * @param afterText Text after cursor (for apostrophe boundary check)
-     * @return Pair of (normalizedPrefix, rawPrefix) - normalized for lookup, raw for deletion
+     * @return the prefix exactly as the editor holds it (its length is what a deletion removes)
      */
-    private fun extractWordPrefix(beforeText: String, afterText: String = ""): Pair<String, String> {
-        if (beforeText.isEmpty()) return Pair("", "")
+    private fun extractWordPrefix(beforeText: String, afterText: String = ""): String {
+        if (beforeText.isEmpty()) return ""
 
         var startIndex = beforeText.length
         for (i in beforeText.length - 1 downTo 0) {
@@ -813,9 +801,7 @@ class PredictionContextTracker {
             }
         }
 
-        val rawPrefix = beforeText.substring(startIndex)
-        val normalizedPrefix = normalizeForPrediction(rawPrefix)
-        return Pair(normalizedPrefix, rawPrefix)
+        return beforeText.substring(startIndex)
     }
 
     /**
@@ -824,10 +810,10 @@ class PredictionContextTracker {
      *
      * @param afterText Text after cursor
      * @param beforeText Text before cursor (for apostrophe boundary check)
-     * @return Pair of (normalizedSuffix, rawSuffix) - normalized for lookup, raw for deletion
+     * @return the suffix exactly as the editor holds it (its length is what a deletion removes)
      */
-    private fun extractWordSuffix(afterText: String, beforeText: String = ""): Pair<String, String> {
-        if (afterText.isEmpty()) return Pair("", "")
+    private fun extractWordSuffix(afterText: String, beforeText: String = ""): String {
+        if (afterText.isEmpty()) return ""
 
         var endIndex = 0
         for (i in afterText.indices) {
@@ -851,9 +837,7 @@ class PredictionContextTracker {
             }
         }
 
-        val rawSuffix = afterText.substring(0, endIndex)
-        val normalizedSuffix = normalizeForPrediction(rawSuffix)
-        return Pair(normalizedSuffix, rawSuffix)
+        return afterText.substring(0, endIndex)
     }
 
     /**
@@ -889,7 +873,7 @@ class PredictionContextTracker {
         }
 
         // Combining marks (Mn/Mc/Me) ride on their base letter and must stay attached so
-        // normalizeForPrediction can strip them (café ← cafe + U+0301). Treat as word chars.
+        // the word is whole (café ← cafe + U+0301). Treat as word chars.
         val type = Character.getType(char)
         if (type == Character.NON_SPACING_MARK.toInt() ||
             type == Character.COMBINING_SPACING_MARK.toInt() ||
@@ -922,19 +906,6 @@ class PredictionContextTracker {
 
         // Check against explicit word boundaries
         return char !in WORD_BOUNDARIES && !char.isWhitespace()
-    }
-    /**
-     * Normalizes text for prediction lookup.
-     * Removes diacritics/accents so "café" matches "cafe" in dictionary.
-     *
-     * @param text Text to normalize
-     * @return Normalized text (lowercase, no diacritics)
-     */
-    private fun normalizeForPrediction(text: String): String {
-        // NFD decomposition separates base chars from combining diacritics
-        val normalized = Normalizer.normalize(text, Normalizer.Form.NFD)
-        // Remove combining diacritical marks (Unicode category Mn)
-        return normalized.replace(COMBINING_MARKS, "").lowercase()
     }
 
     /**

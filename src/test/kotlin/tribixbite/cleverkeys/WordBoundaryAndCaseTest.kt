@@ -67,6 +67,33 @@ class WordBoundaryAndCaseTest {
     }
 
     @Test
+    fun `quotes and guillemets are word boundaries, curly ones included`() {
+        // The three curly/straight entries had all become the straight quote, so in “hello the
+        // quote was tracked as the word's first letter and nothing in the dictionary matched.
+        val field = PredictionContextTracker::class.java.getDeclaredField("WORD_BOUNDARIES")
+        field.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val boundaries = field.get(null) as Set<Char>
+        for (c in listOf('"', '\u201C', '\u201D', '\u201E', '\u00AB', '\u00BB')) {
+            assertThat(boundaries).contains(c)
+        }
+        // The apostrophe forms stay inside words: don’t is one word.
+        assertThat(boundaries).doesNotContain('\u2019')
+    }
+
+    @Test
+    fun `inline fields delete and step over a whole emoji`() {
+        val grin = "\uD83D\uDE00"
+        assertThat(InlineFieldState.withoutLastCharacter("ab$grin")).isEqualTo("ab")
+        assertThat(InlineFieldState.withoutLastCharacter("ab")).isEqualTo("a")
+        assertThat(InlineFieldState.withoutLastCharacter("")).isEmpty()
+        assertThat(InlineFieldState.characterBefore("a${grin}b", 3)).isEqualTo(1)
+        assertThat(InlineFieldState.characterAfter("a${grin}b", 1)).isEqualTo(3)
+        assertThat(InlineFieldState.characterBefore("a", 0)).isEqualTo(0)
+        assertThat(InlineFieldState.characterAfter("a", 1)).isEqualTo(1)
+    }
+
+    @Test
     fun `deleteLastChar on empty word is a no-op`() {
         val tracker = PredictionContextTracker()
         tracker.deleteLastChar()

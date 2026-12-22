@@ -113,6 +113,14 @@ class KeyEventHandler(
             KeyValue.Kind.Char -> sendText(key.getChar().toString(), isKeyRepeat)
             KeyValue.Kind.String -> sendText(key.getString(), isKeyRepeat)
             KeyValue.Kind.Event -> {
+                // The action key belongs to whichever field is being typed in. With a panel field
+                // open it used to act on the app behind it: "send" while editing a clip sent the
+                // half-written message underneath.
+                if (key.getEvent() == KeyValue.Event.ACTION && isInlineFieldActive()) {
+                    submitInlineField()
+                    updateMetaState(oldMods)
+                    return
+                }
                 // W5: the IME action (send/go/search/done) ends the typed word without ever
                 // passing through handle_text_typed — let the learn funnel see it first.
                 if (key.getEvent() == KeyValue.Event.ACTION) {
@@ -156,6 +164,11 @@ class KeyEventHandler(
                 // field instead of sending them to the app behind the panel (Saga 2026-10-13).
                 } else if (isInlineFieldActive() && (metaState and SYSTEM_META) != 0) {
                     handleInlineShortcut(key.getKeyevent())
+                // Every other key event while an inline field is active. Enter finishes that
+                // field; arrows, Tab, Esc, Home/End have nothing to act on there and are dropped,
+                // because the only other place they could go is the app hidden behind the panel.
+                } else if (isInlineFieldActive() && key.getKeyevent() != KeyEvent.KEYCODE_DEL) {
+                    if (key.getKeyevent() == KeyEvent.KEYCODE_ENTER) submitInlineField()
                 } else if (key.getKeyevent() == KeyEvent.KEYCODE_DEL && learningHooks?.undoSuffix() == true) {
                     // Suffix-only undo consumes even a failed edit; never fall through to word undo.
                 } else if (key.getKeyevent() == KeyEvent.KEYCODE_DEL && handleBackspaceUndoSwipe()) {
@@ -841,6 +854,19 @@ class KeyEventHandler(
     private fun isInlineFieldActive(): Boolean = !canUseEditorActions()
 
     /**
+     * Enter or the IME action, pressed while an inline field owns typing. The clip editor is
+     * multi-line, so it gets a line break; the others are finished (search shows its results, the
+     * new tag is added). Never reaches the app behind the panel.
+     */
+    private fun submitInlineField() {
+        if (!recv.isClipboardTagMode() && recv.isClipboardEditMode()) {
+            recv.dispatchKeyToClipboardEdit(KeyEvent.KEYCODE_ENTER)
+        } else {
+            recv.submitInlineField()
+        }
+    }
+
+    /**
      * The inline field that owns typing now, in [sendText]'s priority order (tag > edit >
      * search > emoji > GIF), or null when typing goes to the app. The swipe pipeline
      * (SuggestionHandler) commits swiped words and bar taps through it instead of the app's
@@ -1440,6 +1466,9 @@ class KeyEventHandler(
             // sliders inside the clipboard edit field.
             return
         }
+        // The other inline fields only edit at their end, so there is no caret to slide; sliding
+        // must not move the one in the app behind the panel instead.
+        if (isInlineFieldActive()) return
         // Cursor sliders move the target's caret (key events in terminals): the typed word ends.
         recv.handle_non_text_input()
         when (s) {
@@ -1728,6 +1757,8 @@ class KeyEventHandler(
         fun isGifPaneOpen(): Boolean = false
         fun appendToGifSearch(text: String) {}
         fun backspaceGifSearch() {}
+        /** Enter / the IME action in the active inline search or tag field: the user is done typing it. */
+        fun submitInlineField() {}
         /**
          * Swipe typing into inline fields ([InlineSwipeSession]): [field]'s text and selection,
          * or null when that field is not active or has no view.

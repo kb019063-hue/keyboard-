@@ -3,6 +3,7 @@ package tribixbite.cleverkeys
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PorterDuff
+import android.graphics.Rect
 import android.util.Log
 import android.util.AttributeSet
 import android.util.TypedValue
@@ -10,6 +11,7 @@ import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Spinner
@@ -267,6 +269,9 @@ class ClipboardManager(
     // Close callback (set by CleverKeysService to hide clipboard pane)
     private var onCloseCallback: (() -> Unit)? = null
 
+    /** Told when a field of this pane starts or stops being typed in (see [notifyTyping]). */
+    private var onTypingChanged: ((Boolean) -> Unit)? = null
+
     // Search state
     private var searchMode = false
     // Original search box text color — saved at init to restore after regex error tint
@@ -318,19 +323,25 @@ class ClipboardManager(
                 searchMode = true
                 clipboardSearchBox?.hint = context.getString(R.string.clipboard_search_hint_typing)
                 clipboardSearchBox?.requestFocus()
+                notifyTyping(true)
             }
 
             // Search is now a header action: the resting pane has no search field. Tapping the
             // magnifier reveals it and hides the tabs; tapping it again clears and closes it.
             clipboardPane?.findViewById<View>(R.id.clipboard_search_toggle)?.setOnClickListener {
-                if (isInEditMode()) return@setOnClickListener
-                val expanding = clipboardSearchBox?.visibility != View.VISIBLE
-                setSearchExpanded(expanding)
-                if (expanding) {
+                // The tag panel hides the list this would search.
+                if (isInEditMode() || tagMode) return@setOnClickListener
+                if (clipboardSearchBox?.visibility != View.VISIBLE) {
+                    setSearchExpanded(true)
                     searchMode = true
                     clipboardSearchBox?.hint =
                         context.getString(R.string.clipboard_search_hint_typing)
                     clipboardSearchBox?.requestFocus()
+                    notifyTyping(true)
+                } else {
+                    // Closing the field used to only hide it: the list stayed filtered by a
+                    // query that was no longer on screen, and typing kept adding to it.
+                    clearSearch()
                 }
             }
 
@@ -456,10 +467,12 @@ class ClipboardManager(
                 if (tagMode) hideTagPanel()
                 setEditModeLockUI(true)
                 updateResultSummary()
+                notifyTyping(true)
             }
             clipboardHistoryView?.onEditModeExited = {
                 setEditModeLockUI(false)
                 updateResultSummary()
+                notifyTyping()
             }
 
             // Tag panel: ClipboardHistoryView requests tag panel via callback
@@ -486,6 +499,23 @@ class ClipboardManager(
      */
     fun setOnCloseCallback(callback: () -> Unit) {
         onCloseCallback = callback
+    }
+
+    /**
+     * Sets the callback told when search, tag entry or clip editing starts (true) and stops
+     * (false). All three are typed on the keyboard's own keys, which the pane otherwise hides.
+     */
+    fun setOnTypingChanged(callback: (Boolean) -> Unit) {
+        onTypingChanged = callback
+    }
+
+    /**
+     * Report whether one of this pane's fields is being typed in. Called at the end of every
+     * change to [searchMode], [tagMode] or the clip editor; repeats are harmless. [typing] is
+     * passed explicitly where the editor announces itself before [isInEditMode] can answer.
+     */
+    private fun notifyTyping(typing: Boolean = searchMode || tagMode || isInEditMode()) {
+        onTypingChanged?.invoke(typing)
     }
 
     /**
@@ -597,7 +627,7 @@ class ClipboardManager(
     fun deleteFromSearch() {
         val current = clipboardSearchBox?.text?.toString() ?: return
         // Delete last character
-        if (current.isNotEmpty()) setSearchText(current.dropLast(1))
+        if (current.isNotEmpty()) setSearchText(InlineFieldState.withoutLastCharacter(current))
     }
 
     /**
@@ -643,6 +673,7 @@ class ClipboardManager(
         updateRegexToggleVisual(false)
         updateSearchBoxErrorState(false)
         updateSearchClearVisibility("")
+        notifyTyping()
     }
 
     /**
@@ -707,6 +738,7 @@ class ClipboardManager(
         // Also exit edit mode and tag panel when hiding clipboard pane
         exitEditMode()
         if (tagMode) hideTagPanel()
+        notifyTyping()
     }
 
     // ─── Regex toggle visual helpers ───
@@ -787,10 +819,15 @@ class ClipboardManager(
         val et = tagEditText ?: return
         val current = et.text?.toString() ?: ""
         if (current.isNotEmpty()) {
-            val newText = current.dropLast(1)
+            val newText = InlineFieldState.withoutLastCharacter(current)
             et.setText(newText)
             et.setSelection(newText.length)
         }
+    }
+
+    /** Enter in the tag field: the same as its Add button (ClipboardTagPanel wires the action). */
+    fun submitTag() {
+        tagEditText?.onEditorAction(EditorInfo.IME_ACTION_DONE)
     }
 
     /**
@@ -848,7 +885,13 @@ class ClipboardManager(
 
         // Lock UI controls to prevent conflicting actions while tagging
         setTagModeLockUI(true)
-        Log.d(TAG, "showTagPanel: active for '${entry.content.take(20)}' tab=$tab")
+        notifyTyping(true)
+        // The field is the last row of the panel, which the keys have just made shorter.
+        editText.post {
+            editText.requestRectangleOnScreen(Rect(0, 0, editText.width, editText.height))
+        }
+        // Never the clip itself: this line is not gated, and a clip can be a password.
+        Log.d(TAG, "showTagPanel: active on tab=$tab")
     }
 
     /**
@@ -874,6 +917,7 @@ class ClipboardManager(
         contentScroll?.visibility = View.VISIBLE
         // Reload data to reflect any tag changes and restore pagination
         clipboardHistoryView?.let { it.post { it.loadDataForce() } }
+        notifyTyping()
     }
 
     // ─── Edit mode delegation (parallels search mode) ───
@@ -1881,6 +1925,7 @@ class ClipboardManager(
         tagPanel = null
         tagPanelContent = null
         onCloseCallback = null
+        onTypingChanged = null
         searchMode = false
         tagMode = false
         updateResultSummary()

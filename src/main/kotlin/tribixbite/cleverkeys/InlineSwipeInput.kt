@@ -23,7 +23,7 @@ enum class InlineField(
     /**
      * True when the field has a real caret/selection (the clipboard entry editor). The other
      * fields only ever append at their end and delete from it — their tap-typing routes are
-     * `current + text` / `dropLast(1)` — so a swipe there appends too.
+     * `current + text` / [InlineFieldState.withoutLastCharacter] — so a swipe there appends too.
      */
     val cursorAware: Boolean,
 ) {
@@ -65,6 +65,22 @@ data class InlineFieldState(
             if (end != current.length || start < 0 || start > end) return null
             return current.substring(0, start) + replacement
         }
+
+        /**
+         * [text] without its last character: what Backspace leaves in an append-only field. One
+         * code point, not one `Char` — an emoji is two of those, and `dropLast(1)` left half of
+         * it behind, which draws as a box and matches nothing.
+         */
+        fun withoutLastCharacter(text: String): String =
+            if (text.isEmpty()) text else text.substring(0, characterBefore(text, text.length))
+
+        /** Where the character that ends at [index] starts: one code point back, never below 0. */
+        fun characterBefore(text: String, index: Int): Int =
+            if (index <= 0) 0 else index - Character.charCount(Character.codePointBefore(text, index))
+
+        /** Where the character that starts at [index] ends: one code point on, never past the end. */
+        fun characterAfter(text: String, index: Int): Int =
+            if (index >= text.length) text.length else index + Character.charCount(Character.codePointAt(text, index))
     }
 }
 

@@ -943,6 +943,25 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         editingIsPrivate = entry.isPrivate
         // Re-render to show EditText + save/cancel buttons for this entry
         clipboardAdapter.notifyDataSetChanged()
+        followEditCaret()
+    }
+
+    /**
+     * Scroll the pane so the caret's line is on screen, once the pending layout has run. The keys
+     * share the pane's space while a clip is edited, so the row (or the caret, in a long clip) can
+     * sit below the visible part; Android scrolls to the caret by itself only in a focused field,
+     * and this one never takes focus.
+     */
+    private fun followEditCaret() {
+        post {
+            val et = activeEditingEditText ?: return@post
+            val layout = et.layout ?: return@post
+            val line = layout.getLineForOffset(et.selectionEnd.coerceIn(0, et.length()))
+            val top = et.totalPaddingTop
+            et.requestRectangleOnScreen(
+                android.graphics.Rect(0, top + layout.getLineTop(line), et.width, top + layout.getLineBottom(line))
+            )
+        }
     }
 
     /** Commit the edited content to the database and exit edit mode */
@@ -1035,6 +1054,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             // Direct sync — resilient to missing TextWatcher (e.g., recycled view without guard entry)
             editingInProgressText = newText
             editingHistory?.record(before, InlineEditHistory.Snapshot(newText, newCursorPos, newCursorPos), kind)
+            followEditCaret()
         }
     }
 
@@ -1068,6 +1088,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         // Direct sync — resilient to missing TextWatcher (see replaceEditSelection)
         editingInProgressText = newText
         editingHistory?.record(before, InlineEditHistory.Snapshot(newText, caret, caret), InlineEditHistory.EditKind.OTHER)
+        followEditCaret()
         return true
     }
 
@@ -1098,8 +1119,9 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
                 val cursor = (if (selStart >= 0) selStart else
                     (editingCursorPosition ?: oldText.length)).coerceIn(0, oldText.length)
                 if (cursor <= 0) return
-                newText = oldText.removeRange(cursor - 1, cursor)
-                newCursorPos = cursor - 1
+                // One code point: an emoji is two Chars and must go whole.
+                newCursorPos = InlineFieldState.characterBefore(oldText, cursor)
+                newText = oldText.removeRange(newCursorPos, cursor)
             }
 
             val caret = newCursorPos.coerceIn(0, newText.length)
@@ -1110,6 +1132,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             // Deleting a selection is its own step; consecutive single-char backspaces merge.
             val kind = if (hasSelection) InlineEditHistory.EditKind.OTHER else InlineEditHistory.EditKind.DELETION
             editingHistory?.record(before, InlineEditHistory.Snapshot(newText, caret, caret), kind)
+            followEditCaret()
         }
     }
 
@@ -1255,13 +1278,13 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             when (keyCode) {
                 android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
                     // Collapse selection to start, or move left by 1
-                    val newPos = if (hasSelection) minOf(start, end) else (start - 1).coerceAtLeast(0)
+                    val newPos = if (hasSelection) minOf(start, end) else InlineFieldState.characterBefore(text, start)
                     et.setSelection(newPos)
                     editingCursorPosition = newPos
                 }
                 android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
                     // Collapse selection to end, or move right by 1
-                    val newPos = if (hasSelection) maxOf(start, end) else (end + 1).coerceAtMost(text.length)
+                    val newPos = if (hasSelection) maxOf(start, end) else InlineFieldState.characterAfter(text, end)
                     et.setSelection(newPos)
                     editingCursorPosition = newPos
                 }
