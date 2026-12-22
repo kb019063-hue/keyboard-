@@ -121,6 +121,19 @@ class LayoutCatalogueTest {
         return out
     }
 
+    /**
+     * The layout's own `name` attribute, or null when the file is not a named layout (the two
+     * keypads, `numeric` and `pin`, are `<keyboard>` roots with no name and are deliberately not
+     * selectable). This is the field `tools/gen_layouts.py` lists, so it is the label the picker
+     * must show and the reason a file with a name cannot be silently unlisted.
+     */
+    private fun namedLayoutOf(layoutFile: File): String? {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(layoutFile)
+        val root = doc.documentElement
+        if (root.tagName != "keyboard") return null
+        return root.getAttribute("name").ifEmpty { null }
+    }
+
     private fun keyboardName(layoutFile: File): String {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(layoutFile)
         return (doc.getElementsByTagName("keyboard").item(0) as Element).getAttribute("name")
@@ -190,6 +203,40 @@ class LayoutCatalogueTest {
         assertThat(selectable.size).isAtLeast(V1_0_0_SELECTABLE_LAYOUTS)
         assertThat(selectable).contains("latn_qwerty_us")
         assertThat(selectable).contains("latn_qwerty_us_julow")
+    }
+
+    /**
+     * The generated catalogue is exactly what `tools/gen_layouts.py` derives from the real
+     * `src/main/layouts/`, in the generator's order: the programming layouts first, then every
+     * other layout id alphabetically, bracketed by the `system` and `custom` sentinels. Each
+     * entry's label is the layout's own `name` attribute and each id is `@raw/<id>`.
+     *
+     * This is the guard for a silent half-fix the repo relied on until 2026-12-17: the Gradle
+     * task that runs the generator (`genLayoutsList`) executed `python3 gen_layouts.py` from the
+     * project root — the script lives in `tools/`, so the command always failed — and swallowed
+     * the exit code. The catalogue was therefore hand-maintained, and a layout file added or
+     * renamed without editing it would ship (copyLayoutDefinitions copies every file to
+     * `res/raw`) while the picker never offered it, or offered a stale label.
+     */
+    @Test
+    fun catalogue_isExactlyWhatTheGeneratorDerivesFromTheLayoutFiles() {
+        val named = LAYOUT_DIR.listFiles { f -> f.extension == "xml" }!!
+            .sortedBy { it.name }
+            .mapNotNull { file -> namedLayoutOf(file)?.let { name -> file.nameWithoutExtension to name } }
+            .toMap()
+
+        // `gen_layouts.py`'s FIRST_LAYOUTS, then everything else sorted by id.
+        val first = listOf("latn_qwerty_us", "latn_colemak", "latn_dvorak")
+        val ordered = first.map { id -> id to named.getValue(id) } +
+            named.toSortedMap().filterKeys { id -> id !in first }.map { (id, name) -> id to name }
+
+        assertThat(stringArray("pref_layout_values"))
+            .isEqualTo(listOf("system") + ordered.map { it.first } + listOf("custom"))
+        assertThat(stringArray("pref_layout_entries"))
+            .isEqualTo(listOf("@string/pref_layout_e_system") + ordered.map { it.second } +
+                listOf("@string/pref_layout_e_custom"))
+        assertThat(stringArray("layout_ids"))
+            .isEqualTo(listOf("-1") + ordered.map { "@raw/" + it.first } + listOf("-1"))
     }
 
     @Test

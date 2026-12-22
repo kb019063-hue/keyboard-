@@ -2010,9 +2010,15 @@ tasks.withType(Test).configureEach {
 }
 
 tasks.register('genLayoutsList') {
+  // Only a tree without the generated file needs this: res/values/layouts.xml is committed.
+  // When it does run it has to be able to fail. The command was `python3 gen_layouts.py` from
+  // projectDir -- the script lives in tools/, so the exec always failed -- and
+  // `ignoreExitValue = true` swallowed it: a tree that lacked the catalogue got no file and no
+  // explanation. LayoutCatalogueTest.catalogue_isExactlyWhatTheGeneratorDerivesFromTheLayoutFiles
+  // is what now notices a catalogue that has drifted from src/main/layouts/.
   def outFile = file("res/values/layouts.xml")
   if (outFile.exists() && outFile.length() > 100) return
-  exec { workingDir = projectDir; commandLine "python3", "gen_layouts.py"; ignoreExitValue = true }
+  exec { workingDir = projectDir; commandLine "python3", "tools/gen_layouts.py" }
 }
 
 tasks.register('checkKeyboardLayouts') {
