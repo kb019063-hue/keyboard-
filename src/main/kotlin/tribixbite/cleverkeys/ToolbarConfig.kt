@@ -7,7 +7,7 @@ import tribixbite.cleverkeys.customization.CommandRegistry
  *
  * Phase 1 of the HeliBoard gap analysis (`docs/HELIBOARD-GAP-ANALYSIS.md`). HeliBoard exposes a
  * suggestion-strip toolbar of 30 `ToolbarKey` entries. This codebase already had every one of
- * those *actions* — [CommandRegistry.ALL_COMMANDS] holds 240 commands, and
+ * those *actions* — [CommandRegistry.ALL_COMMANDS] holds 247 commands, and
  * `Keyboard2View.onCustomShortSwipe` already dispatches all of them (Editing-kind through
  * `KeyEventHandler.key_up`, Event-kind through `service.triggerKeyboardEvent`, the rest through
  * `CustomShortSwipeExecutor`) — but had no UI surface to reach them without a long-press or a
@@ -40,6 +40,18 @@ object ToolbarConfig {
      * but meaningless as a button, so it is filtered out rather than rendered dead.
      */
     private const val REMOVED = "removed"
+
+    /**
+     * The persisted form of a toolbar the user emptied on purpose.
+     *
+     * It cannot be the empty string. A blank or absent preference means "never configured" and
+     * yields [DEFAULT_KEYS], so removing the last button used to put the default seven straight
+     * back: the settings screen showed "no buttons" (it holds the list it just saved) while the
+     * keyboard rebuilt the full row. No command in the registry is named `none` (checked by
+     * ToolbarKeysPersistenceTest), so the value cannot be mistaken for a button, and an install
+     * whose preference is absent — every upgraded one — still gets the defaults.
+     */
+    const val NO_KEYS = "none"
 
     /**
      * Default buttons: Gboard's toolbar, left to right, mapped onto this codebase's commands.
@@ -93,6 +105,8 @@ object ToolbarConfig {
      * yields [DEFAULT_KEYS] — otherwise a corrupt preference would hide the entire toolbar.
      */
     fun parse(raw: String?): List<String> {
+        // Checked before the blank test: "no buttons" is a stored choice, not an absence.
+        if (raw != null && raw.trim().equals(NO_KEYS, ignoreCase = true)) return emptyList()
         val source = if (raw.isNullOrBlank()) DEFAULT_KEYS_STRING else raw
         val kept = LinkedHashSet<String>()
         for (token in source.split(SEPARATOR)) {
@@ -104,13 +118,25 @@ object ToolbarConfig {
         return if (kept.isEmpty()) DEFAULT_KEYS else kept.toList()
     }
 
-    /** Serialize a button order back to the persisted form. */
-    fun serialize(keys: List<String>): String = keys.joinToString(SEPARATOR)
+    /**
+     * Serialize a button order back to the persisted form. An empty list is stored as [NO_KEYS],
+     * never as the empty string, so it survives a round trip through [parse] as "no buttons"
+     * rather than becoming "never configured" and handing the defaults back.
+     */
+    fun serialize(keys: List<String>): String =
+        if (keys.isEmpty()) NO_KEYS else keys.joinToString(SEPARATOR)
 
     /**
-     * Every command name a picker may offer, in registry order (already grouped by category
-     * within that order). The settings UI uses this rather than a hardcoded list so the toolbar
-     * can never offer something the dispatcher cannot run.
+     * Every command a picker may offer, in registry order (already grouped by category within
+     * that order). The settings UI uses this rather than a hardcoded list so the toolbar can never
+     * offer something the dispatcher cannot run — and [REMOVED] is excluded, because [parse]
+     * refuses it: offering it meant a user could pick "Removed", watch the sheet close, and get no
+     * button at all. The placeholder is still a valid short-swipe slot value; it is only not a
+     * button.
      */
-    fun availableKeys(): List<String> = CommandRegistry.ALL_COMMANDS.map { it.name }
+    fun availableCommands(): List<CommandRegistry.Command> =
+        CommandRegistry.ALL_COMMANDS.filter { it.name != REMOVED }
+
+    /** The names of [availableCommands], in the same order. */
+    fun availableKeys(): List<String> = availableCommands().map { it.name }
 }

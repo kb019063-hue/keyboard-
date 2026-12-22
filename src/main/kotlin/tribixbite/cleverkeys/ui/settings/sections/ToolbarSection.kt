@@ -226,7 +226,9 @@ private fun ToolbarCommandPicker(
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
-    val all = remember { CommandRegistry.ALL_COMMANDS }
+    // availableCommands(), not ALL_COMMANDS: `removed` is a registry entry but not a button, and
+    // ToolbarConfig.parse refuses it, so offering it closed the sheet with nothing added.
+    val all = remember { ToolbarConfig.availableCommands() }
 
     val matches = remember(query, all) {
         if (query.isBlank()) {
