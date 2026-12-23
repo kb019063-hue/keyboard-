@@ -176,7 +176,7 @@ class NextWordStaticTierTest {
 
         // Run the next-word pass inline: executor task, then its main-thread post.
         val tasks = mockk<PredictionTaskRunner>(relaxed = true)
-        every { tasks.cancelAndSubmit(any()) } answers { firstArg<Runnable>().run() }
+        every { tasks.cancelAndSubmit(any(), any()) } answers { secondArg<Runnable>().run() }
         val main = mockk<Handler>(relaxed = true)
         every { main.post(any()) } answers { firstArg<Runnable>().run(); true }
 

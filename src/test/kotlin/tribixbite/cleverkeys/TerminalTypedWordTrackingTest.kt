@@ -141,7 +141,7 @@ class TerminalTypedWordTrackingTest {
         barPosts.clear()
         predictions.clear()
         val tasks = mockk<PredictionTaskRunner>(relaxed = true)
-        every { tasks.cancelAndSubmit(any()) } answers { pendingTasks.add(firstArg()) }
+        every { tasks.cancelAndSubmit(any(), any()) } answers { pendingTasks.add(secondArg()) }
         val main = mockk<Handler>(relaxed = true)
         every { main.post(any()) } answers { firstArg<Runnable>().run(); true }
 
