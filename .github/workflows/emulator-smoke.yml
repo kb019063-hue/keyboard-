@@ -117,9 +117,11 @@ jobs:
         if: steps.devicetests.outcome == 'failure'
         shell: bash
         run: |
-          grep -E '^e: |What went wrong|^> |error:' artifacts/androidtest-build.log | head -8 | while IFS= read -r l; do
-            echo "::warning title=Device tests did not build::${l//%/%25}"
-          done
+          # One annotation holding every compiler error: a step keeps only about ten annotations.
+          W=$(grep -E '^e: |error: |^> [A-Z]' artifacts/androidtest-build.log | grep -v '^> Task ' \
+            | sed "s#file://$GITHUB_WORKSPACE/##; s#src/androidTest/kotlin/tribixbite/cleverkeys/##" | cut -c1-260 | head -60)
+          W="${W//%/%25}"
+          echo "::warning title=Device tests did not build::${W//$'\n'/%0A}"
 
       - name: Confirm an x86_64 APK exists
         run: |
