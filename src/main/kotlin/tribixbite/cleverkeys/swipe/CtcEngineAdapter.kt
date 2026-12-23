@@ -99,8 +99,10 @@ import kotlin.math.roundToInt
  * [ContractionManager]) is confined
  * to the single background thread of [tasks], so none of it needs synchronization:
  *
- *  - [decodeAsync] submits in the runner's FOREGROUND slot: a new swipe cancels the
- *    previous swipe's decode (last-swipe-wins) and any in-flight prewarm.
+ *  - [decodeAsync] submits in the runner's FOREGROUND slot: a new swipe supersedes the
+ *    previous swipe's decode (last-swipe-wins) and any in-flight prewarm. A lexicon either of
+ *    them is still building for the same languages is finished, not thrown away
+ *    ([continuesLastLexicons]).
  *  - [warmUpAsync] submits in the BACKGROUND slot: a prewarm supersedes an older
  *    prewarm but NEVER cancels a decode (the `onStartInputView` prewarm must not be
  *    able to silently drop a swipe on a same-field restart).
@@ -1013,10 +1015,11 @@ class CtcEngineAdapter(
      * KEPT with the contraction merely appended, never substituted.
      */
     private fun contractionsFor(language: String): ContractionManager {
-        contractionManagers[language]?.let { return it }
+        val key = LanguagePackStamp.of(context, language)
+        contractionManagers[key]?.let { return it }
         val cm = ContractionManager(context)
         cm.loadSwipeDisplayMappings(language)
-        contractionManagers[language] = cm
+        contractionManagers[key] = cm
         return cm
     }
 
@@ -1151,7 +1154,7 @@ class CtcEngineAdapter(
         // Claim a generation BEFORE submitting: whichever decode holds the newest
         // generation when the work finishes is the only one allowed to post.
         val generation = decodeGeneration.incrementAndGet()
-        tasks.cancelAndSubmit {
+        tasks.cancelAndSubmit(interruptRunning = !continuesLastLexicons(language, secondaryLanguage)) {
             CtcDecodeDelivery.deliver(
                 decode = {
                     // Every input this decode needs. The dispatcher pre-checked all three
@@ -1163,18 +1166,15 @@ class CtcEngineAdapter(
                         ?: throw CtcDecodeDelivery.DecodeInputsUnavailable("layout for '$language'")
                     val primaryLexicon = lexiconFor(language)
                         ?: throw CtcDecodeDelivery.DecodeInputsUnavailable("lexicon for '$language'")
-                    val secondary = secondaryLanguage
-                        ?.takeIf { it != "none" && it != language && supportsLanguage(it) }
-                        // The encoder runs ONCE and both tries decode the SAME emission matrix,
-                        // so a secondary language is only expressible when it shares the
-                        // primary's emission alphabet — which also means it shares the primary's
-                        // encoder. A Latin secondary alongside a Cyrillic primary is not a
-                        // dual-language slate the app declined to build; it is a slate whose
-                        // words have no keys on the board being swiped.
-                        ?.takeIf { sharesEmissionAlphabet(it, language) }
                     // A missing SECONDARY lexicon is not a failure — the slate is simply
                     // single-language, which is what a user with no secondary gets anyway.
-                    val secondaryLexicon = secondary?.let { lexiconFor(it) }
+                    val secondaryLexicon =
+                        servedSecondary(language, secondaryLanguage)?.let { lexiconFor(it) }
+                    // A newer swipe that shares these lexicons did not interrupt their build (see
+                    // [continuesLastLexicons]), so check here: this one's result is unwanted.
+                    if (decodeGeneration.get() != generation) {
+                        throw InterruptedException("Superseded while the lexicon was loading")
+                    }
                     val model = modelOrNull(language)
                         ?: throw CtcDecodeDelivery.DecodeInputsUnavailable(
                             "ONNX session ${modelAssetFor(language)}"
@@ -1299,9 +1299,8 @@ class CtcEngineAdapter(
      * first real swipe decodes in warm-path time. Idempotent via the memos.
      *
      * Runs in the runner's BACKGROUND slot: a prewarm supersedes an older prewarm
-     * but never cancels an in-flight [decodeAsync]. A decode may cancel THIS work —
-     * that is intended (the user's swipe owns the thread; the decode then lazily
-     * builds whatever the interrupted prewarm didn't finish).
+     * but never cancels an in-flight [decodeAsync]. A decode for the same languages waits for
+     * what THIS work is building, because it needs it; a decode for others cancels it.
      */
     fun warmUpAsync(
         keyboard: KeyboardData,
@@ -1313,15 +1312,12 @@ class CtcEngineAdapter(
     ) {
         if (frameWidthPx <= 0f || frameHeightPx <= 0f) return
         if (!supportsLanguage(language)) return
-        tasks.submitBackground {
+        tasks.submitBackground(interruptRunning = !continuesLastLexicons(language, secondaryLanguage)) {
             try {
                 val mapped = layoutFor(keyboard, params, frameWidthPx, frameHeightPx, language)
                     ?: return@submitBackground
                 val trie = trieFor(language) ?: return@submitBackground
-                secondaryLanguage
-                    ?.takeIf { it != "none" && it != language && supportsLanguage(it) }
-                    ?.takeIf { sharesEmissionAlphabet(it, language) }
-                    ?.let { trieFor(it) }
+                servedSecondary(language, secondaryLanguage)?.let { trieFor(it) }
                 modelOrNull(language) ?: return@submitBackground
                 if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
                     Log.d(TAG, "warmUp: model+trie(${trie.wordCount})+layout ready " +
@@ -1363,6 +1359,40 @@ class CtcEngineAdapter(
                 "leaking ${emissionModels.size} ORT session(s) rather than closing them " +
                 "under a live session.run")
         }
+    }
+
+    /**
+     * The secondary language a slate for [language] can include, or null.
+     *
+     * The encoder runs ONCE and both tries decode the SAME emission matrix, so a secondary is only
+     * expressible when it shares the primary's emission alphabet, which also means it shares the
+     * primary's encoder. A Latin secondary alongside a Cyrillic primary is not a dual-language
+     * slate the app declined to build; its words have no keys on the board being swiped.
+     */
+    private fun servedSecondary(language: String, secondary: String?): String? =
+        secondary
+            ?.takeIf { it != "none" && it != language && supportsLanguage(it) }
+            ?.takeIf { sharesEmissionAlphabet(it, language) }
+
+    /** The languages of the newest submitted task (main thread only). */
+    private var lastLexicons: String? = null
+
+    /**
+     * True when a task for these languages needs the same lexicons as the task submitted before
+     * it, so a build in progress must be left to finish: interrupting it made the new task start
+     * it again from nothing. A language change answers false, which abandons the old language's
+     * build. Main thread only.
+     */
+    private fun continuesLastLexicons(language: String, secondary: String?): Boolean {
+        val wanted = "$language|${servedSecondary(language, secondary)}"
+        val same = wanted == lastLexicons
+        lastLexicons = wanted
+        return same
+    }
+
+    /** Drops the undelivered decode, if any: a newer swipe went to the other engine. */
+    fun supersedeDecode() {
+        decodeGeneration.incrementAndGet()
     }
 
     /**

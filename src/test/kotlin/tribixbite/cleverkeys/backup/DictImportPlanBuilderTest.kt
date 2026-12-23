@@ -161,4 +161,14 @@ class DictImportPlanBuilderTest {
         assertThat(plan.learnedData.hasEffect).isFalse()
         assertThat(plan.learnedData.rawJson).isNull()
     }
+
+    @Test
+    fun aFrequencyThatIsNotANumber_getsTheDefault_andTheOtherWordsSurvive() {
+        val json = """{"custom_words_by_language":{"en":{"foo":"many","baz":null,"qux":{},"bar":20}},
+            "user_words":[{"word":"old","frequency":"x"}]}"""
+
+        val words = DictImportPlanBuilder.fromJson(json, emptyMap(), emptyMap()).mergedCustomWordsByLang["en"]!!
+
+        assertThat(words).containsExactly("foo", 100, "baz", 100, "qux", 100, "bar", 20, "old", 100)
+    }
 }

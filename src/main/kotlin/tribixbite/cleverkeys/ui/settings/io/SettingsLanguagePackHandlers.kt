@@ -6,17 +6,20 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tribixbite.cleverkeys.CleverKeysService
 import tribixbite.cleverkeys.Config
 import tribixbite.cleverkeys.Defaults
 import tribixbite.cleverkeys.DirectBootAwarePreferences
 import tribixbite.cleverkeys.LanguageAvailability
 import tribixbite.cleverkeys.LanguageDisplayNames
+import tribixbite.cleverkeys.LanguageToggle
 import tribixbite.cleverkeys.R
 import tribixbite.cleverkeys.ResourcesResultText
 import tribixbite.cleverkeys.SettingsActivity
 import tribixbite.cleverkeys.langpack.ImportResult
 import tribixbite.cleverkeys.langpack.LanguagePackManager
 import tribixbite.cleverkeys.swipe.CtcInstalledPacks
+import tribixbite.cleverkeys.ui.settings.saveSetting
 
 /**
  * Detect available V2 binary dictionaries for language selection: the bundled
@@ -93,7 +96,8 @@ internal fun SettingsActivity.performLanguagePackImport(uri: Uri) {
     lifecycleScope.launch {
         try {
             val manager = LanguagePackManager.getInstance(_self)
-            when (val result = manager.importLanguagePack(uri)) {
+            // Unzips, validates and installs a whole dictionary: never on the main thread.
+            when (val result = withContext(Dispatchers.IO) { manager.importLanguagePack(uri) }) {
                 is ImportResult.Success -> {
                     val words = result.manifest.wordCount
                     languagePackImportStatus = LanguagePackImportStatus.Imported(
@@ -103,6 +107,7 @@ internal fun SettingsActivity.performLanguagePackImport(uri: Uri) {
                     )
                     refreshInstalledLanguagePacks()
                     refreshAvailableSecondaryLanguages()
+                    CleverKeysService.onLanguagePackChanged(result.manifest.code)
                     Toast.makeText(
                         _self,
                         getString(R.string.multilang_pack_imported_toast, result.manifest.name),
@@ -142,13 +147,16 @@ internal fun SettingsActivity.deleteLanguagePack(code: String) {
     lifecycleScope.launch {
         try {
             val manager = LanguagePackManager.getInstance(_self)
-            if (manager.deletePack(code)) {
+            if (withContext(Dispatchers.IO) { manager.deletePack(code) }) {
                 // Drop the CTC eligibility verdict with the pack. A later reimport of the same
                 // language could otherwise restore identical bytes whose mtime happens to match
                 // the stored fingerprint and inherit a stale measurement.
                 CtcInstalledPacks.invalidate(_self, code)
                 refreshInstalledLanguagePacks()
                 refreshAvailableSecondaryLanguages()
+                if (!LanguageAvailability.isAvailable(_self, code)) deselectLanguage(code)
+                // Still selectable: the bundled dictionary takes over from the deleted pack.
+                CleverKeysService.onLanguagePackChanged(code)
                 Toast.makeText(_self, getString(R.string.multilang_pack_deleted), Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
@@ -159,6 +167,29 @@ internal fun SettingsActivity.deleteLanguagePack(code: String) {
                 Toast.LENGTH_SHORT
             ).show()
         }
+    }
+}
+
+/**
+ * Stop using [code], whose dictionary is gone. Left selected, it gave a keyboard with no
+ * suggestions while the dropdown, which no longer lists it, showed its first entry as chosen.
+ */
+private fun SettingsActivity.deselectLanguage(code: String) {
+    if (primaryLanguage == code) {
+        primaryLanguage = Defaults.PRIMARY_LANGUAGE
+        saveSetting("pref_primary_language", primaryLanguage)
+    }
+    if (primaryLanguageAlt == code) {
+        primaryLanguageAlt = LanguageToggle.alternatePrimary(primaryLanguage, primaryLanguage)
+        saveSetting("pref_primary_language_alt", primaryLanguageAlt)
+    }
+    if (secondaryLanguage == code) {
+        secondaryLanguage = LanguageDisplayNames.NONE
+        saveSetting("pref_secondary_language", secondaryLanguage)
+    }
+    if (secondaryLanguageAlt == code) {
+        secondaryLanguageAlt = LanguageDisplayNames.NONE
+        saveSetting("pref_secondary_language_alt", secondaryLanguageAlt)
     }
 }
 

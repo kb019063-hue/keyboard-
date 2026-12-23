@@ -8,7 +8,6 @@ import org.json.JSONObject
 import org.junit.Test
 import tribixbite.cleverkeys.Defaults
 import tribixbite.cleverkeys.swipe.CtcEngineAdapter
-import org.junit.Before
 import tribixbite.cleverkeys.UpstreamArtefacts
 
 /**
@@ -32,16 +31,6 @@ import tribixbite.cleverkeys.UpstreamArtefacts
  * through ORT — is the instrumented `swipe/CtcEmissionModelParityTest`.
  */
 class CtcParityTest {
-
-    /**
-     * 2026-10-31: the checks in this class decode against the SHIPPED language packs
-     * (`scripts/dictionaries/langpack-*.zip`), which this fork does not vendor. Skipped, not
-     * failed — and not silently green: see [UpstreamArtefacts].
-     */
-    @Before
-    fun skipWhenLanguagePacksAreAbsent() {
-        UpstreamArtefacts.require(UpstreamArtefacts.LANGPACK_DIR)
-    }
 
     /**
      * One fixture ↔ model ↔ preset triple: the unit this test iterates.
@@ -242,6 +231,10 @@ class CtcParityTest {
      */
     @Test
     fun fixture_model_and_shipPreset_travelTogether() {
+        // This check alone reads the SHIPPED language packs (`scripts/dictionaries/langpack-*.zip`),
+        // which this fork does not vendor. The skip used to cover the whole class, so the
+        // featurizer and beam comparisons, which need only committed fixtures, never ran here.
+        UpstreamArtefacts.require(UpstreamArtefacts.LANGPACK_DIR)
         assertWithMessage(
             "the Latin row must always be present — a table edit that dropped it would leave " +
                 "the shipped English encoder unchecked"

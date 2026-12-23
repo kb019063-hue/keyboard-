@@ -257,6 +257,15 @@ class CleverKeysService : InputMethodService(),
         }
 
         /**
+         * Settings imported or deleted the language pack [language]: reload it if the keyboard is
+         * using it (see [ActiveLanguageSync.reloadLanguage]). A no-op when the service is not
+         * running. Main thread only.
+         */
+        fun onLanguagePackChanged(language: String) {
+            _instance?._activeLanguageSync?.reloadLanguage(language)
+        }
+
+        /**
          * Find a key by its main character in the current keyboard layout.
          * This looks through all rows and keys to find one where the main key (index 0)
          * matches the given character.

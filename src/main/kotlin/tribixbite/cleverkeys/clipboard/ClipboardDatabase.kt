@@ -1967,6 +1967,10 @@ class ClipboardDatabase private constructor(context: Context) :
                         put(COLUMN_TIMESTAMP, createdTs)
                         put(COLUMN_EXPIRY_TIMESTAMP, freshExpiry)
                         put(COLUMN_CONTENT_HASH, contentHash)
+                        // Without these a pinned picture's history copy was a text row holding
+                        // the file's display name.
+                        put(COLUMN_MIME_TYPE, mimeType)
+                        if (mediaPath != null) put(COLUMN_MEDIA_PATH, mediaPath)
                         // 2026-12-17 audit: the COPY-into-history row carries the marker it was
                         // built from, like every other history insert. Unreachable from a real
                         // backup (is_private postdates the v3 format), so this is consistency,
@@ -2040,6 +2044,10 @@ class ClipboardDatabase private constructor(context: Context) :
                         put(COLUMN_TIMESTAMP, createdTs)
                         put(COLUMN_EXPIRY_TIMESTAMP, freshExpiry)
                         put(COLUMN_CONTENT_HASH, contentHash)
+                        // Without these a pinned picture's history copy was a text row holding
+                        // the file's display name.
+                        put(COLUMN_MIME_TYPE, mimeType)
+                        if (mediaPath != null) put(COLUMN_MEDIA_PATH, mediaPath)
                         // 2026-12-17 audit: the COPY-into-history row carries the marker it was
                         // built from, like every other history insert. Unreachable from a real
                         // backup (is_private postdates the v3 format), so this is consistency,

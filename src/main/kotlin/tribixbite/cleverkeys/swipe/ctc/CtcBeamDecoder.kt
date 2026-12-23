@@ -52,15 +52,95 @@ data class CtcCandidate(
  *
  * ## Parity contract
  * Beam math runs in [Double]; emission values are read as [Float] (float32) then widened,
- * exactly mirroring the Python port. Dedup uses an insertion-ordered map and pruning uses
- * a stable descending sort so tie handling matches the port. The golden test asserts
+ * exactly mirroring the Python port. Dedup and pruning both keep
+ * insertion order for equal scores, so tie handling matches the port. The golden test asserts
  * identical top-k words vs the port (scores within float tolerance — `Math.pow`/`ln`
  * differ from libm by at most ~1 ULP).
  */
 object CtcBeamDecoder {
 
     /** One beam hypothesis; only [score] mutates during the per-frame MAX-merge. */
-    private class Hyp(var score: Double, val node: CtcTrieNode, val blankEnded: Boolean)
+    private class Hyp(@JvmField var score: Double, @JvmField val node: CtcTrieNode, @JvmField val blankEnded: Boolean) {
+        /** Length-aware prune key, set once per frame by [NextBeam.best]. */
+        @JvmField var pruneKey = 0.0
+    }
+
+    /**
+     * The hypotheses of the frame being built: an insertion-ordered list plus an open-addressing
+     * table of list positions keyed on (node, blankEnded). It replaces a `LinkedHashMap<Long, Hyp>`,
+     * which boxed a key and allocated an entry for every trie child of every beam entry in every
+     * frame. The order [offer] first saw a hypothesis in is kept, because it decides ties.
+     */
+    private class NextBeam {
+        private var hyps = ArrayList<Hyp>(INITIAL_SLOTS / 2)
+        private var slots = IntArray(INITIAL_SLOTS)
+
+        fun clear() {
+            hyps = ArrayList(maxOf(hyps.size, INITIAL_SLOTS / 2))
+            slots.fill(0)
+        }
+
+        /** MAX-merge: keeps the better score when the hypothesis is already present. */
+        fun offer(score: Double, node: CtcTrieNode, blankEnded: Boolean) {
+            val slot = slotOf(node, blankEnded)
+            val at = slots[slot]
+            if (at != 0) {
+                val known = hyps[at - 1]
+                if (known.score < score) known.score = score
+                return
+            }
+            hyps.add(Hyp(score, node, blankEnded))
+            slots[slot] = hyps.size
+            if (hyps.size * 2 > slots.size) grow()
+        }
+
+        private fun slotOf(node: CtcTrieNode, blankEnded: Boolean): Int {
+            val mask = slots.size - 1
+            val key = (node.id shl 1) or (if (blankEnded) 1 else 0)
+            var i = (key * HASH_MULTIPLIER ushr 7) and mask
+            while (true) {
+                val at = slots[i]
+                if (at == 0) return i
+                val known = hyps[at - 1]
+                if (known.node === node && known.blankEnded == blankEnded) return i
+                i = (i + 1) and mask
+            }
+        }
+
+        private fun grow() {
+            slots = IntArray(slots.size * 2)
+            for (i in hyps.indices) slots[slotOf(hyps[i].node, hyps[i].blankEnded)] = i + 1
+        }
+
+        /**
+         * The [beamWidth] best by the length-aware prune key
+         * `score / max(depth,1)^gammaPrune + betaPrune*depth`, best first, ties in insertion
+         * order: exactly what a stable descending sort of the whole list would keep. Only the
+         * survivors are sorted; which ones survive comes from the sorted keys.
+         */
+        fun best(beamWidth: Int, lengthDivisor: DoubleArray?, betaPrune: Double): ArrayList<Hyp> {
+            if (hyps.size <= beamWidth) return hyps
+            val keys = DoubleArray(hyps.size)
+            for (i in hyps.indices) {
+                val h = hyps[i]
+                h.pruneKey = if (lengthDivisor == null) h.score
+                    else h.score / lengthDivisor[h.node.depth] + betaPrune * h.node.depth
+                keys[i] = h.pruneKey
+            }
+            keys.sort()
+            val cut = keys[keys.size - beamWidth]
+            val kept = ArrayList<Hyp>(beamWidth + 8)
+            for (i in hyps.indices) if (hyps[i].pruneKey.compareTo(cut) >= 0) kept.add(hyps[i])
+            kept.sortWith(BY_PRUNE_KEY)
+            while (kept.size > beamWidth) kept.removeAt(kept.size - 1)
+            return kept
+        }
+    }
+
+    /** Best first; `sortWith` is stable, so equal keys stay in insertion order. */
+    private val BY_PRUNE_KEY = Comparator<Hyp> { a, b -> b.pruneKey.compareTo(a.pruneKey) }
+    private const val INITIAL_SLOTS = 1024
+    private const val HASH_MULTIPLIER = -0x61c88647
 
     /**
      * Greedy CTC collapse (`README greedy_ctc` / the port's `greedy_ctc`): per-frame
@@ -113,61 +193,45 @@ object CtcBeamDecoder {
         val frames = emissions.frames
         val blank = emissions.blankIndex
         val beamWidth = params.beamWidth
-        // lp_only: gamma_prune == beta_prune == 0 → pruning falls back to the raw score
-        // (FUTO's non-single-stream case). Faithful to length_prune_score's guard.
-        val lpOnly = params.gammaPrune == 0.0 && params.betaPrune == 0.0
+        // The length part of the prune key, by depth, so the sort below never calls pow. Null when
+        // gamma_prune == beta_prune == 0: pruning then falls back to the raw score (FUTO's
+        // non-single-stream case). Faithful to length_prune_score's guard.
+        val lengthDivisor: DoubleArray? =
+            if (params.gammaPrune == 0.0 && params.betaPrune == 0.0) null
+            // One letter per frame at most, so no hypothesis is deeper than the frame count.
+            else DoubleArray(frames + 1) { Math.pow((if (it > 0) it else 1).toDouble(), params.gammaPrune) }
 
         var beam = ArrayList<Hyp>(2)
         beam.add(Hyp(0.0, trie.root, false))
+        val next = NextBeam()
 
         for (t in 0 until frames) {
             val blankLp = emissions.at(t, blank).toDouble()
-            val nxt = LinkedHashMap<Long, Hyp>()
+            next.clear()
 
             for (h in beam) {
                 val node = h.node
                 val score = h.score
 
                 // A: emit blank -> stay on node, blankEnded = true.
-                run {
-                    val key = (node.id.toLong() shl 1) or 1L
-                    val s = score + blankLp
-                    val cur = nxt[key]
-                    if (cur == null) nxt[key] = Hyp(s, node, true)
-                    else if (cur.score < s) cur.score = s
-                }
+                next.offer(score + blankLp, node, true)
 
                 // B: emit character -> advance to each child, blankEnded = false.
                 // Indexed rather than for-in: this runs beamWidth x timesteps times per
                 // decode, and `children` materializes a view list (see CtcTrieNode).
-                // Insertion order is identical, so golden-trace parity is unaffected.
                 for (childIndex in 0 until node.childCount) {
                     val child = node.childAt(childIndex)
-                    val s = score + emissions.at(t, child.charIdx).toDouble()
-                    val key = child.id.toLong() shl 1
-                    val cur = nxt[key]
-                    if (cur == null) nxt[key] = Hyp(s, child, false)
-                    else if (cur.score < s) cur.score = s
+                    next.offer(score + emissions.at(t, child.charIdx).toDouble(), child, false)
                 }
 
                 // C: repeat the node's own character -> stay, blankEnded = false.
                 //    Only when the previous move was not a blank and the node is real.
                 if (!h.blankEnded && node.depth > 0) {
-                    val s = score + emissions.at(t, node.charIdx).toDouble()
-                    val key = node.id.toLong() shl 1
-                    val cur = nxt[key]
-                    if (cur == null) nxt[key] = Hyp(s, node, false)
-                    else if (cur.score < s) cur.score = s
+                    next.offer(score + emissions.at(t, node.charIdx).toDouble(), node, false)
                 }
             }
 
-            var cand = ArrayList(nxt.values)
-            if (cand.size > beamWidth) {
-                // Stable descending sort by the length-aware prune key, keep the top beamWidth.
-                cand = ArrayList(cand.sortedByDescending { pruneScore(it.score, it.node.depth, params, lpOnly) })
-                cand.subList(beamWidth, cand.size).clear()
-            }
-            beam = cand
+            beam = next.best(beamWidth, lengthDivisor, params.betaPrune)
             if (beam.isEmpty()) break
         }
 
@@ -196,16 +260,5 @@ object CtcBeamDecoder {
             }
         }
         return best.values.sortedByDescending { it.finalScore }.take(params.topK)
-    }
-
-    /**
-     * Length-aware pruning key (`length_prune_score`):
-     * `score / max(depth,1)^gammaPrune + betaPrune*depth`. Returns the raw score in the
-     * `lpOnly` fallback (`gammaPrune == betaPrune == 0`).
-     */
-    private fun pruneScore(score: Double, depth: Int, params: CtcScoringParams, lpOnly: Boolean): Double {
-        if (lpOnly) return score
-        val d = if (depth > 0) depth else 1
-        return score / Math.pow(d.toDouble(), params.gammaPrune) + params.betaPrune * depth
     }
 }
