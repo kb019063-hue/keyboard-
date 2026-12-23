@@ -287,20 +287,43 @@ class WordListFragment : Fragment() {
         }
     }
 
+    /**
+     * The enable switch on a row. On the Active and Disabled tabs this is the reversible flag it
+     * looks like; on the User tab "off" is a DELETE (Android's user dictionary has no disabled
+     * state, and the predictor lets user words override the disabled set), so it goes through the
+     * same confirmation every other delete uses instead of erasing the word on a tap. See
+     * [WordTogglePolicy].
+     */
     private fun toggleWord(word: DictionaryWord, enabled: Boolean) {
-        lifecycleScope.launch {
-            try {
-                dataSource.toggleWord(word.word, enabled)
-                filter(currentSearchQuery, currentSortType)  // #96: Preserve search state
-                // Notify parent activity to refresh other tabs
-                (activity as? DictionaryManagerActivity)?.refreshAllTabs()
-            } catch (e: Exception) {
-                showErrorDialog(R.string.dict_error_toggle_word, e)
+        when (WordTogglePolicy.actionFor(isUserTab = tabType == TabType.USER, turningOn = enabled)) {
+            WordSwitchAction.TOGGLE -> {
+                lifecycleScope.launch {
+                    try {
+                        dataSource.toggleWord(word.word, enabled)
+                        filter(currentSearchQuery, currentSortType)  // #96: Preserve search state
+                        // Notify parent activity to refresh other tabs
+                        (activity as? DictionaryManagerActivity)?.refreshAllTabs()
+                    } catch (e: Exception) {
+                        showErrorDialog(R.string.dict_error_toggle_word, e)
+                    }
+                }
             }
+            // Same dialog as the delete button; on cancel the row is reloaded so the switch
+            // snaps back to the state the (undeleted) word still has.
+            WordSwitchAction.DELETE_AFTER_CONFIRMATION ->
+                deleteWord(word) { filter(currentSearchQuery, currentSortType) }
+            // Nothing to write and nothing to undo: put the switch back where it was.
+            WordSwitchAction.NOTHING -> filter(currentSearchQuery, currentSortType)
         }
     }
 
-    private fun deleteWord(word: DictionaryWord) {
+    /**
+     * Delete [word] after asking.
+     *
+     * @param onCancel run when the user backs out — the User tab's switch passes a reload here,
+     *   because dismissing the dialog must leave the row showing the word it still has.
+     */
+    private fun deleteWord(word: DictionaryWord, onCancel: (() -> Unit)? = null) {
         AlertDialog.Builder(requireContext())
             .setTitle(R.string.dict_delete_word_title)
             .setMessage(getString(R.string.dict_delete_word_message, word.word))
@@ -316,7 +339,7 @@ class WordListFragment : Fragment() {
                     }
                 }
             }
-            .setNegativeButton(R.string.common_cancel, null)
+            .setNegativeButton(R.string.common_cancel) { _, _ -> onCancel?.invoke() }
             .show()
     }
 

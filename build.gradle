@@ -1539,6 +1539,10 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.TypedLetterEchoTest',
     // 2026-11-12: how often the keyboard was set up from nothing (the Keyboard speed card).
     'tribixbite.cleverkeys.ProcessStartLogTest',
+    // 2026-12-17 audit: the User tab's enable switch deleted the word on the tap. The table that
+    // makes "off" a confirmed delete, plus the wiring that routes through it. Pure: it reads the
+    // fragment and the dictionary source, and needs no android.jar.
+    'tribixbite.cleverkeys.WordTogglePolicyTest',
   ]
 
   mainClass = 'org.junit.runner.JUnitCore'
