@@ -32,6 +32,9 @@ Who is affected:
 
 - **Fresh installs** — the Gboard-style layout keeps the row it was built with; the keyboard is one
   row taller, matching the reference.
+  *Correction, 2026-12-22:* until round 14 they did not get it. `Config.migrate` ran the old boolean
+  migration on a new install and stored `no_number_row` before this default was ever read
+  (`Config.migratedNumberRow`, `NumberRowMigrationTest`).
 - **Layouts that carry no digit row** (classic QWERTY, Colemak, the iPhone style, the non-Latin
   layouts) — the add path runs instead and inserts `res/xml/number_row_no_symbols.xml`, a plain
   `1234567890` row. That is what the old `number_row` switch did in upstream, and what the

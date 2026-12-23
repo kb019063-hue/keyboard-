@@ -1653,6 +1653,8 @@ tasks.register('runMockTests', JavaExec) {
     // Pointers routes hold / release / dwell through it (Unsafe-built Pointers, real manager).
     'tribixbite.cleverkeys.SubkeyPopoverMigrationTest',
     'tribixbite.cleverkeys.PointersSubkeyPopoverTest',
+    'tribixbite.cleverkeys.PointersTwoThumbTest',
+    'tribixbite.cleverkeys.WordAtCaretTest',
     // Learning-system audit 2026-09-26 (W4/W6): selection history persists via debounced
     // write-back and ages by halving instead of a 30-day wholesale wipe.
     'tribixbite.cleverkeys.UserAdaptationManagerPersistenceTest',

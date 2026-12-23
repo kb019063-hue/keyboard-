@@ -278,6 +278,20 @@ class TypedBarHighlightHandlerTest {
         assertWithMessage("space computes the correction itself").that(editor.toString()).isEqualTo("help ")
     }
 
+    // ------------------------------------------------------------------ the editor changed underneath
+
+    @Test
+    fun spaceLeavesTheTextAloneWhenItIsNotTheTypedWord() {
+        val info = field()
+        type("helo", info)
+        // The app replaced the text (a mention, its own formatting) before the space arrived.
+        editor.setLength(0)
+        editor.append("@Helena ")
+        handler.handleRegularTyping(" ", ic, info)
+
+        assertWithMessage("no characters taken from other text").that(editor.toString()).isEqualTo("@Helena ")
+    }
+
     private fun Any.setField(name: String, value: Any?) {
         var cls: Class<*>? = javaClass
         while (cls != null) {
