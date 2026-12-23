@@ -1789,6 +1789,10 @@ class WordPredictor : Predictor {
                     secondaryIndex = index
                     secondaryLanguageCode = language
                     notifySecondaryLexiconChanged()
+                } else {
+                    // Nothing to serve for [language]: keeping the previous dictionary offered
+                    // words from a language the user has switched away from.
+                    unloadSecondaryDictionary()
                 }
                 callback?.run()
             }

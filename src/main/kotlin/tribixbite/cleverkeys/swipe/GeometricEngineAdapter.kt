@@ -420,8 +420,8 @@ class GeometricEngineAdapter(
      * Idempotent — the engine's cache makes a repeat warmUp a no-op.
      *
      * Runs in the runner's BACKGROUND slot (audit M-2): a prewarm supersedes an older prewarm
-     * but never cancels an in-flight [decodeAsync]. A decode may cancel THIS work — that is
-     * intended (the user's swipe owns the thread; the decode then builds what it needs).
+     * but never cancels an in-flight [decodeAsync]. A decode cancels THIS work unless it needs
+     * the same dictionary, which is then finished instead ([continuesLastDictionary]).
      */
     fun warmUpAsync(
         keyboard: KeyboardData,
