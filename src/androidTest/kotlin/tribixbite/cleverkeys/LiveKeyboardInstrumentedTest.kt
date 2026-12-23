@@ -211,21 +211,27 @@ class LiveKeyboardInstrumentedTest {
 
     /** What was on screen, so that a failure in CI can be read without its log. */
     private fun describe(): String =
-        "keyboard=${keyboard()?.isShown} keys=${keysShown()} row='${barPassword().length} password chars' " +
+        "service=${CleverKeysService.getInstance() != null} keyboard=${keyboard()?.isShown} keys=${keysShown()} row='${barPassword().length} password chars' " +
             "chips=${chips().map { it.text }} host='${plain.text}' " +
             "clipboardSearch='${textOf(R.id.clipboard_search)}' emojiSearch='${textOf(R.id.emoji_search_input)}' " +
             "theme=${Config.globalConfigOrNull()?.themeName}"
 
     private fun focus(field: EditText) {
         waitUntil("the test window has focus") { field.hasWindowFocus() }
-        onMain {
-            field.requestFocus()
-            context.getSystemService(InputMethodManager::class.java).showSoftInput(field, 0)
-        }
+        onMain { field.requestFocus() }
+        // Asked again every second until it is up. Starting the instrumentation restarts this
+        // process, and with it the keyboard service; a single request made while the system was
+        // still reconnecting to it was lost, and the first test timed out with no service at all.
+        var askAt = 0L
         waitUntil("the keyboard is up for the field") {
             val service = CleverKeysService.getInstance()
-            service != null && service.isInputViewShown && keysShown() &&
+            val up = service != null && service.isInputViewShown && keysShown() &&
                 service.currentInputEditorInfo?.inputType == field.inputType
+            if (!up && SystemClock.uptimeMillis() >= askAt) {
+                askAt = SystemClock.uptimeMillis() + 1_000L
+                context.getSystemService(InputMethodManager::class.java).showSoftInput(field, 0)
+            }
+            up
         }
         waitForStillKeyboard()
     }
