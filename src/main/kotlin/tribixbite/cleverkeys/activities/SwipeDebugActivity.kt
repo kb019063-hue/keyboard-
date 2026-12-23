@@ -326,7 +326,7 @@ class SwipeDebugActivity : Activity() {
 
     private fun writeLogsToUri(uri: Uri) {
         try {
-            contentResolver.openOutputStream(uri)?.use { outputStream ->
+            contentResolver.openForExport(uri).use { outputStream ->
                 OutputStreamWriter(outputStream).use { writer ->
                     writer.write(logBuffer.toString())
                 }

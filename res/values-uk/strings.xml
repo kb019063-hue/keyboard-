@@ -1427,7 +1427,6 @@
     <string name="privacy_error_loading_data">Помилка завантаження даних: %1$s</string>
     <string name="privacy_error_loading_stats">Помилка завантаження статистики: %1$s</string>
     <string name="privacy_perf_stats_exported">Статистику продуктивності експортовано</string>
-    <string name="privacy_export_open_failed">Не вдалося відкрити файл для запису</string>
     <string name="backup_headless_init_failed">Помилка ініціалізації: %1$s</string>
     <string name="backup_headless_no_password">Спершу задайте пароль резервної копії в Налаштування → Резервне копіювання та відновлення</string>
     <string name="backup_headless_throttled">Забагато запитів резервного копіювання — повторіть трохи згодом</string>

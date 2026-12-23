@@ -52,6 +52,50 @@ class ClipboardMediaDatabaseTest {
         db.writableDatabase.delete("todo_entries", null, null)
     }
 
+    @Test
+    fun picturesSharingANameAreSeparateRows() {
+        assertTrue(db.addMediaClipboardEntry("image.png", futureExpiry, "image/png", testThumbnail, "media/a.png", "hash-a"))
+        assertTrue(db.addMediaClipboardEntry("image.png", futureExpiry, "image/png", testThumbnail, "media/b.png", "hash-b"))
+        for (path in listOf("media/a.png", "media/b.png")) {
+            assertTrue("pin $path", db.pinEntry("image.png", mimeType = "image/png", mediaPath = path))
+            assertTrue("todo $path", db.addTodoEntry("image.png", mimeType = "image/png", mediaPath = path))
+        }
+        assertFalse("the same picture twice", db.pinEntry("image.png", mimeType = "image/png", mediaPath = "media/a.png"))
+
+        assertEquals("media/a.png", db.removeClipboardEntry("image.png", "media/a.png"))
+        assertEquals("media/b.png", db.getActiveClipboardEntries().single().mediaPath)
+        assertEquals("media/a.png", db.unpinEntry("image.png", "media/a.png"))
+        assertEquals("media/b.png", db.getPinnedEntries().single().mediaPath)
+
+        assertTrue(db.setTodoEntryStatus("image.png", TodoEntry.STATUS_COMPLETED, "media/b.png"))
+        assertEquals(TodoEntry.STATUS_ACTIVE, db.getTodoEntries().single { it.mediaPath == "media/a.png" }.todoStatus)
+        assertTrue(db.setTodoEntryTags("image.png", listOf("work"), "media/b.png"))
+        assertEquals(emptyList<String>(), db.getTodoEntries().single { it.mediaPath == "media/a.png" }.tags)
+        assertEquals("media/a.png", db.removeTodoEntry("image.png", "media/a.png"))
+        assertEquals("media/b.png", db.getTodoEntries().single().mediaPath)
+    }
+
+    /** Both used to share the hash of their name, so a restore kept only the first. */
+    @Test
+    fun aRestoreKeepsEveryPictureThatSharesAName() {
+        for (path in listOf("media/a.png", "media/b.png")) {
+            db.pinEntry("image.png", mimeType = "image/png", mediaPath = path)
+            db.addTodoEntry("image.png", mimeType = "image/png", mediaPath = path)
+        }
+        val backup = db.exportToJSON()!!
+        for (path in listOf("media/a.png", "media/b.png")) {
+            db.unpinEntry("image.png", path)
+            db.removeTodoEntry("image.png", path)
+        }
+
+        db.importFromJSON(backup)
+        db.importFromJSON(backup)
+
+        assertEquals(setOf("media/a.png", "media/b.png"), db.getPinnedEntries().map { it.mediaPath }.toSet())
+        assertEquals(2, db.getPinnedEntries().size)
+        assertEquals(2, db.getTodoEntries().size)
+    }
+
     /** Emulator-only: foreground access to the real Android clipboard, preserving all DB tabs. */
     @Test
     fun clearSystemClipboardPreservesSavedMediaAndCopies() {
@@ -466,34 +510,27 @@ class ClipboardMediaDatabaseTest {
 
     @Test
     fun testApplySizeLimitBytesReturnsMediaPaths() {
-        // applySizeLimitBytes iterates oldest→newest, accumulating sizes.
-        // Once running total exceeds the limit, ALL subsequent entries are marked for deletion.
-        // Strategy: fill most of 1MB with text entries, then add media entry LAST (newest)
-        // so it falls after the budget is exceeded and gets deleted.
-
-        // Phase 1: fill ~900KB with text entries (oldest)
+        // The oldest clips go until the rest fits (ClipboardSizeLimitPolicy). The picture is the
+        // oldest here, so it goes, and its path comes back for the file to be deleted.
+        db.addMediaClipboardEntry(
+            content = "old_photo_${"Z".repeat(200_000)}",
+            expiryTimestamp = futureExpiry,
+            mimeType = "image/jpeg",
+            thumbnailBlob = testThumbnail,
+            mediaPath = "clipboard_media/0/old_photo.jpg",
+            contentHash = "sha256_old_photo"
+        )
+        Thread.sleep(10)
         for (i in 1..900) {
             db.addClipboardEntry("Fill_${i}_${"Y".repeat(1000)}", futureExpiry) // ~1KB each
             Thread.sleep(1)
         }
-        Thread.sleep(10)
 
-        // Phase 2: add media entry as newest — this tips over 1MB and gets deleted
-        db.addMediaClipboardEntry(
-            content = "late_photo_${"Z".repeat(200_000)}", // ~200KB content pushes total past 1MB
-            expiryTimestamp = futureExpiry,
-            mimeType = "image/jpeg",
-            thumbnailBlob = testThumbnail,
-            mediaPath = "clipboard_media/0/late_photo.jpg",
-            contentHash = "sha256_late_photo"
-        )
-
-        // Total: ~900KB text + ~200KB media = ~1.1MB > 1MB limit
-        // The media entry is newest, so it's the one tipping over the budget
+        // ~200KB + ~900KB is over the 1MB limit
         val (removed, mediaPaths) = db.applySizeLimitBytes(1)
         assertTrue("Should delete entries that pushed over limit", removed > 0)
         assertTrue("Should return media path of deleted media entry",
-            mediaPaths.contains("clipboard_media/0/late_photo.jpg"))
+            mediaPaths.contains("clipboard_media/0/old_photo.jpg"))
     }
 
     @Test

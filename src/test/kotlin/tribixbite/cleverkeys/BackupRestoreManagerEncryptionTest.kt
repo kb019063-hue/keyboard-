@@ -146,7 +146,7 @@ class BackupRestoreManagerEncryptionTest {
         val uri = mockk<Uri>(relaxed = true)
         every { uri.scheme } returns "content"
         every { uri.lastPathSegment } returns "out.dat"
-        every { contentResolver.openOutputStream(uri) } returns sink
+        every { contentResolver.openOutputStream(uri, "wt") } returns sink
         return uri
     }
 

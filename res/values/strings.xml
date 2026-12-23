@@ -1922,7 +1922,6 @@
     <string name="privacy_error_loading_data">Error loading data: %1$s</string>
     <string name="privacy_error_loading_stats">Error loading stats: %1$s</string>
     <string name="privacy_perf_stats_exported">Performance stats exported</string>
-    <string name="privacy_export_open_failed">Could not open file for writing</string>
     <string name="backup_headless_init_failed">Error initializing: %1$s</string>
     <string name="backup_headless_no_password">Set a backup password in Settings → Backup &amp; Restore first</string>
     <string name="backup_headless_throttled">Backup action throttled — try again in a moment</string>

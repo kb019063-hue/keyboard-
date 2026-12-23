@@ -1375,7 +1375,6 @@
     <string name="privacy_error_loading_data">加载数据出错：%1$s</string>
     <string name="privacy_error_loading_stats">加载统计数据出错：%1$s</string>
     <string name="privacy_perf_stats_exported">已导出性能统计</string>
-    <string name="privacy_export_open_failed">无法打开文件进行写入</string>
     <string name="backup_headless_init_failed">初始化出错：%1$s</string>
     <string name="backup_headless_no_password">请先在 设置 → 备份与恢复 中设置备份密码</string>
     <string name="backup_headless_throttled">备份操作过于频繁——请稍后再试</string>

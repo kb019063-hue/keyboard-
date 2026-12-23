@@ -1405,7 +1405,6 @@
     <string name="privacy_error_loading_data">Lỗi khi tải dữ liệu: %1$s</string>
     <string name="privacy_error_loading_stats">Lỗi khi tải thống kê: %1$s</string>
     <string name="privacy_perf_stats_exported">Đã xuất thống kê hiệu năng</string>
-    <string name="privacy_export_open_failed">Không mở được tệp để ghi</string>
     <string name="backup_headless_init_failed">Lỗi khởi tạo: %1$s</string>
     <string name="backup_headless_no_password">Hãy đặt mật khẩu sao lưu trong Cài đặt → Sao lưu &amp; Khôi phục trước</string>
     <string name="backup_headless_throttled">Thao tác sao lưu bị giới hạn — hãy thử lại sau giây lát</string>

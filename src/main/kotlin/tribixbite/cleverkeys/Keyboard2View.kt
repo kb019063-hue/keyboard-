@@ -2301,7 +2301,8 @@ class Keyboard2View @JvmOverloads constructor(
         var label_len = label.length
         // Limit the label of string keys to 3 characters
         if (label_len > 3 && modifiedKv.getKind() == KeyValue.Kind.String)
-            label_len = 3
+            // An emoji is two chars; cut before it, not through it.
+            label_len = if (Character.isHighSurrogate(label[2])) 2 else 3
         p.textSize = SubLabelSizing.fitToWidth(
             textSize, p.measureText(label, 0, label_len), SubLabelSizing.maxWidth(keyW, subPadding, sub_index, mainLabelW))
         var yPos = y

@@ -1,5 +1,6 @@
 package tribixbite.cleverkeys.ui.settings.io
 
+import tribixbite.cleverkeys.openForExport
 import android.net.Uri
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
@@ -55,10 +56,10 @@ internal fun SettingsActivity.performSwipeDataJsonExport(uri: Uri) {
             // mid-export. SettingsBackupHandlers, in this same directory, already wraps its
             // export in withContext(Dispatchers.IO); this file and its privacy sibling did not.
             val count = withContext(Dispatchers.IO) {
-                contentResolver.openOutputStream(uri)?.use { outputStream ->
+                contentResolver.openForExport(uri).use { outputStream ->
                     val dataStore = tribixbite.cleverkeys.ml.SwipeMLDataStore.getInstance(_self)
                     dataStore.exportToJSON(outputStream)
-                } ?: throw java.io.IOException(getString(R.string.privacy_export_open_failed))
+                }
             }
             toastSwipeDataExported(count, SWIPE_FORMAT_JSON)
         } catch (e: Exception) {
@@ -73,10 +74,10 @@ internal fun SettingsActivity.performSwipeDataNdjsonExport(uri: Uri) {
         try {
             // Same main-thread export as performSwipeDataJsonExport above; see the note there.
             val count = withContext(Dispatchers.IO) {
-                contentResolver.openOutputStream(uri)?.use { outputStream ->
+                contentResolver.openForExport(uri).use { outputStream ->
                     val dataStore = tribixbite.cleverkeys.ml.SwipeMLDataStore.getInstance(_self)
                     dataStore.exportToNDJSON(outputStream)
-                } ?: throw java.io.IOException(getString(R.string.privacy_export_open_failed))
+                }
             }
             toastSwipeDataExported(count, SWIPE_FORMAT_NDJSON)
         } catch (e: Exception) {

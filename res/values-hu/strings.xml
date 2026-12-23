@@ -1396,7 +1396,6 @@
     <string name="privacy_error_loading_data">Hiba az adatok betöltésekor: %1$s</string>
     <string name="privacy_error_loading_stats">Hiba a statisztikák betöltésekor: %1$s</string>
     <string name="privacy_perf_stats_exported">Teljesítménystatisztikák exportálva</string>
-    <string name="privacy_export_open_failed">Nem sikerült megnyitni a fájlt írásra</string>
     <string name="backup_headless_init_failed">Hiba az inicializáláskor: %1$s</string>
     <string name="backup_headless_no_password">Előbb állítson be biztonsági mentési jelszót: Beállítások → Biztonsági mentés &amp; Visszaállítás</string>
     <string name="backup_headless_throttled">Mentési művelet korlátozva — próbálja újra egy kicsit később</string>

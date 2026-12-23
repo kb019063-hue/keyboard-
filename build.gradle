@@ -1635,6 +1635,8 @@ tasks.register('runMockTests', JavaExec) {
     // #147/#87 (2026-10-20): "short swipes only" — past the minimum distance every gesture is
     // its direction's subkey, never a word swipe or a tap of the start key; OFF unchanged.
     'tribixbite.cleverkeys.PointersShortSwipesOnlyTest',
+    'tribixbite.cleverkeys.ExportFileTest',
+    'tribixbite.cleverkeys.NumberRowMigrationTest',
     'tribixbite.cleverkeys.PointersSwipeStartKeyTest',
     'tribixbite.cleverkeys.ReleaseClaimKeyModifierTest',
     // gh #187: macron-below / ring-below dead keys through the real compose data.
@@ -1655,6 +1657,8 @@ tasks.register('runMockTests', JavaExec) {
     // Pointers routes hold / release / dwell through it (Unsafe-built Pointers, real manager).
     'tribixbite.cleverkeys.SubkeyPopoverMigrationTest',
     'tribixbite.cleverkeys.PointersSubkeyPopoverTest',
+    'tribixbite.cleverkeys.PointersTwoThumbTest',
+    'tribixbite.cleverkeys.WordAtCaretTest',
     // Learning-system audit 2026-09-26 (W4/W6): selection history persists via debounced
     // write-back and ages by halving instead of a 30-day wholesale wipe.
     'tribixbite.cleverkeys.UserAdaptationManagerPersistenceTest',

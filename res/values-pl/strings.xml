@@ -1426,7 +1426,6 @@
     <string name="privacy_error_loading_data">Błąd wczytywania danych: %1$s</string>
     <string name="privacy_error_loading_stats">Błąd wczytywania statystyk: %1$s</string>
     <string name="privacy_perf_stats_exported">Wyeksportowano statystyki wydajności</string>
-    <string name="privacy_export_open_failed">Nie można otworzyć pliku do zapisu</string>
     <string name="backup_headless_init_failed">Błąd inicjalizacji: %1$s</string>
     <string name="backup_headless_no_password">Najpierw ustaw hasło kopii zapasowej w Ustawienia → Kopia zapasowa &amp; przywracanie</string>
     <string name="backup_headless_throttled">Akcja kopii zapasowej ograniczona — spróbuj ponownie za chwilę</string>

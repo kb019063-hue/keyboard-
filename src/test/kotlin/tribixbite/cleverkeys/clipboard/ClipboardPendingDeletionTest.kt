@@ -80,6 +80,16 @@ class ClipboardPendingDeletionTest {
     }
 
     @Test
+    fun onlyTheSwipedPictureIsHiddenWhenTwoShareAName() {
+        pending.begin(ClipboardTab.HISTORY, "image.png", "media/a.png")
+
+        assertThat(pending.hides(ClipboardTab.HISTORY, "image.png", "media/a.png")).isTrue()
+        assertThat(pending.hides(ClipboardTab.HISTORY, "image.png", "media/b.png")).isFalse()
+        pending.commitNow(CommitReason.TIMEOUT)
+        assertThat(committed).containsExactly(Pending(ClipboardTab.HISTORY, "image.png", "media/a.png"))
+    }
+
+    @Test
     fun everyTriggerCommitsThePendingRowImmediately() {
         for (reason in CommitReason.values().filter { it != CommitReason.TIMEOUT }) {
             committed.clear()
