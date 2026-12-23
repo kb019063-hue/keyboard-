@@ -64,7 +64,7 @@ import tribixbite.cleverkeys.ui.settings.SettingsScreen
  * Shell host for the CleverKeys settings UI.
  *
  * Owns: all mutable Compose state fields, the 14-16 SAF ActivityResult launchers,
- * lifecycle callbacks (onCreate → setContent { SettingsScreen() }, onResume/onPause
+ * lifecycle callbacks (onCreate → setContent { SettingsScreen() }, onCreate/onDestroy
  * for preference listener registration, onSharedPreferenceChanged → handlePreferenceChanged,
  * onNewIntent → handleGifPackShareIntent), and the BackupRestoreViewModel held across
  * configuration changes.
@@ -860,8 +860,13 @@ class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPreferen
         // Load current settings
         loadCurrentSettings()
 
-        // Handle share intent for GIF pack ZIP import
-        handleGifPackShareIntent(intent)
+        // Another screen (Theme, calibration) or the keyboard can change a setting while this one is
+        // stopped, so listen for as long as the activity exists, not only while it is resumed.
+        prefs.registerOnSharedPreferenceChangeListener(this)
+
+        // Handle share intent for GIF pack ZIP import. Not again when the activity is recreated:
+        // rotating the phone after an import offered to replace the pack it had just imported.
+        if (savedInstanceState == null) handleGifPackShareIntent(intent)
 
         // `scroll_to` extra: expand a named section + scroll/highlight on launch.
         // Used by [BackupRestoreActivity] when redirected without a known intent
@@ -956,18 +961,19 @@ class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPreferen
     
     override fun onResume() {
         super.onResume()
-        // Register for preference changes
-        prefs.registerOnSharedPreferenceChangeListener(this)
         // Layout Manager is a separate activity whose edits land while this one is paused.
         refreshBoundLayoutLanguages()
     }
 
     override fun onPause() {
         super.onPause()
-        // Unregister preference listener (balanced with onResume)
-        prefs.unregisterOnSharedPreferenceChangeListener(this)
         // Save all settings changes to protected storage
         DirectBootAwarePreferences.copy_preferences_to_protected_storage(this, prefs)
+    }
+
+    override fun onDestroy() {
+        if (::prefs.isInitialized) prefs.unregisterOnSharedPreferenceChangeListener(this)
+        super.onDestroy()
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) = handlePreferenceChanged(sharedPreferences, key)

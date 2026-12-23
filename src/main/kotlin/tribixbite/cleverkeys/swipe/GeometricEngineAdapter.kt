@@ -75,8 +75,9 @@ import java.util.concurrent.atomic.AtomicLong
  * needs synchronization. What they do NOT share is cancellation:
  *
  *  - [decodeAsync] submits in the runner's FOREGROUND slot: a new swipe cancels the previous
- *    swipe's decode (last-swipe-wins, mirroring AsyncPredictionHandler) and also cancels an
- *    in-flight prewarm so the user's gesture gets the thread immediately.
+ *    swipe's decode (last-swipe-wins, mirroring AsyncPredictionHandler) and any in-flight
+ *    prewarm. A dictionary load for the same language is finished rather than thrown away
+ *    ([continuesLastDictionary]).
  *  - [warmUpAsync] submits in the BACKGROUND slot: a prewarm supersedes an older prewarm but
  *    NEVER cancels a decode. Before this split, the `onStartInputView` prewarm
  *    (`CleverKeysService` → `InputCoordinator.prewarmGeometricEngine`) could cancel an
@@ -267,11 +268,12 @@ class GeometricEngineAdapter(
      */
     private fun contractionsFor(language: String): ContractionManager {
         val existing = contractionManager
-        if (existing != null && contractionLanguage == language) return existing
+        val key = LanguagePackStamp.of(context, language)
+        if (existing != null && contractionLanguage == key) return existing
         val cm = existing ?: ContractionManager(context)
         cm.loadSwipeDisplayMappings(language)
         contractionManager = cm
-        contractionLanguage = language
+        contractionLanguage = key
         return cm
     }
 
@@ -350,10 +352,13 @@ class GeometricEngineAdapter(
         // when the work finishes is the only one allowed to post. Independent of the worker's
         // interrupt flag, so a missed/absorbed interrupt cannot leak a stale suggestion list.
         val generation = decodeGeneration.incrementAndGet()
-        tasks.cancelAndSubmit {
+        tasks.cancelAndSubmit(interruptRunning = !continuesLastDictionary(language)) {
             try {
                 val mapped = geometryFor(keyboard, params, frameWidthPx, frameHeightPx)
                 val memo = if (mapped != null) dictionaryFor(language) else null
+                // A newer swipe in the same language did not interrupt that load (see
+                // [continuesLastDictionary]), so check here: this one's result is unwanted.
+                if (decodeGeneration.get() != generation) return@cancelAndSubmit
                 val result = if (mapped == null || memo == null) {
                     PredictionResult(emptyList(), emptyList())
                 } else {
@@ -426,7 +431,7 @@ class GeometricEngineAdapter(
         language: String,
     ) {
         if (frameWidthPx <= 0f || frameHeightPx <= 0f) return
-        tasks.submitBackground {
+        tasks.submitBackground(interruptRunning = !continuesLastDictionary(language)) {
             try {
                 val mapped = geometryFor(keyboard, params, frameWidthPx, frameHeightPx)
                     ?: return@submitBackground
@@ -446,6 +451,25 @@ class GeometricEngineAdapter(
                 Log.e(TAG, "Geometric warmUp failed", e)
             }
         }
+    }
+
+    /** The language of the newest submitted task (main thread only). */
+    private var lastDictionaryLanguage: String? = null
+
+    /**
+     * True when a task for [language] needs the dictionary the task before it needed, so a load in
+     * progress must be left to finish rather than started again. The rule and its reason are
+     * [CtcEngineAdapter]'s `continuesLastLexicons`. Main thread only.
+     */
+    private fun continuesLastDictionary(language: String): Boolean {
+        val same = language == lastDictionaryLanguage
+        lastDictionaryLanguage = language
+        return same
+    }
+
+    /** Drops the undelivered decode, if any: a newer swipe went to the other engine. */
+    fun supersedeDecode() {
+        decodeGeneration.incrementAndGet()
     }
 
     /** Cancels in-flight work and shuts the background thread down (IME teardown). */

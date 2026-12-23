@@ -1,5 +1,6 @@
 package tribixbite.cleverkeys.backup
 
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import tribixbite.cleverkeys.SwipePriority
@@ -104,7 +105,7 @@ object DictImportPlanBuilder {
                     // `if (w !in map)` is a first-writer-wins insert (values are non-null
                     // Int). Map#putIfAbsent (API 24) is legal since minSdk 24 (ARC-113);
                     // this pre-Java-8 spelling is retained — behavior-identical.
-                    if (w !in map) map[w] = freqEl.asInt
+                    if (w !in map) map[w] = frequencyOf(freqEl)
                 }
             }
         }
@@ -112,7 +113,7 @@ object DictImportPlanBuilder {
         // 2. legacy custom_words → English
         root.getAsJsonObject("custom_words")?.entrySet()?.forEach { (w, freqEl) ->
             val map = merged.getOrPut("en") { LinkedHashMap() }
-            if (w !in map) map[w] = freqEl.asInt
+            if (w !in map) map[w] = frequencyOf(freqEl)
         }
 
         // 3. legacy user_words → English (array of strings OR array of
@@ -124,7 +125,7 @@ object DictImportPlanBuilder {
                 entry.isJsonObject -> {
                     val obj = entry.asJsonObject
                     val w = obj.get("word")?.asString ?: return@forEach
-                    val f = obj.get("frequency")?.asInt ?: DEFAULT_USER_WORD_FREQ
+                    val f = frequencyOf(obj.get("frequency"))
                     w to f
                 }
                 entry.isJsonPrimitive && entry.asJsonPrimitive.isString ->
@@ -136,6 +137,16 @@ object DictImportPlanBuilder {
         }
 
         return merged
+    }
+
+    /**
+     * A word's frequency, or [DEFAULT_USER_WORD_FREQ] when it is missing or not a number. One bad
+     * value used to fail the whole import, so every other word in the file was lost with it.
+     */
+    private fun frequencyOf(value: JsonElement?): Int = try {
+        value?.asInt ?: DEFAULT_USER_WORD_FREQ
+    } catch (e: RuntimeException) {
+        DEFAULT_USER_WORD_FREQ
     }
 
     private fun mergeDisabledWords(root: JsonObject): Map<String, Set<String>> {

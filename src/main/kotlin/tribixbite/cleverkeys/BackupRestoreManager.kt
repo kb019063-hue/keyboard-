@@ -1649,6 +1649,7 @@ open class BackupRestoreManager(
                     val result = ClipboardImportResult()
                     result.importedCount = importResult[0] + importResult[1] + importResult[2]
                     result.skippedCount = importResult[3]
+                    result.truncatedCount = importResult[4]
                     result.mediaFilesRestored = mediaFilesRestored
                     if (jsonData.has("export_date")) {
                         result.sourceVersion = jsonData.getString("export_date")
@@ -2134,6 +2135,7 @@ open class BackupRestoreManager(
             // dictionary state cannot survive a failed import. Nothing writes prefs between here
             // and the config apply, so this snapshot is also the plan builder's `currentSnapshot`.
             val prefsSnapshot: Map<String, Any?> = prefs.all.toMap()
+            var learnedDataJson: String? = null
             try {
                 // Apply config.json — funnel through SettingsImportPlanBuilder + Applier
                 // so screen-mismatch + drift handling stay consistent with single-file import.
@@ -2176,9 +2178,7 @@ open class BackupRestoreManager(
                     // Learned data (context-LM bigrams + trigrams + user vocabulary) rides the
                     // dictionaries payload since 2026-08-06 (backup blind-spot fix; trigrams
                     // added by ARC-022).
-                    // TODO(CK-150-020): learned n-grams/vocabulary land outside `prefs`, so the
-                    // snapshot restore below cannot undo them; they need their own reversal.
-                    learnedDataIncomplete = importLearnedDataFromJson(dictString).incomplete
+                    learnedDataJson = dictString
                 }
 
                 // Apply clipboard_history.json. CK-150-019: importFromJSON now throws on a DB
@@ -2194,6 +2194,11 @@ open class BackupRestoreManager(
                         Log.w(TAG, "Full-backup clipboard import truncated ${importResult[4]} entries at the per-array cap")
                     }
                 }
+
+                // CK-150-020: learned words land outside `prefs`, so the snapshot restore below
+                // cannot undo them. They are applied LAST, once nothing that can fail the restore
+                // is left; a failure inside them is reported as incomplete, never thrown.
+                learnedDataJson?.let { learnedDataIncomplete = importLearnedDataFromJson(it).incomplete }
             } catch (e: Exception) {
                 // Undo the prefs half of a partially-applied import. The rethrow reaches the
                 // outer catch, which rolls the media commit back and reports success = false.

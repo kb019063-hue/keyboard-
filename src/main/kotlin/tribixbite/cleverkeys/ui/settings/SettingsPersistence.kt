@@ -11,6 +11,8 @@ import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+import tribixbite.cleverkeys.BuildConfig
 import tribixbite.cleverkeys.Config
 import tribixbite.cleverkeys.Defaults
 import tribixbite.cleverkeys.Logs
@@ -135,16 +137,16 @@ internal fun SettingsActivity.handlePreferenceChanged(sharedPreferences: SharedP
             }
             // Spacing and sizing settings
             "character_size" -> {
-                characterSize = (prefs.getFloat(key, Defaults.CHARACTER_SIZE) * 100).toInt()
+                characterSize = storedPercent(key, Defaults.CHARACTER_SIZE)
             }
             "secondary_label_size_scale" -> {
-                secondaryLabelSizeScale = (prefs.getFloat(key, Defaults.SECONDARY_LABEL_SIZE_SCALE) * 100).toInt()
+                secondaryLabelSizeScale = storedPercent(key, Defaults.SECONDARY_LABEL_SIZE_SCALE)
             }
             "key_vertical_margin" -> {
-                keyVerticalMargin = (prefs.getFloat(key, Defaults.KEY_VERTICAL_MARGIN) * 100).toInt()
+                keyVerticalMargin = storedPercent(key, Defaults.KEY_VERTICAL_MARGIN)
             }
             "key_horizontal_margin" -> {
-                keyHorizontalMargin = (prefs.getFloat(key, Defaults.KEY_HORIZONTAL_MARGIN) * 100).toInt()
+                keyHorizontalMargin = storedPercent(key, Defaults.KEY_HORIZONTAL_MARGIN)
             }
             // Border customization settings
             "border_config" -> {
@@ -224,6 +226,29 @@ internal fun SettingsActivity.handlePreferenceChanged(sharedPreferences: SharedP
             in AutocorrectTuning.Keys.ALL_KEYS -> {
                 autocorrectTuning = AutocorrectTuning.fromPrefs(prefs)
             }
+            // Keys the keyboard itself writes (toolbar buttons, language toggle keys, dragging the
+            // floating keyboard) and the ones another screen writes. Without a branch the switch
+            // here kept its old position, and the next tap on it wrote that old state back.
+            "incognito_enabled" -> { incognitoEnabled = prefs.getSafeBoolean(key, Defaults.INCOGNITO_ENABLED) }
+            "sound_enabled" -> { soundEnabled = prefs.getSafeBoolean(key, Defaults.SOUND_ENABLED) }
+            FloatingConfig.PREF_ENABLED -> { floatingEnabled = prefs.getSafeBoolean(key, Defaults.FLOATING_ENABLED) }
+            FloatingConfig.PREF_WIDTH_PERCENT -> {
+                floatingWidthPercent = prefs.getSafeInt(key, Defaults.FLOATING_WIDTH_PERCENT).toFloat()
+            }
+            SplitConfig.PREF_ENABLED -> { splitEnabled = prefs.getSafeBoolean(key, Defaults.SPLIT_ENABLED) }
+            OneHandedConfig.PREF_ENABLED -> {
+                oneHandedEnabled = prefs.getSafeBoolean(key, Defaults.ONE_HANDED_ENABLED)
+            }
+            OneHandedConfig.PREF_SIDE -> { oneHandedSide = prefs.getSafeString(key, Defaults.ONE_HANDED_SIDE) }
+            "pref_primary_language" -> { primaryLanguage = prefs.getSafeString(key, Defaults.PRIMARY_LANGUAGE) }
+            "pref_secondary_language" -> { secondaryLanguage = prefs.getSafeString(key, Defaults.SECONDARY_LANGUAGE) }
+            "pref_primary_language_alt" -> {
+                primaryLanguageAlt = prefs.getSafeString(key, Defaults.PRIMARY_LANGUAGE_ALT)
+            }
+            "pref_secondary_language_alt" -> {
+                secondaryLanguageAlt = prefs.getSafeString(key, Defaults.SECONDARY_LANGUAGE_ALT)
+            }
+            "swipe_trail_color" -> { swipeTrailColor = prefs.getSafeInt(key, Defaults.SWIPE_TRAIL_COLOR) }
             // ARC-051: no branches for swipe_fuzzy_match_mode, autocorrect_max_beam_candidates,
             // swipe_prediction_source, swipe_common_words_boost, swipe_top5000_boost or
             // swipe_rare_words_penalty. All six are in SettingsValidation.DEPRECATED_KEYS and
@@ -231,6 +256,15 @@ internal fun SettingsActivity.handlePreferenceChanged(sharedPreferences: SharedP
             // write no one read. ARC-085 removed swipe_correction_preset for the same reason
             // (its "Correction Style" dropdown never had a reader at all).
         }
+}
+
+/**
+ * A scale stored as a fraction, as the whole percent its slider shows. Rounded: 1.05f * 100 is
+ * 104.99999, so cutting the decimals off showed a slider set to 105 as 104.
+ */
+private fun SettingsActivity.storedPercent(key: String, default: Float): Int {
+    val scale = prefs.getSafeFloat(key, default)
+    return ((if (scale.isNaN()) default else scale) * 100).roundToInt()
 }
 
 internal fun SettingsActivity.loadCurrentSettings() {
@@ -274,10 +308,10 @@ internal fun SettingsActivity.loadCurrentSettings() {
         keyActivatedOpacity = prefs.getSafeInt("key_activated_opacity", Defaults.KEY_ACTIVATED_OPACITY)
 
         // Spacing and sizing settings
-        characterSize = (prefs.getSafeFloat("character_size", Defaults.CHARACTER_SIZE) * 100).toInt()
-        secondaryLabelSizeScale = (prefs.getSafeFloat("secondary_label_size_scale", Defaults.SECONDARY_LABEL_SIZE_SCALE) * 100).toInt()
-        keyVerticalMargin = (prefs.getSafeFloat("key_vertical_margin", Defaults.KEY_VERTICAL_MARGIN) * 100).toInt()
-        keyHorizontalMargin = (prefs.getSafeFloat("key_horizontal_margin", Defaults.KEY_HORIZONTAL_MARGIN) * 100).toInt()
+        characterSize = storedPercent("character_size", Defaults.CHARACTER_SIZE)
+        secondaryLabelSizeScale = storedPercent("secondary_label_size_scale", Defaults.SECONDARY_LABEL_SIZE_SCALE)
+        keyVerticalMargin = storedPercent("key_vertical_margin", Defaults.KEY_VERTICAL_MARGIN)
+        keyHorizontalMargin = storedPercent("key_horizontal_margin", Defaults.KEY_HORIZONTAL_MARGIN)
 
         // Border customization settings
         borderConfigEnabled = prefs.getSafeBoolean("border_config", Defaults.BORDER_CONFIG)
@@ -574,10 +608,11 @@ internal fun SettingsActivity.saveSetting(key: String, value: Any) {
                         .sendBroadcast(Intent("tribixbite.cleverkeys.LANGUAGE_CHANGED"))
                 }
 
-                android.util.Log.d(SettingsActivity.TAG, "Setting saved: $key = $value")
+                // The key only: a value can name an app (the custom terminal list) or a file.
+                if (BuildConfig.ENABLE_VERBOSE_LOGGING) android.util.Log.d(SettingsActivity.TAG, "Setting saved: $key")
 
             } catch (e: Exception) {
-                android.util.Log.e(SettingsActivity.TAG, "Error saving setting: $key = $value", e)
+                android.util.Log.e(SettingsActivity.TAG, "Error saving setting: $key", e)
                 Toast.makeText(_self,
                     _self.getString(R.string.settings_toast_error_saving, e.message ?: ""),
                     Toast.LENGTH_SHORT).show()

@@ -80,4 +80,23 @@ class ActiveLanguageSync(initial: ActiveLanguages, private val sink: Sink) {
         if (primaryChanged && target.boundLayoutLanguage != null) sink.announce(target)
         return true
     }
+
+    /**
+     * The dictionary files of [language] changed on disk (a language pack was imported or
+     * deleted). [apply] cannot see this: the language CODE is the same, so its diff is empty, and
+     * the keyboard kept typing with the old dictionary, or with none, until the app restarted.
+     * Main thread only.
+     *
+     * @return true when [language] is being served and was reloaded.
+     */
+    fun reloadLanguage(language: String): Boolean {
+        val isPrimary = applied.primary == language
+        val isSecondary = applied.secondary == language
+        if (!isPrimary && !isSecondary) return false
+        if (isPrimary) sink.reloadPrimary(language)
+        if (isSecondary) sink.reloadSecondary(language)
+        sink.reloadContractions(applied.primary, applied.secondary)
+        sink.rewarmSwipe()
+        return true
+    }
 }

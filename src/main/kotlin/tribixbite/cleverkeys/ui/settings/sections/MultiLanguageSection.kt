@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tribixbite.cleverkeys.LanguageToggle
 import tribixbite.cleverkeys.R
 import tribixbite.cleverkeys.SettingsActivity
 import tribixbite.cleverkeys.langpack.LanguagePackManifest
@@ -132,9 +133,15 @@ internal fun SettingsActivity.MultiLanguageSection() {
                         options = primaryDisplayOptions,
                         selectedIndex = primarySelectedIndex,
                         onSelectionChange = { index ->
+                            val previous = primaryLanguage
                             primaryLanguage = primaryOptions.getOrElse(index) { "en" }
                             saveSetting("pref_primary_language", primaryLanguage)
-                        rescanContractionCollisions()
+                            // Picking the alternate swaps the pair, as the toggle key does.
+                            if (primaryLanguageAlt == primaryLanguage && previous != primaryLanguage) {
+                                primaryLanguageAlt = previous
+                                saveSetting("pref_primary_language_alt", previous)
+                            }
+                            rescanContractionCollisions()
                             // Reload per-language prefix boost settings
                         }
                     )
@@ -235,12 +242,13 @@ internal fun SettingsActivity.MultiLanguageSection() {
                     // Alternate Primary Language selector
                     val altPrimaryOptions = availableSecondaryLanguages.filter { it != primaryLanguage }
                     if (altPrimaryOptions.isNotEmpty()) {
+                        val altPrimary = LanguageToggle.alternatePrimary(primaryLanguage, primaryLanguageAlt)
                         val altPrimaryDisplayOptions = altPrimaryOptions.map { getLanguageDisplayName(it) }
-                        val altPrimarySelectedIndex = altPrimaryOptions.indexOf(primaryLanguageAlt).coerceAtLeast(0)
+                        val altPrimarySelectedIndex = altPrimaryOptions.indexOf(altPrimary).coerceAtLeast(0)
 
                         SettingsDropdown(
                             title = stringResource(R.string.multilang_alternate_primary_title),
-                            description = stringResource(R.string.multilang_toggle_between, primaryLanguage, primaryLanguageAlt),
+                            description = stringResource(R.string.multilang_toggle_between, getLanguageDisplayName(primaryLanguage), getLanguageDisplayName(altPrimary)),
                             options = altPrimaryDisplayOptions,
                             selectedIndex = altPrimarySelectedIndex,
                             onSelectionChange = { index ->

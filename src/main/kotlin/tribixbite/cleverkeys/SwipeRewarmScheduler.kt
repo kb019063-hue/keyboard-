@@ -17,10 +17,9 @@ package tribixbite.cleverkeys
  * every add, so adding five words in quick succession fires five preference-change callbacks;
  * a system-dictionary edit fires its own ContentObserver callback on top. The runner's
  * background slot already supersedes an older prewarm ([PredictionTaskRunner.submitBackground]
- * cancels the previous background task), so a burst could never queue five *concurrent*
- * builds — but the first submission is already running by the time the second arrives, and a
- * CPU-bound trie build does not observe the interrupt, so a burst still costs one wasted full
- * build per pause in the burst. Coalescing on a short window collapses the burst to a single
+ * drops a queued one), so a burst could never queue five *concurrent* builds — but the first
+ * submission is already running by the time the second arrives, and a build for the same language
+ * is left to finish, so a burst still costs one wasted full build per pause in the burst. Coalescing on a short window collapses the burst to a single
  * rebuild against the FINAL dictionary state, which is the only state worth building.
  *
  * The window mirrors [tribixbite.cleverkeys.activities.GeometricSettingsActivity]'s
@@ -29,11 +28,10 @@ package tribixbite.cleverkeys
  * ## Behaviour of a swipe that arrives mid-rebuild
  *
  * Unchanged from the language-switch prewarm, deliberately: [decodeAsync][
- * tribixbite.cleverkeys.swipe.CtcEngineAdapter.decodeAsync] submits in the FOREGROUND slot,
- * which cancels the in-flight prewarm, and then lazily builds whatever the cancelled prewarm
- * had not finished. So a swipe during the rebuild pays the build itself, exactly as it does
- * during a language-switch prewarm today. This class does not change that contract; it only
- * makes the window in which it applies short and rare.
+ * tribixbite.cleverkeys.swipe.CtcEngineAdapter.decodeAsync] submits in the FOREGROUND slot and
+ * waits for the rebuild in progress, which it needs. (Until 2026-12-23 it interrupted the rebuild
+ * and started it again from nothing.) This class does not change that contract; it only makes the
+ * window in which it applies short and rare.
  */
 object SwipeRewarmScheduler {
 

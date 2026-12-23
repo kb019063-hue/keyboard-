@@ -120,9 +120,11 @@ object LayoutLanguageBinding {
             return ActiveLanguages(primary = bound, secondary = null, boundLayoutLanguage = bound)
         }
         // Unbound: exactly the pre-binding behaviour (the secondary loads whenever
-        // Multi-Language is on and a secondary is chosen).
+        // Multi-Language is on and a secondary is chosen). A secondary equal to the primary, which
+        // the primary toggle key can produce, is no second language: it loaded the same dictionary
+        // twice and offered its words with the secondary weight.
         val secondary = userSecondary?.takeIf {
-            multilangEnabled && it.isNotEmpty() && it != LanguageDisplayNames.NONE
+            multilangEnabled && it.isNotEmpty() && it != LanguageDisplayNames.NONE && it != userPrimary
         }
         return ActiveLanguages(primary = userPrimary, secondary = secondary, boundLayoutLanguage = null)
     }
