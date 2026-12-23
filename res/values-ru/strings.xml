@@ -1421,7 +1421,6 @@
     <string name="privacy_error_loading_data">Ошибка загрузки данных: %1$s</string>
     <string name="privacy_error_loading_stats">Ошибка загрузки статистики: %1$s</string>
     <string name="privacy_perf_stats_exported">Статистика производительности экспортирована</string>
-    <string name="privacy_export_open_failed">Не удалось открыть файл для записи</string>
     <string name="backup_headless_init_failed">Ошибка инициализации: %1$s</string>
     <string name="backup_headless_no_password">Сначала задайте пароль резервной копии в Настройки → Резервное копирование и восстановление</string>
     <string name="backup_headless_throttled">Слишком частые запросы резервного копирования — повторите чуть позже</string>

@@ -223,7 +223,7 @@ class ClipboardManager(
         get() = pendingDeletionField ?: ClipboardPendingDeletion(
             scheduler = MainLooperScheduler(),
             // The same per-tab service delete the edit-mode delete uses (media cleanup included).
-            commitAction = { p -> ClipboardHistoryService.get_service(context)?.removeFromTab(p.tab, p.content) },
+            commitAction = { p -> ClipboardHistoryService.get_service(context)?.removeFromTab(p.tab, p.content, p.mediaPath) },
         ).also {
             pendingDeletionField = it
             wirePendingDeletion(it)

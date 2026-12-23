@@ -1389,7 +1389,6 @@
     <string name="privacy_error_loading_data">Gagal memuat data: %1$s</string>
     <string name="privacy_error_loading_stats">Gagal memuat statistik: %1$s</string>
     <string name="privacy_perf_stats_exported">Statistik performa diekspor</string>
-    <string name="privacy_export_open_failed">Tidak dapat membuka file untuk ditulis</string>
     <string name="backup_headless_init_failed">Gagal menginisialisasi: %1$s</string>
     <string name="backup_headless_no_password">Setel kata sandi cadangan di Pengaturan → Cadangkan &amp; Pulihkan terlebih dahulu</string>
     <string name="backup_headless_throttled">Aksi cadangan dibatasi — coba lagi sebentar lagi</string>

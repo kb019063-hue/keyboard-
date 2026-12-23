@@ -353,7 +353,7 @@ class ClipboardHistoryService private constructor(ctx: Context) {
     }
 
     /** This will call [on_clipboard_history_change]. */
-    fun removeHistoryEntry(clip: String) {
+    fun removeHistoryEntry(clip: String, mediaPath: String? = null) {
         // D-4: decide "is this the current OS clip" from the ACTUAL primary clip, not from
         // history[0] — the newest history row may be a #156 private entry (whose text never
         // touched the OS clipboard by design) or superseded by a skipped capture (e.g. a
@@ -374,10 +374,10 @@ class ClipboardHistoryService private constructor(ctx: Context) {
         }
 
         // Remove from database — returns media_path if entry had associated media file
-        val mediaPath = _database.removeClipboardEntry(clip)
+        val removedPath = _database.removeClipboardEntry(clip, mediaPath)
         // Clean up the media file if no other table still references it
-        if (mediaPath != null && !_database.isMediaPathReferenced(mediaPath)) {
-            _mediaManager.deleteMedia(mediaPath)
+        if (removedPath != null && !_database.isMediaPathReferenced(removedPath)) {
+            _mediaManager.deleteMedia(removedPath)
         }
         _listener?.on_clipboard_history_change()
     }
@@ -568,8 +568,8 @@ class ClipboardHistoryService private constructor(ctx: Context) {
             var present = 0
             var failed = 0
             for (entry in entries) {
-                val exists = if (target == ClipboardTab.PINNED) _database.isPinned(entry.content)
-                    else _database.isTodo(entry.content)
+                val exists = if (target == ClipboardTab.PINNED) _database.isPinned(entry.content, entry.mediaPath)
+                    else _database.isTodo(entry.content, entry.mediaPath)
                 if (exists) { present++; continue }
                 // Lazy thumbnails: a selected entry holds a pending flag, not the blob —
                 // resolve the bytes from the source row inside this transaction.
@@ -699,10 +699,10 @@ class ClipboardHistoryService private constructor(ctx: Context) {
     }
 
     /** Unpin a clipboard entry (removes from pinned_entries; history copy unaffected) */
-    fun unpinEntry(clip: String) {
-        val mediaPath = _database.unpinEntry(clip)
-        if (mediaPath != null && !_database.isMediaPathReferenced(mediaPath)) {
-            _mediaManager.deleteMedia(mediaPath)
+    fun unpinEntry(clip: String, mediaPath: String? = null) {
+        val removedPath = _database.unpinEntry(clip, mediaPath)
+        if (removedPath != null && !_database.isMediaPathReferenced(removedPath)) {
+            _mediaManager.deleteMedia(removedPath)
         }
         _listener?.on_clipboard_history_change()
     }
@@ -729,17 +729,17 @@ class ClipboardHistoryService private constructor(ctx: Context) {
     }
 
     /** Remove content from todo list (removes from todo_entries; history copy unaffected) */
-    fun removeFromTodo(clip: String) {
-        val mediaPath = _database.removeTodoEntry(clip)
-        if (mediaPath != null && !_database.isMediaPathReferenced(mediaPath)) {
-            _mediaManager.deleteMedia(mediaPath)
+    fun removeFromTodo(clip: String, mediaPath: String? = null) {
+        val removedPath = _database.removeTodoEntry(clip, mediaPath)
+        if (removedPath != null && !_database.isMediaPathReferenced(removedPath)) {
+            _mediaManager.deleteMedia(removedPath)
         }
         _listener?.on_clipboard_history_change()
     }
 
     /** Update todo entry status (active/planned/completed) */
-    fun setTodoStatus(clip: String, status: String) {
-        val updated = _database.setTodoEntryStatus(clip, status)
+    fun setTodoStatus(clip: String, status: String, mediaPath: String? = null) {
+        val updated = _database.setTodoEntryStatus(clip, status, mediaPath)
         if (updated) _listener?.on_clipboard_history_change()
     }
 
@@ -791,15 +791,15 @@ class ClipboardHistoryService private constructor(ctx: Context) {
     // ─── Tag management wrappers (database methods exist, service exposes + notifies) ───
 
     /** Set tags for a pinned entry. Returns true if updated. */
-    fun setPinnedTags(clip: String, tags: List<String>): Boolean {
-        val updated = _database.setPinnedEntryTags(clip, tags)
+    fun setPinnedTags(clip: String, tags: List<String>, mediaPath: String? = null): Boolean {
+        val updated = _database.setPinnedEntryTags(clip, tags, mediaPath)
         if (updated) _listener?.on_clipboard_history_change()
         return updated
     }
 
     /** Set tags for a todo entry. Returns true if updated. */
-    fun setTodoTags(clip: String, tags: List<String>): Boolean {
-        val updated = _database.setTodoEntryTags(clip, tags)
+    fun setTodoTags(clip: String, tags: List<String>, mediaPath: String? = null): Boolean {
+        val updated = _database.setTodoEntryTags(clip, tags, mediaPath)
         if (updated) _listener?.on_clipboard_history_change()
         return updated
     }
@@ -1436,16 +1436,17 @@ class ClipboardHistoryService private constructor(ctx: Context) {
  * Delete [clip] from [tab]'s own table only — what a row's delete does on that tab (the
  * edit-mode / media delete button and GH #175(2) swipe-to-delete). Pinned and Todos are
  * independent COPY tables, so the same text elsewhere stays; each path removes the media
- * file once no table references it, and notifies the listener.
+ * file once no table references it, and notifies the listener. [mediaPath] is the row's own
+ * file: several pictures can share one display name, and only this one may go.
  *
  * An extension rather than a member on purpose: it is pure dispatch onto the three per-tab
  * members, and as a static call it still reaches them on a mocked service, so tests keep
  * verifying the real per-tab delete instead of a stubbed wrapper.
  */
-fun ClipboardHistoryService.removeFromTab(tab: ClipboardTab, clip: String) {
+fun ClipboardHistoryService.removeFromTab(tab: ClipboardTab, clip: String, mediaPath: String? = null) {
     when (tab) {
-        ClipboardTab.HISTORY -> removeHistoryEntry(clip)
-        ClipboardTab.PINNED -> unpinEntry(clip)
-        ClipboardTab.TODOS -> removeFromTodo(clip)
+        ClipboardTab.HISTORY -> removeHistoryEntry(clip, mediaPath)
+        ClipboardTab.PINNED -> unpinEntry(clip, mediaPath)
+        ClipboardTab.TODOS -> removeFromTodo(clip, mediaPath)
     }
 }

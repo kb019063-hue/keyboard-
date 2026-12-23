@@ -1402,7 +1402,6 @@
     <string name="privacy_error_loading_data">Error sa pag-load ng data: %1$s</string>
     <string name="privacy_error_loading_stats">Error sa pag-load ng stats: %1$s</string>
     <string name="privacy_perf_stats_exported">Na-export ang performance stats</string>
-    <string name="privacy_export_open_failed">Hindi mabuksan ang file para sulatan</string>
     <string name="backup_headless_init_failed">Error sa pag-initialize: %1$s</string>
     <string name="backup_headless_no_password">Magtakda muna ng password ng backup sa Mga Setting → Backup at Restore</string>
     <string name="backup_headless_throttled">Nilimitahan ang backup action — subukan ulit mamaya</string>

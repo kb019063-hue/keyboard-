@@ -416,7 +416,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
 
     /** Whether [entry] of the current tab is hidden by a pending deletion. */
     private fun isPendingDeletion(entry: ClipboardEntry): Boolean =
-        pendingDeletion?.hides(currentTab, entry.content) == true
+        pendingDeletion?.hides(currentTab, entry.content, entry.mediaPath) == true
 
     /** Delete the pending row now because of [reason]; a no-op when nothing is pending. */
     private fun commitPendingDeletion(reason: ClipboardPendingDeletion.CommitReason) {
@@ -440,12 +440,12 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         ) return false
         val pending = pendingDeletion
         if (pending == null) {
-            service?.removeFromTab(currentTab, entry.content)
+            service?.removeFromTab(currentTab, entry.content, entry.mediaPath)
             expandedStates.remove(entryKey(entry))
             loadDataAsync()
         } else {
             expandedStates.remove(entryKey(entry))
-            pending.begin(currentTab, entry.content)
+            pending.begin(currentTab, entry.content, entry.mediaPath)
         }
         return true
     }
@@ -457,7 +457,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
      */
     fun onPendingDeletionChanged(change: ClipboardPendingDeletion.Change, pending: ClipboardPendingDeletion.Pending) {
         if (change == ClipboardPendingDeletion.Change.COMMITTED && pending.tab == currentTab) {
-            history = history.filterNot { it.content == pending.content }
+            history = history.filterNot { pending.isRow(it.content, it.mediaPath) }
         }
         applyFilter(resetView = false)
     }
@@ -670,7 +670,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
     private fun applyFilter(resetView: Boolean = true) {
         if (resetView) commitPendingDeletion(ClipboardPendingDeletion.CommitReason.FILTER_CHANGE)
         filterJob?.cancel()
-        val pending = pendingDeletion?.pending?.takeIf { it.tab == currentTab }?.content
+        val pending = pendingDeletion?.pending?.takeIf { it.tab == currentTab }
         val source = history
         val query = searchFilter
         val regex = regexMode
@@ -712,7 +712,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             val result = ArrayList<ClipboardEntry>()
             for (entry in source) {
                 checkCancelled()
-                if (pending != null && entry.content == pending) continue
+                if (pending != null && pending.isRow(entry.content, entry.mediaPath)) continue
                 if (!ClipboardSizePolicy.matches(entry.sizeBytes, min, max)) continue
                 if (query.isNotEmpty()) {
                     if (regex) {
@@ -755,8 +755,8 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         // matching" and the bulk actions, and `filterPending` closes those. A swiped row is
         // the one thing that cannot wait for the scan: take it off the screen now.
         val shown = filteredHistory
-        if (pending != null && shown.any { it.content == pending }) {
-            filteredHistory = shown.filterNot { it.content == pending }
+        if (pending != null && shown.any { pending.isRow(it.content, it.mediaPath) }) {
+            filteredHistory = shown.filterNot { pending.isRow(it.content, it.mediaPath) }
             applyPagination()
         } else {
             onResultsChanged?.invoke()
@@ -864,7 +864,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             }
             ClipboardTab.PINNED -> {
                 // Unpin from pinned tab
-                service?.unpinEntry(entry.content)
+                service?.unpinEntry(entry.content, entry.mediaPath)
             }
             ClipboardTab.TODOS -> {
                 // Pin todo item (can be both pinned and todo)
@@ -896,7 +896,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             }
             ClipboardTab.TODOS -> {
                 // Remove from todos
-                service?.removeFromTodo(entry.content)
+                service?.removeFromTodo(entry.content, entry.mediaPath)
             }
         }
         loadDataAsync()
@@ -912,7 +912,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             cancelEdit()
         }
         // Same per-tab service path as the swipe's deferred delete (media files cleaned up there).
-        service?.removeFromTab(currentTab, entry.content)
+        service?.removeFromTab(currentTab, entry.content, entry.mediaPath)
         expandedStates.remove(entryKey(entry))
         loadDataAsync()
     }
@@ -1688,7 +1688,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             TodoEntry.STATUS_COMPLETED -> TodoEntry.STATUS_ACTIVE
             else -> TodoEntry.STATUS_ACTIVE
         }
-        service?.setTodoStatus(entry.content, next)
+        service?.setTodoStatus(entry.content, next, entry.mediaPath)
         loadDataAsync()
     }
 
@@ -2396,7 +2396,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
                     // Toggle between active and completed
                     val newStatus = if (entry.todoStatus == TodoEntry.STATUS_COMPLETED)
                         TodoEntry.STATUS_ACTIVE else TodoEntry.STATUS_COMPLETED
-                    service?.setTodoStatus(entry.content, newStatus)
+                    service?.setTodoStatus(entry.content, newStatus, entry.mediaPath)
                     loadDataAsync()
                 }
             }

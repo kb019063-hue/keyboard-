@@ -1413,7 +1413,6 @@
     <string name="privacy_error_loading_data">Erreur lors du chargement des données : %1$s</string>
     <string name="privacy_error_loading_stats">Erreur lors du chargement des statistiques : %1$s</string>
     <string name="privacy_perf_stats_exported">Statistiques de performance exportées</string>
-    <string name="privacy_export_open_failed">Impossible d\'ouvrir le fichier en écriture</string>
     <string name="backup_headless_init_failed">Erreur d\'initialisation : %1$s</string>
     <string name="backup_headless_no_password">Définissez d\'abord un mot de passe de sauvegarde dans Paramètres → Sauvegarder &amp; Restaurer</string>
     <string name="backup_headless_throttled">Action de sauvegarde limitée — réessayez dans un instant</string>

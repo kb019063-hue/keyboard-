@@ -2413,18 +2413,18 @@ class Config private constructor(
                     val custom_layout = safeGetString(prefs, "custom_layout", "")
                     if (custom_layout.isNotEmpty())
                         l.add(LayoutsPreference.CustomLayout.parse(custom_layout))
-                    LayoutsPreference.save_to_preferences(e, l)
-                    // Fallthrough to case 1
-                    val add_number_row = prefs.getBoolean("number_row", false)
-                    e.putString("number_row", if (add_number_row) "no_symbols" else "no_number_row")
+                    // Present already when a backup was imported before the keyboard first ran.
+                    if (!prefs.contains(LayoutsPreference.KEY)) LayoutsPreference.save_to_preferences(e, l)
+                    // Fallthrough to case 1. Every new install passes here too: with nothing
+                    // stored there is nothing to migrate, and Defaults.NUMBER_ROW applies.
+                    migratedNumberRow(prefs, whenAbsent = null)?.let { e.putString("number_row", it) }
                     // Fallthrough to case 2
                     if (!prefs.contains("number_entry_layout")) {
                         e.putString("number_entry_layout", if (prefs.getBoolean("pin_entry_enabled", true)) "pin" else "number")
                     }
                 }
                 1 -> {
-                    val add_number_row = prefs.getBoolean("number_row", false)
-                    e.putString("number_row", if (add_number_row) "no_symbols" else "no_number_row")
+                    migratedNumberRow(prefs, whenAbsent = "no_number_row")?.let { e.putString("number_row", it) }
                     // Fallthrough to case 2
                     if (!prefs.contains("number_entry_layout")) {
                         e.putString("number_entry_layout", if (prefs.getBoolean("pin_entry_enabled", true)) "pin" else "number")
@@ -2437,6 +2437,19 @@ class Config private constructor(
                 }
             }
             e.apply()
+        }
+
+        /**
+         * The value to store for the old boolean `number_row`, or null to leave the key alone.
+         * It is a string already when Settings or an import wrote it before this ran.
+         */
+        private fun migratedNumberRow(prefs: SharedPreferences, whenAbsent: String?): String? {
+            if (!prefs.contains("number_row")) return whenAbsent
+            return try {
+                if (prefs.getBoolean("number_row", false)) "no_symbols" else "no_number_row"
+            } catch (e: ClassCastException) {
+                null
+            }
         }
 
         /**

@@ -307,6 +307,29 @@ class SettingsImportPlanBuilderTest {
     }
 
     @Test
+    fun aValueTheKeyboardCannotReadIsSkippedNotStored() {
+        val json = """{"preferences":{
+            "autocapitalisation":1, "swipe_typing_enabled":"true",
+            "swipe_trail_color":"red", "custom_border_radius":true, "sound_enabled":true}}"""
+        val plan = SettingsImportPlanBuilder.fromJson(json, emptyMap(), screen)
+
+        assertThat(plan.parseSkippedKeys.map { it.key }).containsExactly(
+            "autocapitalisation", "swipe_typing_enabled", "swipe_trail_color", "custom_border_radius"
+        )
+        assertThat(plan.changes.map { it.key }).doesNotContain("autocapitalisation")
+    }
+
+    @Test
+    fun oneDamagedLayoutListDoesNotFailTheImport() {
+        val json = """{"preferences":{"layouts":"[{broken", "extra_keys":{}, "keyboard_opacity":55}}"""
+        val plan = SettingsImportPlanBuilder.fromJson(json, mapOf("extra_keys" to "{broken"), screen)
+
+        assertThat(plan.parseSkippedKeys.map { it.key }).containsExactly("layouts")
+        // The copy stored on this device is the damaged one here; the backup may replace it.
+        assertThat(plan.changes.map { it.key }).containsExactly("extra_keys", "keyboard_opacity")
+    }
+
+    @Test
     fun shortSwipeSection_recordsSizeAndRawJson() {
         val ssJson = """{"q":{"up":"DEL"}}"""
         val json = """{"preferences":{}, "short_swipe_customizations":$ssJson}"""

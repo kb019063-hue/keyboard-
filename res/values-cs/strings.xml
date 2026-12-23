@@ -1416,7 +1416,6 @@
     <string name="privacy_error_loading_data">Chyba při načítání dat: %1$s</string>
     <string name="privacy_error_loading_stats">Chyba při načítání statistik: %1$s</string>
     <string name="privacy_perf_stats_exported">Statistiky výkonu exportovány</string>
-    <string name="privacy_export_open_failed">Soubor se nepodařilo otevřít pro zápis</string>
     <string name="backup_headless_init_failed">Chyba při inicializaci: %1$s</string>
     <string name="backup_headless_no_password">Nejprve nastavte heslo zálohy v Nastavení → Záloha &amp; obnovení</string>
     <string name="backup_headless_throttled">Akce zálohy omezena — zkuste to za chvíli znovu</string>

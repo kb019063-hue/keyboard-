@@ -1403,7 +1403,6 @@
     <string name="privacy_error_loading_data">Erro ao carregar os dados: %1$s</string>
     <string name="privacy_error_loading_stats">Erro ao carregar as estatísticas: %1$s</string>
     <string name="privacy_perf_stats_exported">Estatísticas de desempenho exportadas</string>
-    <string name="privacy_export_open_failed">Não foi possível abrir o arquivo para gravação</string>
     <string name="backup_headless_init_failed">Erro ao inicializar: %1$s</string>
     <string name="backup_headless_no_password">Primeiro defina uma senha de backup em Configurações → Backup e restauração</string>
     <string name="backup_headless_throttled">Ação de backup limitada — tente novamente em instantes</string>

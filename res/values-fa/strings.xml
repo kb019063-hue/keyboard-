@@ -1428,7 +1428,6 @@
     <string name="privacy_error_loading_data">خطا در بارگذاری داده‌ها: %1$s</string>
     <string name="privacy_error_loading_stats">خطا در بارگذاری آمار: %1$s</string>
     <string name="privacy_perf_stats_exported">آمار کارایی برون‌بری شد</string>
-    <string name="privacy_export_open_failed">باز کردن فایل برای نوشتن ممکن نشد</string>
     <string name="backup_headless_init_failed">خطا در راه‌اندازی: %1$s</string>
     <string name="backup_headless_no_password">ابتدا در تنظیمات ← پشتیبان‌گیری و بازیابی یک گذرواژهٔ پشتیبان تعیین کنید</string>
     <string name="backup_headless_throttled">درخواست پشتیبان‌گیری محدود شد — کمی بعد دوباره تلاش کنید</string>

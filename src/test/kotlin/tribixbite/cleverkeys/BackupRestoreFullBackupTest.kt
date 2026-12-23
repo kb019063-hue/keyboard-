@@ -196,7 +196,7 @@ class BackupRestoreFullBackupTest {
         val uri = mockk<Uri>(relaxed = true)
         every { uri.scheme } returns "content"
         every { uri.lastPathSegment } returns "cleverkeys_full_backup_2026-05-21.zip"
-        every { contentResolver.openOutputStream(uri) } returns capturedOutput
+        every { contentResolver.openOutputStream(uri, "wt") } returns capturedOutput
         return uri
     }
 

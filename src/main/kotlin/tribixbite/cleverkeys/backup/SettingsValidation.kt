@@ -283,6 +283,13 @@ object SettingsValidation {
         if (key == "custom_terminal_packages" && value !is PrefValue.Str) {
             return "expected String"
         }
+        // The keyboard reads these with getBoolean/getInt, which THROW on another stored type, and
+        // it does so while starting: one such value in a hand-edited backup stopped it for good.
+        when (lookupDefault(key)) {
+            is PrefValue.Bool -> if (value !is PrefValue.Bool) return "expected Bool"
+            is PrefValue.IntV -> if (value is PrefValue.Bool || value is PrefValue.Str) return "expected Int"
+            else -> Unit
+        }
         return when (value) {
             is PrefValue.Bool -> validateBool(key, value.v)
             is PrefValue.IntV -> validateInt(key, value.v)

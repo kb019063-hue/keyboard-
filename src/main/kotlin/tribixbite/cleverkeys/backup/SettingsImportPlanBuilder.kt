@@ -278,7 +278,9 @@ object SettingsImportPlanBuilder {
             val canonical = when {
                 element.isJsonObject || element.isJsonArray -> element.toString()
                 element.isJsonPrimitive && element.asJsonPrimitive.isString ->
-                    JsonParser.parseString(element.asString).toString()
+                    // One damaged entry is a skipped row, not a failed restore.
+                    runCatching { JsonParser.parseString(element.asString).toString() }.getOrNull()
+                        ?: return null
                 else -> return null
             }
             return PrefValue.JsonBlob(canonical)
@@ -337,7 +339,9 @@ object SettingsImportPlanBuilder {
     private fun currentToPrefValue(value: Any?, isJsonBlob: Boolean): PrefValue {
         if (value == null) return PrefValue.Unset
         return when {
-            isJsonBlob && value is String -> PrefValue.JsonBlob(JsonParser.parseString(value).toString())
+            // Damaged on this device: compare it as text, so the backup's copy can replace it.
+            isJsonBlob && value is String -> runCatching { JsonParser.parseString(value).toString() }
+                .fold({ PrefValue.JsonBlob(it) }, { PrefValue.Str(value) })
             value is Boolean -> PrefValue.Bool(value)
             value is Int -> PrefValue.IntV(value)
             value is Float -> PrefValue.FloatV(value)

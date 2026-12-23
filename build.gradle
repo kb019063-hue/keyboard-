@@ -1631,6 +1631,8 @@ tasks.register('runMockTests', JavaExec) {
     // #147/#87 (2026-10-20): "short swipes only" — past the minimum distance every gesture is
     // its direction's subkey, never a word swipe or a tap of the start key; OFF unchanged.
     'tribixbite.cleverkeys.PointersShortSwipesOnlyTest',
+    'tribixbite.cleverkeys.ExportFileTest',
+    'tribixbite.cleverkeys.NumberRowMigrationTest',
     'tribixbite.cleverkeys.PointersSwipeStartKeyTest',
     'tribixbite.cleverkeys.ReleaseClaimKeyModifierTest',
     // gh #187: macron-below / ring-below dead keys through the real compose data.

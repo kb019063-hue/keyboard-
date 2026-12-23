@@ -1443,7 +1443,6 @@
     <string name="privacy_error_loading_data">Errore durante il caricamento dei dati: %1$s</string>
     <string name="privacy_error_loading_stats">Errore durante il caricamento delle statistiche: %1$s</string>
     <string name="privacy_perf_stats_exported">Statistiche delle prestazioni esportate</string>
-    <string name="privacy_export_open_failed">Impossibile aprire il file in scrittura</string>
     <string name="backup_headless_init_failed">Errore di inizializzazione: %1$s</string>
     <string name="backup_headless_no_password">Imposta prima una password di backup in Impostazioni → Backup e ripristino</string>
     <string name="backup_headless_throttled">Azione di backup limitata — riprova tra un momento</string>

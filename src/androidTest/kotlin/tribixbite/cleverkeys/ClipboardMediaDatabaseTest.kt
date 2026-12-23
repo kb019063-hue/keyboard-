@@ -52,6 +52,50 @@ class ClipboardMediaDatabaseTest {
         db.writableDatabase.delete("todo_entries", null, null)
     }
 
+    @Test
+    fun picturesSharingANameAreSeparateRows() {
+        assertTrue(db.addMediaClipboardEntry("image.png", futureExpiry, "image/png", testThumbnail, "media/a.png", "hash-a"))
+        assertTrue(db.addMediaClipboardEntry("image.png", futureExpiry, "image/png", testThumbnail, "media/b.png", "hash-b"))
+        for (path in listOf("media/a.png", "media/b.png")) {
+            assertTrue("pin $path", db.pinEntry("image.png", mimeType = "image/png", mediaPath = path))
+            assertTrue("todo $path", db.addTodoEntry("image.png", mimeType = "image/png", mediaPath = path))
+        }
+        assertFalse("the same picture twice", db.pinEntry("image.png", mimeType = "image/png", mediaPath = "media/a.png"))
+
+        assertEquals("media/a.png", db.removeClipboardEntry("image.png", "media/a.png"))
+        assertEquals("media/b.png", db.getActiveClipboardEntries().single().mediaPath)
+        assertEquals("media/a.png", db.unpinEntry("image.png", "media/a.png"))
+        assertEquals("media/b.png", db.getPinnedEntries().single().mediaPath)
+
+        assertTrue(db.setTodoEntryStatus("image.png", TodoEntry.STATUS_COMPLETED, "media/b.png"))
+        assertEquals(TodoEntry.STATUS_ACTIVE, db.getTodoEntries().single { it.mediaPath == "media/a.png" }.todoStatus)
+        assertTrue(db.setTodoEntryTags("image.png", listOf("work"), "media/b.png"))
+        assertEquals(emptyList<String>(), db.getTodoEntries().single { it.mediaPath == "media/a.png" }.tags)
+        assertEquals("media/a.png", db.removeTodoEntry("image.png", "media/a.png"))
+        assertEquals("media/b.png", db.getTodoEntries().single().mediaPath)
+    }
+
+    /** Both used to share the hash of their name, so a restore kept only the first. */
+    @Test
+    fun aRestoreKeepsEveryPictureThatSharesAName() {
+        for (path in listOf("media/a.png", "media/b.png")) {
+            db.pinEntry("image.png", mimeType = "image/png", mediaPath = path)
+            db.addTodoEntry("image.png", mimeType = "image/png", mediaPath = path)
+        }
+        val backup = db.exportToJSON()!!
+        for (path in listOf("media/a.png", "media/b.png")) {
+            db.unpinEntry("image.png", path)
+            db.removeTodoEntry("image.png", path)
+        }
+
+        db.importFromJSON(backup)
+        db.importFromJSON(backup)
+
+        assertEquals(setOf("media/a.png", "media/b.png"), db.getPinnedEntries().map { it.mediaPath }.toSet())
+        assertEquals(2, db.getPinnedEntries().size)
+        assertEquals(2, db.getTodoEntries().size)
+    }
+
     /** Emulator-only: foreground access to the real Android clipboard, preserving all DB tabs. */
     @Test
     fun clearSystemClipboardPreservesSavedMediaAndCopies() {

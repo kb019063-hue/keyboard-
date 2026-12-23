@@ -1390,7 +1390,6 @@
     <string name="privacy_error_loading_data">Fout bij laden van gegevens: %1$s</string>
     <string name="privacy_error_loading_stats">Fout bij laden van statistieken: %1$s</string>
     <string name="privacy_perf_stats_exported">Prestatiestatistieken geëxporteerd</string>
-    <string name="privacy_export_open_failed">Kon bestand niet openen om te schrijven</string>
     <string name="backup_headless_init_failed">Fout bij initialiseren: %1$s</string>
     <string name="backup_headless_no_password">Stel eerst een back-upwachtwoord in via Instellingen → Back-up &amp; herstel</string>
     <string name="backup_headless_throttled">Back-upactie vertraagd – probeer het zo opnieuw</string>

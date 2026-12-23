@@ -18,7 +18,8 @@ import tribixbite.cleverkeys.ClipboardTab
  * Memory only — if Android kills the keyboard process inside the window, the hide is lost and
  * the entry simply stays (nothing was deleted yet). That is the accepted failure mode.
  *
- * Identity is the tab plus the row's content: content is the key every per-tab delete uses
+ * Identity is the tab, the row's content and, for a picture, its file (apps reuse display
+ * names, so two pictures can have the same content). That is the key every per-tab delete uses
  * (`removeHistoryEntry` / `unpinEntry` / `removeFromTodo`), and Pinned and Todos are
  * independent COPY tables, so the same text on another tab is a different row and stays.
  *
@@ -40,8 +41,11 @@ class ClipboardPendingDeletion(
         fun cancel()
     }
 
-    /** The hidden row: its tab and content (the per-tab delete key). */
-    data class Pending(val tab: ClipboardTab, val content: String)
+    /** The hidden row: its tab, content and media file (the per-tab delete key). */
+    data class Pending(val tab: ClipboardTab, val content: String, val mediaPath: String? = null) {
+        fun isRow(content: String, mediaPath: String?): Boolean =
+            this.content == content && this.mediaPath == mediaPath
+    }
 
     /** What happened to the pending row, reported to [listener]. */
     enum class Change {
@@ -81,18 +85,18 @@ class ClipboardPendingDeletion(
     private var timer: Cancellable? = null
 
     /** Whether the row with [content] on [tab] is hidden. */
-    fun hides(tab: ClipboardTab, content: String): Boolean {
+    fun hides(tab: ClipboardTab, content: String, mediaPath: String? = null): Boolean {
         val p = pending ?: return false
-        return p.tab == tab && p.content == content
+        return p.tab == tab && p.isRow(content, mediaPath)
     }
 
     /**
      * Hide the row with [content] on [tab] and arm the undo window. A row already pending is
      * committed first ([CommitReason.NEXT_SWIPE]): only the latest swipe can be undone.
      */
-    fun begin(tab: ClipboardTab, content: String): Pending {
+    fun begin(tab: ClipboardTab, content: String, mediaPath: String? = null): Pending {
         commitNow(CommitReason.NEXT_SWIPE)
-        val p = Pending(tab, content)
+        val p = Pending(tab, content, mediaPath)
         pending = p
         // Identity check: a timer that survived a cancel race can never commit a LATER row.
         timer = scheduler.schedule(windowMs) { if (pending === p) commitNow(CommitReason.TIMEOUT) }

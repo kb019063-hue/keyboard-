@@ -1,5 +1,6 @@
 package tribixbite.cleverkeys.ui.settings.io
 
+import tribixbite.cleverkeys.openForExport
 import android.net.Uri
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
@@ -148,7 +149,7 @@ internal fun SettingsActivity.performPerfStatsExport(uri: Uri) {
     val _self = this
     lifecycleScope.launch {
         try {
-            contentResolver.openOutputStream(uri)?.use { outputStream ->
+            contentResolver.openForExport(uri).use { outputStream ->
                 val stats = SwipePerformanceStats.getInstance(_self)
                 val json = org.json.JSONObject().apply {
                     put("export_timestamp", System.currentTimeMillis())
@@ -168,7 +169,7 @@ internal fun SettingsActivity.performPerfStatsExport(uri: Uri) {
                     writer.write(json.toString(2))
                 }
                 Toast.makeText(_self, R.string.privacy_perf_stats_exported, Toast.LENGTH_SHORT).show()
-            } ?: throw java.io.IOException(getString(R.string.privacy_export_open_failed))
+            }
         } catch (e: Exception) {
             toastExportFailed(e)
         }
