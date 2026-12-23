@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Run the tests in src/androidTest that need a device, on the emulator emulator-smoke.sh just used.
 #
-# GATE classes decide the result. The REPORT classes were written long ago and no workflow had ever
-# run them, so they are reported and do not fail the job.
+# Every class listed can fail the job. No workflow ran src/androidTest before 2026-12-22, so a class
+# not listed here has not been run in this repository: expect to fix it before adding it.
 #
 # The development sandbox cannot read CI logs, only annotations, and a step keeps about ten of
 # each kind. Hence one line per class, collected in artifacts/instrumented.txt for the workflow's
@@ -16,8 +16,8 @@ OUT="${OUT:-artifacts}"
 RES="$OUT/instrumented.txt"
 mkdir -p "$OUT"; : > "$RES"
 
-GATE=(LiveKeyboardInstrumentedTest)
-REPORT=(
+CLASSES=(
+  LiveKeyboardInstrumentedTest
   ClipboardMediaDatabaseTest ClipboardDatabaseTest ClipboardDatabaseV5MigrationTest
   ClipboardPaneTintTest ClipboardThemeColorTest ContentPaneGapTest EmojiSearchTest
   DictionaryManagerTest DirectBootInstrumentedTest BackspaceUndoInstrumentedTest
@@ -40,11 +40,11 @@ done
 
 # 0 only when the class ran to the end with tests in it and none failed.
 run_class() {
-  local kind="$1" class="$2" log="$OUT/instr-$2.log" rc ran why
+  local class="$1" log="$OUT/instr-$1.log" rc ran why
   timeout 180 adb shell am instrument -w -r -e class "$NS.$class" "$RUNNER" > "$log" 2>&1; rc=$?
   ran=$(grep -oE '^OK \([0-9]+ tests?\)' "$log" | head -1 | tr -d '\r')
   if [ -n "$ran" ] && [ "$ran" != "OK (0 tests)" ]; then
-    note "PASS $kind $class: $ran"
+    note "PASS $class: $ran"
     return 0
   fi
   # Each failure as "test: first line of its stack".
@@ -54,13 +54,12 @@ run_class() {
     /^INSTRUMENTATION_RESULT: (shortMsg|longMsg)=/ { printf "%s | ", $0 }
     /^INSTRUMENTATION_FAILED/ { printf "%s | ", $0 }')
   [ "$rc" -eq 124 ] && why="timed out after 180 s | $why"
-  note "FAIL $kind $class: $(grep -oE '^Tests run: .*' "$log" | tr -d '\r') ${why:-$(tail -c 300 "$log" | tr '\n' ' ')}"
+  note "FAIL $class: $(grep -oE '^Tests run: .*' "$log" | tr -d '\r') ${why:-$(tail -c 300 "$log" | tr '\n' ' ')}"
   return 1
 }
 
 failed=0
-for c in "${GATE[@]}"; do run_class gate "$c" || failed=$((failed + 1)); done
-for c in "${REPORT[@]}"; do run_class report-only "$c" || true; done
+for c in "${CLASSES[@]}"; do run_class "$c" || failed=$((failed + 1)); done
 
-note "RESULT gate classes failed: $failed of ${#GATE[@]}"
+note "RESULT classes failed: $failed of ${#CLASSES[@]}"
 [ "$failed" -eq 0 ]

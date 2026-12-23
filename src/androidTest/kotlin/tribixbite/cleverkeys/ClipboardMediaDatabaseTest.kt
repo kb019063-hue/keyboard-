@@ -510,34 +510,27 @@ class ClipboardMediaDatabaseTest {
 
     @Test
     fun testApplySizeLimitBytesReturnsMediaPaths() {
-        // applySizeLimitBytes iterates oldest→newest, accumulating sizes.
-        // Once running total exceeds the limit, ALL subsequent entries are marked for deletion.
-        // Strategy: fill most of 1MB with text entries, then add media entry LAST (newest)
-        // so it falls after the budget is exceeded and gets deleted.
-
-        // Phase 1: fill ~900KB with text entries (oldest)
+        // The oldest clips go until the rest fits (ClipboardSizeLimitPolicy). The picture is the
+        // oldest here, so it goes, and its path comes back for the file to be deleted.
+        db.addMediaClipboardEntry(
+            content = "old_photo_${"Z".repeat(200_000)}",
+            expiryTimestamp = futureExpiry,
+            mimeType = "image/jpeg",
+            thumbnailBlob = testThumbnail,
+            mediaPath = "clipboard_media/0/old_photo.jpg",
+            contentHash = "sha256_old_photo"
+        )
+        Thread.sleep(10)
         for (i in 1..900) {
             db.addClipboardEntry("Fill_${i}_${"Y".repeat(1000)}", futureExpiry) // ~1KB each
             Thread.sleep(1)
         }
-        Thread.sleep(10)
 
-        // Phase 2: add media entry as newest — this tips over 1MB and gets deleted
-        db.addMediaClipboardEntry(
-            content = "late_photo_${"Z".repeat(200_000)}", // ~200KB content pushes total past 1MB
-            expiryTimestamp = futureExpiry,
-            mimeType = "image/jpeg",
-            thumbnailBlob = testThumbnail,
-            mediaPath = "clipboard_media/0/late_photo.jpg",
-            contentHash = "sha256_late_photo"
-        )
-
-        // Total: ~900KB text + ~200KB media = ~1.1MB > 1MB limit
-        // The media entry is newest, so it's the one tipping over the budget
+        // ~200KB + ~900KB is over the 1MB limit
         val (removed, mediaPaths) = db.applySizeLimitBytes(1)
         assertTrue("Should delete entries that pushed over limit", removed > 0)
         assertTrue("Should return media path of deleted media entry",
-            mediaPaths.contains("clipboard_media/0/late_photo.jpg"))
+            mediaPaths.contains("clipboard_media/0/old_photo.jpg"))
     }
 
     @Test

@@ -47,8 +47,8 @@ below is here because it already cost someone a day.
   a clean result is a reason to push, never a substitute for the run. Its README section says
   how to read the output.
 - **Device tests run after the emulator smoke.** `scripts/ci/instrumented.sh` runs
-  `LiveKeyboardInstrumentedTest`, which can fail the job, and ten older `src/androidTest` classes,
-  which are only reported. Read the "Device tests" annotations.
+  `LiveKeyboardInstrumentedTest` and ten older `src/androidTest` classes; any of them fails the
+  job. Read the "Device tests" annotations. The other device test classes have never been run here.
 - **CI runs the tests too.** `build-apk.yml` runs a ~65-class / ~770-test subset on every push;
   `.github/workflows/full-test-suite.yml` runs **all 413 classes / 4,650 tests** nightly, on
   demand, on every push to `main` and on every pull request that targets `main`. Both were green

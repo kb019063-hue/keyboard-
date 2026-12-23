@@ -262,8 +262,7 @@ jobs:
           [ -s artifacts/instrumented.txt ] || { echo "::warning title=Device tests::they did not run"; exit 0; }
           while IFS= read -r line; do
             case "$line" in
-              "FAIL gate"*|"FAIL setup"*) kind=error ;;
-              "FAIL"*) kind=warning ;;
+              "FAIL"*) kind=error ;;
               *) kind=notice ;;
             esac
             echo "::$kind title=Device tests::${line//%/%25}"
