@@ -103,6 +103,8 @@ class PointersShortSwipesOnlyTest {
         tmpDir = File(tmpRoot, "short-swipes-only-${System.nanoTime()}").apply { mkdirs() }
         val context = mockk<Context>(relaxed = true)
         every { context.filesDir } returns tmpDir
+        // Where the mappings are saved: an import that cannot save them fails.
+        every { context.createDeviceProtectedStorageContext() } returns context
         manager = ShortSwipeCustomizationManager::class.java
             .getDeclaredConstructor(Context::class.java)
             .apply { isAccessible = true }
