@@ -76,6 +76,18 @@ internal fun SettingsActivity.handleGifPackShareIntent(intent: Intent?) {
 
 internal fun SettingsActivity.performGifPackImport(uri: Uri, replaceExisting: Boolean = false) {
     val _self = this
+    // One import at a time (audit 2026-12-17). The share target can start this again while the
+    // first import is still unpacking — two shares in quick succession, or a second share arriving
+    // through onNewIntent — and `gifImportInProgress` was read only by the section's buttons, so
+    // nothing here stopped anything. Two runs race on the same packs directory (step 5 removes an
+    // installed pack before copying, so an interleaved pair can leave neither), and the first run's
+    // `finally` clears the flag under the second, which re-enables a third start while two are
+    // still going. The second share is dropped and logged; the user can share again once the first
+    // import reports, and the status line already says "importing".
+    if (gifImportInProgress) {
+        android.util.Log.w(SettingsActivity.TAG, "GIF pack import already running; ignoring $uri")
+        return
+    }
     gifImportInProgress = true
     gifImportStatus = GifImportStatus.Ok(getString(R.string.gif_importing))
     lifecycleScope.launch {
