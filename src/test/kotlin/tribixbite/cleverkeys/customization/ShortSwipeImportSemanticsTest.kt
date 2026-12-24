@@ -266,15 +266,17 @@ class ShortSwipeImportSemanticsTest {
 
     @Test
     fun aFileWithOneUnusableEntryIsCopiedBeforeItIsWrittenWithoutIt() {
-        val original = """{"version":2,"mappings":{"a":{""" +
+        val original = """{"version":2,"mappings":{"z":{""" +
             """"NE":{"displayText":"@","actionType":"TEXT","actionValue":"@"},""" +
-            """"NW":{"displayText":"?","actionType":"NOT_AN_ACTION","actionValue":"?"}}}}"""
+            """"NW":{"actionType":"TEXT"}}}}"""
         stored.writeText(original)
 
         val second = freshManager()
         runBlocking { second.setMapping(existingMapping()) }
 
         assertThat(File(scratch, stored.name + ".unreadable").readText()).isEqualTo(original)
+        // One entry with fields missing used to fail the whole file.
+        assertThat(second.getAllMappings().map { it.keyCode }).contains("z")
     }
 
     @Test

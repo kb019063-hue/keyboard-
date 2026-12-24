@@ -349,6 +349,11 @@ data class ShortSwipeCustomizations(
                     // throw, and they are exactly the "this stored entry is malformed" case.
                     skipped++
                     continue
+                } catch (_: NullPointerException) {
+                    // Gson leaves a field the entry does not have null. One such entry used to
+                    // fail the whole file, and every mapping in it with it.
+                    skipped++
+                    continue
                 }
                 out.add(converted)
             }
