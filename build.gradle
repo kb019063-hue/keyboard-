@@ -893,6 +893,10 @@ tasks.register('runPureTests', JavaExec) {
     // ARC-075 (2026-08-30): the GIF import status is a typed value, so the settings section
     // never classifies a failure by matching English message text.
     'tribixbite.cleverkeys.ui.settings.io.GifImportStatusTest',
+    // 2026-12-17 audit: the Privacy section read the collected-data statistics during
+    // composition (three passes over the swipe table, on the main thread). Pins the
+    // LaunchedEffect + Dispatchers.IO load and the Delete-triggered refresh.
+    'tribixbite.cleverkeys.PrivacyCollectedStatsOffThreadTest',
     // 2026-12-17 audit: two GIF pack imports could run at once — the share target called
     // performGifPackImport without ever reading gifImportInProgress (only the section's button
     // did). Pins the single-flight guard on the path a share takes.

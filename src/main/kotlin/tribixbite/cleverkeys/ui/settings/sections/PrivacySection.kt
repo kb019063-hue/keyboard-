@@ -348,15 +348,30 @@ internal fun SettingsActivity.PrivacySection() {
                 // which collapsed every section and threw away the user's scroll
                 // position — bumping the key re-reads just this block instead.
                 var collectedRefreshKey by remember { mutableIntStateOf(0) }
-                val stats = remember(collectedRefreshKey) {
-                    try {
-                        tribixbite.cleverkeys.ml.SwipeMLDataStore.getInstance(this@PrivacySection).getStatistics()
-                    } catch (e: Exception) {
-                        null
+                // Read OFF the composition thread (audit 2026-12-17). getStatistics() is three
+                // passes over the swipe table — COUNT(*), GROUP BY source, COUNT(DISTINCT
+                // target_word) — and it used to run inside a keyed `remember { }`, i.e. on the
+                // main thread while this section composed. The learned-data counts directly
+                // above already do it right, and loadCollectedDataPage was fixed for exactly this
+                // query ("the reads below ran on the main thread ... none of them is small").
+                var collectedStats by remember { mutableStateOf<tribixbite.cleverkeys.ml.SwipeMLDataStore.DataStatistics?>(null) }
+                var collectedStatsLoaded by remember { mutableStateOf(false) }
+                LaunchedEffect(collectedRefreshKey) {
+                    val appContext = applicationContext
+                    collectedStats = withContext(Dispatchers.IO) {
+                        try {
+                            tribixbite.cleverkeys.ml.SwipeMLDataStore.getInstance(appContext).getStatistics()
+                        } catch (e: Exception) {
+                            null
+                        }
                     }
+                    collectedStatsLoaded = true
                 }
+                // While the read is in flight neither branch renders — a flash of "no swipe data
+                // collected" before the counts land would be a lie, not a placeholder.
+                val stats = collectedStats
 
-                if (stats != null && stats.totalCount > 0) {
+                if (collectedStatsLoaded && stats != null && stats.totalCount > 0) {
                     Text(
                         text = stringResource(
                             R.string.privacy_swipe_stats,
@@ -410,7 +425,7 @@ internal fun SettingsActivity.PrivacySection() {
                             Text(stringResource(R.string.common_delete))
                         }
                     }
-                } else {
+                } else if (collectedStatsLoaded) {
                     Text(
                         text = stringResource(R.string.privacy_no_swipe_data),
                         fontSize = 12.sp,
