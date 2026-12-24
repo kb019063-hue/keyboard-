@@ -57,6 +57,36 @@ sealed interface GifImportStatus {
     }
 }
 
+/**
+ * Whether an incoming intent is a GIF-pack share, and whether a *re-created* activity may still
+ * act on one (audit 2026-12-17).
+ *
+ * `SettingsActivity.onCreate` handled the share intent unconditionally. `onCreate` runs again
+ * after every configuration change — rotation, dark mode, font size, split screen — and Android
+ * re-delivers the SAME creation intent, so each of those re-ran [performGifPackImport] on the
+ * shared ZIP: the pack was imported again, an installed pack re-opened the "already installed —
+ * replace?" dialog on every rotation, and a rotation during a running import started a second,
+ * concurrent one.
+ *
+ * A share is consumed once, on a fresh creation; a re-created activity has nothing left to do with
+ * it. The action strings are spelled out so this stays Android-free and testable on the host JVM
+ * (`GifPackShareActionTest`), beside [GifImportStatus].
+ */
+object GifPackShareAction {
+    const val SEND = "android.intent.action.SEND"
+    const val VIEW = "android.intent.action.VIEW"
+
+    fun isPackShare(action: String?): Boolean = action == SEND || action == VIEW
+
+    /**
+     * @param isRecreated [Activity.onCreate]'s `savedInstanceState != null`: this instance was
+     *   rebuilt after a configuration change, so the share that started the screen was already
+     *   consumed.
+     */
+    fun mayConsume(isRecreated: Boolean, action: String?): Boolean =
+        !isRecreated && isPackShare(action)
+}
+
 // GIF pack share intent handling (for ACTION_SEND / ACTION_VIEW with ZIP)
 
 internal fun SettingsActivity.handleGifPackShareIntent(intent: Intent?) {

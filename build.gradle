@@ -893,6 +893,10 @@ tasks.register('runPureTests', JavaExec) {
     // ARC-075 (2026-08-30): the GIF import status is a typed value, so the settings section
     // never classifies a failure by matching English message text.
     'tribixbite.cleverkeys.ui.settings.io.GifImportStatusTest',
+    // 2026-12-17 audit: a shared GIF pack was re-imported on every configuration change, because
+    // onCreate handled the creation intent unconditionally. The consume-once rule, plus the
+    // wiring that keeps onNewIntent's live path.
+    'tribixbite.cleverkeys.ui.settings.io.GifPackShareActionTest',
     'tribixbite.cleverkeys.BackspaceUndoTest',
     'tribixbite.cleverkeys.ClipboardPaginationTest',
     'tribixbite.cleverkeys.ClipboardFixesJvmTest',

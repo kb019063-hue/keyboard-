@@ -38,6 +38,7 @@ import tribixbite.cleverkeys.ui.settings.io.CreateBackupDocument
 import tribixbite.cleverkeys.ui.settings.io.applyPlannedDictionaries
 import tribixbite.cleverkeys.ui.settings.io.applyPlannedSettings
 import tribixbite.cleverkeys.ui.settings.io.handleCustomRulesPicked
+import tribixbite.cleverkeys.ui.settings.io.GifPackShareAction
 import tribixbite.cleverkeys.ui.settings.io.handleGifPackShareIntent
 import tribixbite.cleverkeys.ui.settings.io.performClipboardExport
 import tribixbite.cleverkeys.ui.settings.io.performClipboardImport
@@ -860,8 +861,18 @@ class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPreferen
         // Load current settings
         loadCurrentSettings()
 
-        // Handle share intent for GIF pack ZIP import
-        handleGifPackShareIntent(intent)
+        // Handle share intent for GIF pack ZIP import — once per share. onCreate runs again after
+        // every configuration change (rotation, dark mode, font size, split screen) with the SAME
+        // creation intent, so an unguarded call imported the shared pack again each time, re-opened
+        // the "already installed — replace?" dialog, and could start a second concurrent import of
+        // a file the first one was still reading. See [GifPackShareAction].
+        if (GifPackShareAction.mayConsume(
+                isRecreated = savedInstanceState != null,
+                action = intent?.action
+            )
+        ) {
+            handleGifPackShareIntent(intent)
+        }
 
         // `scroll_to` extra: expand a named section + scroll/highlight on launch.
         // Used by [BackupRestoreActivity] when redirected without a known intent
