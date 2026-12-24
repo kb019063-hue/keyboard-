@@ -179,25 +179,33 @@ class PrivacyDataSurfaceDriftTest {
     }
 
     /**
-     * The stats block is computed in a keyless `remember { }`, so the collected-swipe
-     * count is frozen for the whole composition: deleting every row leaves the old
-     * count and the export buttons on screen until the activity is recreated. A
-     * refresh key is the minimum honest wiring for a viewer that also owns a Delete
-     * button.
+     * The stats block used to be a keyless `remember { }`, so the collected-swipe count was frozen
+     * for the whole composition: deleting every row left the old count and the export buttons on
+     * screen until the activity was recreated. A refresh key is the minimum honest wiring for a
+     * viewer that also owns a Delete button.
+     *
+     * 2026-12-17 (audit item 44): the read was moved off the composition thread, so the key now
+     * keys a `LaunchedEffect` instead of a `remember` (see `PrivacyCollectedStatsOffThreadTest`).
+     * The pin is unchanged in intent — the read must be KEYED on that counter, and Delete must bump
+     * it — so this accepts either shape and still fails on an unkeyed one.
      */
     @Test
     fun theCollectedDataViewerRefreshesAfterItsOwnDeleteAction() {
         val section = read("ui/settings/sections/PrivacySection.kt")
-        val statsRemember = Regex(
-            """remember\s*(\([^)]*\))?\s*\{[^}]*SwipeMLDataStore[\s\S]{0,200}?getStatistics\("""
+        val keyedRead = Regex(
+            """(?:remember|LaunchedEffect)\s*\(\s*collectedRefreshKey\s*\)[\s\S]{0,400}?\.getStatistics\("""
         ).find(section)
-        checkNotNull(statsRemember) {
-            "Swipe-stats remember block not found in PrivacySection.kt — re-point this test."
+        checkNotNull(keyedRead) {
+            "No refresh-keyed SwipeMLDataStore read in PrivacySection.kt — re-point this test."
         }
+        assertWithMessage("Delete no longer bumps the key the statistics read is keyed on")
+            .that(section).contains("deleteCollectedData { collectedRefreshKey++ }")
         assertWithMessage(
-            "getStatistics() is cached in a keyless remember{}, so the count and the " +
+            "the statistics are cached in an unkeyed remember{}, so the count and the " +
                 "export/delete buttons never change after Delete empties the store"
-        ).that(statsRemember.groupValues[1]).isNotEmpty()
+        ).that(
+            Regex("""remember\s*\(\s*\)\s*\{[\s\S]{0,300}?\.getStatistics\(""").containsMatchIn(section)
+        ).isFalse()
     }
 
     // ── Copy honesty: the empty state must not promise what the toggle can't do ──
