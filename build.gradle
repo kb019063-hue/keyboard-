@@ -1283,6 +1283,9 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.NextWordPredictorTest',
     // Task A (2026-08-06): MASTER on-device-learning privacy gate — pure gate logic
     // + write-layer enforcement over the real stores (nothing recorded/persisted when off)
+    // Audit 2026-12-17: the per-row deletes in the learning-data browse dialogs bumped their
+    // reload key from a raw thread; the key is now written on the dialog's coroutine scope.
+    'tribixbite.cleverkeys.LearningDataRowDeleteOffThreadTest',
     'tribixbite.cleverkeys.LearningGateTest',
     'tribixbite.cleverkeys.OnDeviceLearningPrivacyTest',
     // Learning-system audit 2026-09-26 (Resolution): swipe-correction offer — the correction

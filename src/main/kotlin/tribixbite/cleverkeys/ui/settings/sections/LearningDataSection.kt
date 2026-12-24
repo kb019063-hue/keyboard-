@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tribixbite.cleverkeys.R
 import tribixbite.cleverkeys.SettingsActivity
@@ -323,6 +325,8 @@ private fun LearnedPhraseBrowserDialog(onDismiss: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var rows by remember { mutableStateOf<List<PhraseRow>>(emptyList()) }
     var loadKey by remember { mutableIntStateOf(0) }
+    // Deletes run on IO, but the reload key is only written from the composition's dispatcher.
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(loadKey) {
         rows = withContext(Dispatchers.IO) {
@@ -355,16 +359,22 @@ private fun LearnedPhraseBrowserDialog(onDismiss: () -> Unit) {
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = {
-                                Thread {
-                                    BigramStore.getInstance(context)
-                                        .removeBigram(row.language, row.word1, row.word2)
-                                    // ARC-004 cascade: also remove every (·, w1) → w2 trigram,
-                                    // or the deleted continuation keeps surfacing via the
-                                    // trigram-first next-word/boost path.
-                                    TrigramStore.getInstance(context)
-                                        .removeContinuationsOf(row.language, row.word1, row.word2)
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        BigramStore.getInstance(context)
+                                            .removeBigram(row.language, row.word1, row.word2)
+                                        // ARC-004 cascade: also remove every (·, w1) → w2 trigram,
+                                        // or the deleted continuation keeps surfacing via the
+                                        // trigram-first next-word/boost path.
+                                        TrigramStore.getInstance(context)
+                                            .removeContinuationsOf(row.language, row.word1, row.word2)
+                                    }
+                                    // Back on the composition's dispatcher: writing this key from a
+                                    // raw background thread did not reliably trigger the reload, so
+                                    // the just-deleted phrase stayed listed until the dialog was
+                                    // reopened.
                                     loadKey++
-                                }.start()
+                                }
                             }) { Text(DELETE_ROW_GLYPH) }
                         }
                     }
@@ -386,6 +396,8 @@ private fun LearnedWordBrowserDialog(onDismiss: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var rows by remember { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
     var loadKey by remember { mutableIntStateOf(0) }
+    // Same rule as the phrase browser: compose state is only written on its own dispatcher.
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(loadKey) {
         rows = withContext(Dispatchers.IO) {
@@ -414,10 +426,13 @@ private fun LearnedWordBrowserDialog(onDismiss: () -> Unit) {
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = {
-                                Thread {
-                                    UserVocabulary.getInstance(context).removeWord(word)
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        UserVocabulary.getInstance(context).removeWord(word)
+                                    }
+                                    // Main-thread write — see the phrase browser above.
                                     loadKey++
-                                }.start()
+                                }
                             }) { Text(DELETE_ROW_GLYPH) }
                         }
                     }
