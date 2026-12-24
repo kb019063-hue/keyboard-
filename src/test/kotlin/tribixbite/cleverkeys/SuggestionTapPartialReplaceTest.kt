@@ -314,6 +314,32 @@ class SuggestionTapPartialReplaceTest {
         verify(exactly = 0) { keyevents.send_key_down_up(any(), any()) }
     }
 
+    /** Selected text goes, as with any delete key; the word in front of it stays. */
+    @Test
+    fun deleteLastWordRemovesTheSelectionWhenThereIsOne() {
+        editorText.append("hello ")
+        every { ic.getSelectedText(any()) } returns "world"
+
+        handler().handleDeleteLastWord(ic, editorInfo(plainField))
+
+        verify(exactly = 1) { ic.commitText("", 1) }
+        verify(exactly = 0) { ic.deleteSurroundingText(any(), any()) }
+        assertThat(editorText.toString()).isEqualTo("hello ")
+    }
+
+    /** The deleted word must not be learned, or deleted a second time, afterwards. */
+    @Test
+    fun deleteLastWordForgetsTheWordBeingTyped() {
+        editorText.append("hello wor")
+
+        handler().handleDeleteLastWord(ic, editorInfo(plainField))
+
+        assertThat(editorText.toString()).isEqualTo("hello ")
+        verify { contextTracker.clearCurrentWord() }
+        verify { contextTracker.clearLastAutoInsertedWord() }
+        verify { bar.clearSuggestions() }
+    }
+
     @Test
     fun customTerminalAdditionAndRemovalChangesRealDeleteRouting() {
         val keyevents = mockk<KeyEventHandler>(relaxed = true)

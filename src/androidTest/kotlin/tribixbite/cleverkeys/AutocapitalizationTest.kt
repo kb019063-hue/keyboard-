@@ -38,11 +38,11 @@ class AutocapitalizationTest {
     @Test
     fun testCallbackCreation() {
         var callbackCalled = false
-        val callback = Autocapitalisation.Callback { shouldEnable, shouldDisable ->
+        val callback = Autocapitalisation.Callback { _, _, _ ->
             callbackCalled = true
         }
         // A SAM-converted callback must actually dispatch to the lambda
-        callback.update_shift_state(true, false)
+        callback.update_shift_state(true, false, false)
         assertTrue("Invoking the callback must run the lambda", callbackCalled)
     }
 

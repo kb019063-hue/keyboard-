@@ -6,6 +6,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import tribixbite.cleverkeys.LanguagePreferenceKeys
 import tribixbite.cleverkeys.SwipePriority
+import java.io.IOException
 
 /**
  * Stateless apply step for `DictImportPlan`.
@@ -25,6 +26,9 @@ object DictImportApplier {
     /**
      * Returns count summary as `Pair<customApplied, disabledApplied>`.
      * Caller wraps into the project's `DictionaryImportResult` type.
+     *
+     * @throws IOException when the words could not be saved. `SharedPreferences` keeps them in
+     *   memory even then; `BackupRestoreManager` puts the previous values back.
      */
     fun apply(
         plan: DictImportPlan,
@@ -97,7 +101,8 @@ object DictImportApplier {
         }
 
         if (!editor.commit()) {
-            Log.w(TAG, "editor.commit() returned false — disk full or IPC failure")
+            // Thrown, not logged: the counts below would tell the user the words are saved.
+            throw IOException("The dictionary words could not be saved (editor.commit() returned false)")
         }
         return customApplied to disabledApplied
     }

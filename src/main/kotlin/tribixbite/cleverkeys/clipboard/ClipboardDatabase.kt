@@ -581,23 +581,24 @@ class ClipboardDatabase private constructor(context: Context) :
      * Remove a clipboard history entry by content. Returns the media_path of the deleted entry
      * (or null if text-only) so the caller can clean up the associated media file.
      */
-    fun removeClipboardEntry(content: String?): String? {
+    fun removeClipboardEntry(content: String?, mediaPath: String? = null): String? {
         if (content.isNullOrBlank()) return null
         val contentKey = resolveContentKey(TABLE_CLIPBOARD, content)
+        val (where, whereArgs) = rowSelection(contentKey, mediaPath)
         return try {
             val db = writableDatabase
             // Query media_path before deleting so caller can clean up the file
-            val mediaPath = db.rawQuery(
-                "SELECT $COLUMN_MEDIA_PATH FROM $TABLE_CLIPBOARD WHERE $COLUMN_CONTENT = ? LIMIT 1",
-                arrayOf(contentKey)
+            val removedPath = db.rawQuery(
+                "SELECT $COLUMN_MEDIA_PATH FROM $TABLE_CLIPBOARD WHERE $where LIMIT 1",
+                whereArgs
             ).use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
-            val deletedRows = db.delete(TABLE_CLIPBOARD, "$COLUMN_CONTENT = ?", arrayOf(contentKey))
+            val deletedRows = db.delete(TABLE_CLIPBOARD, where, whereArgs)
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
                 Log.d(TAG, "Removed $deletedRows clipboard entries matching (len=${contentKey.length})")
             }
-            if (deletedRows > 0) mediaPath else null
+            if (deletedRows > 0) removedPath else null
         } catch (e: Exception) {
             Log.e(TAG, "Error removing clipboard entry: ${e.message}")
             null
@@ -718,12 +719,13 @@ class ClipboardDatabase private constructor(context: Context) :
         if (content.isNullOrBlank()) return false
         val trimmedContent = content.trim()
         val contentHash = trimmedContent.hashCode().toString()
+        val (where, whereArgs) = rowSelection(trimmedContent, mediaPath)
         return try {
             val db = writableDatabase
             // Check if already pinned
             val alreadyPinned = db.rawQuery(
-                "SELECT 1 FROM $TABLE_PINNED WHERE $COLUMN_CONTENT_HASH = ? AND $COLUMN_CONTENT = ? LIMIT 1",
-                arrayOf(contentHash, trimmedContent)
+                "SELECT 1 FROM $TABLE_PINNED WHERE $COLUMN_CONTENT_HASH = ? AND $where LIMIT 1",
+                arrayOf(contentHash, *whereArgs)
             ).use { it.moveToFirst() }
             if (alreadyPinned) {
                 if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
@@ -768,22 +770,23 @@ class ClipboardDatabase private constructor(context: Context) :
      * Returns the media_path of the deleted entry (or null) so caller can clean up the file.
      * Note: media is only deleted if no other table references the same media_path.
      */
-    fun unpinEntry(content: String?): String? {
+    fun unpinEntry(content: String?, mediaPath: String? = null): String? {
         if (content.isNullOrBlank()) return null
         val contentKey = resolveContentKey(TABLE_PINNED, content)
+        val (where, whereArgs) = rowSelection(contentKey, mediaPath)
         return try {
             val db = writableDatabase
-            val mediaPath = db.rawQuery(
-                "SELECT $COLUMN_MEDIA_PATH FROM $TABLE_PINNED WHERE $COLUMN_CONTENT = ? LIMIT 1",
-                arrayOf(contentKey)
+            val removedPath = db.rawQuery(
+                "SELECT $COLUMN_MEDIA_PATH FROM $TABLE_PINNED WHERE $where LIMIT 1",
+                whereArgs
             ).use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
-            val deletedRows = db.delete(TABLE_PINNED, "$COLUMN_CONTENT = ?", arrayOf(contentKey))
+            val deletedRows = db.delete(TABLE_PINNED, where, whereArgs)
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
                 Log.d(TAG, "Unpinned $deletedRows entries (len=${contentKey.length})")
             }
-            if (deletedRows > 0) mediaPath else null
+            if (deletedRows > 0) removedPath else null
         } catch (e: Exception) {
             Log.e(TAG, "Error unpinning entry: ${e.message}")
             null
@@ -830,14 +833,15 @@ class ClipboardDatabase private constructor(context: Context) :
     }
 
     /** Check if content exists in pinned_entries */
-    fun isPinned(content: String?): Boolean {
+    fun isPinned(content: String?, mediaPath: String? = null): Boolean {
         if (content.isNullOrBlank()) return false
         val trimmedContent = content.trim()
         val contentHash = trimmedContent.hashCode().toString()
+        val (where, whereArgs) = rowSelection(trimmedContent, mediaPath)
         return try {
             readableDatabase.rawQuery(
-                "SELECT 1 FROM $TABLE_PINNED WHERE $COLUMN_CONTENT_HASH = ? AND $COLUMN_CONTENT = ? LIMIT 1",
-                arrayOf(contentHash, trimmedContent)
+                "SELECT 1 FROM $TABLE_PINNED WHERE $COLUMN_CONTENT_HASH = ? AND $where LIMIT 1",
+                arrayOf(contentHash, *whereArgs)
             ).use { it.moveToFirst() }
         } catch (e: Exception) {
             Log.e(TAG, "Error checking pinned status: ${e.message}")
@@ -956,12 +960,13 @@ class ClipboardDatabase private constructor(context: Context) :
         if (content.isNullOrBlank()) return false
         val trimmedContent = content.trim()
         val contentHash = trimmedContent.hashCode().toString()
+        val (where, whereArgs) = rowSelection(trimmedContent, mediaPath)
         return try {
             val db = writableDatabase
             // Check if already a todo
             val alreadyTodo = db.rawQuery(
-                "SELECT 1 FROM $TABLE_TODO WHERE $COLUMN_CONTENT_HASH = ? AND $COLUMN_CONTENT = ? LIMIT 1",
-                arrayOf(contentHash, trimmedContent)
+                "SELECT 1 FROM $TABLE_TODO WHERE $COLUMN_CONTENT_HASH = ? AND $where LIMIT 1",
+                arrayOf(contentHash, *whereArgs)
             ).use { it.moveToFirst() }
             if (alreadyTodo) {
                 if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
@@ -1005,22 +1010,23 @@ class ClipboardDatabase private constructor(context: Context) :
      * Remove content from todo_entries. History copy (if any) is unaffected.
      * Returns the media_path of the deleted entry (or null) so caller can clean up the file.
      */
-    fun removeTodoEntry(content: String?): String? {
+    fun removeTodoEntry(content: String?, mediaPath: String? = null): String? {
         if (content.isNullOrBlank()) return null
         val contentKey = resolveContentKey(TABLE_TODO, content)
+        val (where, whereArgs) = rowSelection(contentKey, mediaPath)
         return try {
             val db = writableDatabase
-            val mediaPath = db.rawQuery(
-                "SELECT $COLUMN_MEDIA_PATH FROM $TABLE_TODO WHERE $COLUMN_CONTENT = ? LIMIT 1",
-                arrayOf(contentKey)
+            val removedPath = db.rawQuery(
+                "SELECT $COLUMN_MEDIA_PATH FROM $TABLE_TODO WHERE $where LIMIT 1",
+                whereArgs
             ).use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
-            val deletedRows = db.delete(TABLE_TODO, "$COLUMN_CONTENT = ?", arrayOf(contentKey))
+            val deletedRows = db.delete(TABLE_TODO, where, whereArgs)
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
                 Log.d(TAG, "Removed $deletedRows todo entries (len=${contentKey.length})")
             }
-            if (deletedRows > 0) mediaPath else null
+            if (deletedRows > 0) removedPath else null
         } catch (e: Exception) {
             Log.e(TAG, "Error removing todo entry: ${e.message}")
             null
@@ -1028,7 +1034,7 @@ class ClipboardDatabase private constructor(context: Context) :
     }
 
     /** Update the status of a todo entry (active → planned → completed or any transition) */
-    fun setTodoEntryStatus(content: String?, status: String): Boolean {
+    fun setTodoEntryStatus(content: String?, status: String, mediaPath: String? = null): Boolean {
         if (content.isNullOrBlank()) return false
         if (status !in TodoEntry.VALID_STATUSES) {
             Log.w(TAG, "Invalid todo status: $status")
@@ -1038,7 +1044,8 @@ class ClipboardDatabase private constructor(context: Context) :
         return try {
             val db = writableDatabase
             val values = ContentValues().apply { put(COLUMN_STATUS, status) }
-            val updatedRows = db.update(TABLE_TODO, values, "$COLUMN_CONTENT = ?", arrayOf(contentKey))
+            val (where, whereArgs) = rowSelection(contentKey, mediaPath)
+            val updatedRows = db.update(TABLE_TODO, values, where, whereArgs)
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
                 Log.d(TAG, "Updated todo status to '$status' for $updatedRows entries (len=${contentKey.length})")
             }
@@ -1048,6 +1055,16 @@ class ClipboardDatabase private constructor(context: Context) :
             false
         }
     }
+
+    /**
+     * WHERE clause and arguments for one row. The content of a MEDIA row is only its display
+     * name, and apps reuse names ("image.png" for every copied picture), so a media row is
+     * pinned down by its file as well. Without [mediaPath] the content alone decides, which is
+     * exact for text: a table holds a given text once.
+     */
+    private fun rowSelection(content: String, mediaPath: String?): Pair<String, Array<String>> =
+        if (mediaPath == null) "$COLUMN_CONTENT = ?" to arrayOf(content)
+        else "$COLUMN_CONTENT = ? AND $COLUMN_MEDIA_PATH = ?" to arrayOf(content, mediaPath)
 
     /**
      * Resolve the content key that actually exists in [table] for content-keyed
@@ -1156,14 +1173,15 @@ class ClipboardDatabase private constructor(context: Context) :
     }
 
     /** Check if content exists in todo_entries */
-    fun isTodo(content: String?): Boolean {
+    fun isTodo(content: String?, mediaPath: String? = null): Boolean {
         if (content.isNullOrBlank()) return false
         val trimmedContent = content.trim()
         val contentHash = trimmedContent.hashCode().toString()
+        val (where, whereArgs) = rowSelection(trimmedContent, mediaPath)
         return try {
             readableDatabase.rawQuery(
-                "SELECT 1 FROM $TABLE_TODO WHERE $COLUMN_CONTENT_HASH = ? AND $COLUMN_CONTENT = ? LIMIT 1",
-                arrayOf(contentHash, trimmedContent)
+                "SELECT 1 FROM $TABLE_TODO WHERE $COLUMN_CONTENT_HASH = ? AND $where LIMIT 1",
+                arrayOf(contentHash, *whereArgs)
             ).use { it.moveToFirst() }
         } catch (e: Exception) {
             Log.e(TAG, "Error checking todo status: ${e.message}")
@@ -1539,13 +1557,14 @@ class ClipboardDatabase private constructor(context: Context) :
     // ═══════════════════════════════════════════════════════════════════
 
     /** Set tags for a pinned entry by content */
-    fun setPinnedEntryTags(content: String, tags: List<String>): Boolean {
+    fun setPinnedEntryTags(content: String, tags: List<String>, mediaPath: String? = null): Boolean {
         val contentKey = resolveContentKey(TABLE_PINNED, content)
         return try {
             val arr = JSONArray()
             tags.forEach { arr.put(it) }
             val values = ContentValues().apply { put(COLUMN_TAGS, arr.toString()) }
-            val updated = writableDatabase.update(TABLE_PINNED, values, "$COLUMN_CONTENT = ?", arrayOf(contentKey))
+            val (where, whereArgs) = rowSelection(contentKey, mediaPath)
+            val updated = writableDatabase.update(TABLE_PINNED, values, where, whereArgs)
             updated > 0
         } catch (e: Exception) {
             Log.e(TAG, "Error setting pinned tags: ${e.message}")
@@ -1554,13 +1573,14 @@ class ClipboardDatabase private constructor(context: Context) :
     }
 
     /** Set tags for a todo entry by content */
-    fun setTodoEntryTags(content: String, tags: List<String>): Boolean {
+    fun setTodoEntryTags(content: String, tags: List<String>, mediaPath: String? = null): Boolean {
         val contentKey = resolveContentKey(TABLE_TODO, content)
         return try {
             val arr = JSONArray()
             tags.forEach { arr.put(it) }
             val values = ContentValues().apply { put(COLUMN_TAGS, arr.toString()) }
-            val updated = writableDatabase.update(TABLE_TODO, values, "$COLUMN_CONTENT = ?", arrayOf(contentKey))
+            val (where, whereArgs) = rowSelection(contentKey, mediaPath)
+            val updated = writableDatabase.update(TABLE_TODO, values, where, whereArgs)
             updated > 0
         } catch (e: Exception) {
             Log.e(TAG, "Error setting todo tags: ${e.message}")
@@ -1838,6 +1858,27 @@ class ClipboardDatabase private constructor(context: Context) :
         return intArrayOf(activeAdded, pinnedAdded, todoAdded, duplicatesSkipped, truncatedByCap)
     }
 
+    /**
+     * Whether a restored row is already in [table].
+     *
+     * Text: hash and content, because `hashCode` collides. Media: hash and file. A history row's
+     * hash is the picture's SHA-256, but a pinned or To-do row's is only the hash of its display
+     * name, so on the hash alone a second "image.png" was skipped as a duplicate, and the orphan
+     * sweep after the restore then deleted its file. A row with no file still matches by hash.
+     */
+    private fun importedRowExists(
+        db: SQLiteDatabase, table: String, contentHash: String, content: String,
+        isMedia: Boolean, mediaPath: String?
+    ): Boolean {
+        val (where, args) = when {
+            !isMedia -> "$COLUMN_CONTENT_HASH = ? AND $COLUMN_CONTENT = ?" to arrayOf(contentHash, content)
+            mediaPath == null -> "$COLUMN_CONTENT_HASH = ?" to arrayOf(contentHash)
+            else -> "$COLUMN_CONTENT_HASH = ? AND ($COLUMN_MEDIA_PATH IS NULL OR $COLUMN_MEDIA_PATH = ?)" to
+                arrayOf(contentHash, mediaPath)
+        }
+        return db.rawQuery("SELECT 1 FROM $table WHERE $where LIMIT 1", args).use { it.moveToFirst() }
+    }
+
     /** Import history entries into clipboard_entries.
      *  Uses exported content_hash when available (preserves SHA-256 for media entries).
      *  Falls back to String.hashCode() for text entries or old exports without hash. */
@@ -1851,22 +1892,11 @@ class ClipboardDatabase private constructor(context: Context) :
             val content = entry.getString("content")
             val mimeType = entry.optString("mime_type", ClipboardEntry.MIME_TEXT_PLAIN)
             val isMedia = mimeType != ClipboardEntry.MIME_TEXT_PLAIN
+            val mediaPath = if (entry.has("media_path")) entry.getString("media_path") else null
             // Prefer exported hash (preserves SHA-256 for media); fall back to hashCode for text
             val contentHash = entry.optString("content_hash", "").ifEmpty { content.hashCode().toString() }
 
-            // Media dedup: hash-only (SHA-256 is collision-free)
-            // Text dedup: hash+content (hashCode can collide)
-            val isDuplicate = if (isMedia) {
-                db.rawQuery(
-                    "SELECT $COLUMN_ID FROM $TABLE_CLIPBOARD WHERE $COLUMN_CONTENT_HASH = ?",
-                    arrayOf(contentHash)
-                ).use { it.moveToFirst() }
-            } else {
-                db.rawQuery(
-                    "SELECT $COLUMN_ID FROM $TABLE_CLIPBOARD WHERE $COLUMN_CONTENT_HASH = ? AND $COLUMN_CONTENT = ?",
-                    arrayOf(contentHash, content)
-                ).use { it.moveToFirst() }
-            }
+            val isDuplicate = importedRowExists(db, TABLE_CLIPBOARD, contentHash, content, isMedia, mediaPath)
             if (isDuplicate) { skipped++; continue }
             val values = ContentValues().apply {
                 put(COLUMN_CONTENT, content)
@@ -1874,7 +1904,6 @@ class ClipboardDatabase private constructor(context: Context) :
                 put(COLUMN_EXPIRY_TIMESTAMP, freshExpiry)
                 put(COLUMN_CONTENT_HASH, contentHash)
                 put(COLUMN_MIME_TYPE, mimeType)
-                val mediaPath = if (entry.has("media_path")) entry.getString("media_path") else null
                 if (mediaPath != null) put(COLUMN_MEDIA_PATH, mediaPath)
                 // #156: round-trip the private marker (absent → non-private, per old backups)
                 put(COLUMN_IS_PRIVATE, if (entry.optInt("is_private", 0) != 0) 1 else 0)
@@ -1902,21 +1931,11 @@ class ClipboardDatabase private constructor(context: Context) :
             val content = entry.getString("content")
             val mimeType = entry.optString("mime_type", ClipboardEntry.MIME_TEXT_PLAIN)
             val isMedia = mimeType != ClipboardEntry.MIME_TEXT_PLAIN
+            val mediaPath = if (entry.has("media_path")) entry.getString("media_path") else null
             // Prefer exported hash (preserves SHA-256 for media); fall back to hashCode for text
             val contentHash = entry.optString("content_hash", "").ifEmpty { content.hashCode().toString() }
 
-            // Duplicate check: media uses hash-only, text uses hash+content
-            val isDuplicate = if (isMedia) {
-                db.rawQuery(
-                    "SELECT $COLUMN_ID FROM $TABLE_PINNED WHERE $COLUMN_CONTENT_HASH = ?",
-                    arrayOf(contentHash)
-                ).use { it.moveToFirst() }
-            } else {
-                db.rawQuery(
-                    "SELECT $COLUMN_ID FROM $TABLE_PINNED WHERE $COLUMN_CONTENT_HASH = ? AND $COLUMN_CONTENT = ?",
-                    arrayOf(contentHash, content)
-                ).use { it.moveToFirst() }
-            }
+            val isDuplicate = importedRowExists(db, TABLE_PINNED, contentHash, content, isMedia, mediaPath)
             if (isDuplicate) { skipped++; continue }
 
             val createdTs = entry.optLong("created_timestamp", entry.getLong("timestamp"))
@@ -1932,7 +1951,6 @@ class ClipboardDatabase private constructor(context: Context) :
                 put(COLUMN_POSITION, position)
                 put(COLUMN_TAGS, tags)
                 put(COLUMN_MIME_TYPE, mimeType)
-                val mediaPath = if (entry.has("media_path")) entry.getString("media_path") else null
                 if (mediaPath != null) put(COLUMN_MEDIA_PATH, mediaPath)
                 // #156: round-trip the private marker (absent → non-private, per old backups)
                 put(COLUMN_IS_PRIVATE, if (entry.optInt("is_private", 0) != 0) 1 else 0)
@@ -1942,23 +1960,17 @@ class ClipboardDatabase private constructor(context: Context) :
 
             // COPY semantics: also insert into history if not already there
             if (exportVersion < 3) {
-                val inHistory = if (isMedia) {
-                    db.rawQuery(
-                        "SELECT $COLUMN_ID FROM $TABLE_CLIPBOARD WHERE $COLUMN_CONTENT_HASH = ?",
-                        arrayOf(contentHash)
-                    ).use { it.moveToFirst() }
-                } else {
-                    db.rawQuery(
-                        "SELECT $COLUMN_ID FROM $TABLE_CLIPBOARD WHERE $COLUMN_CONTENT_HASH = ? AND $COLUMN_CONTENT = ?",
-                        arrayOf(contentHash, content)
-                    ).use { it.moveToFirst() }
-                }
+                val inHistory = importedRowExists(db, TABLE_CLIPBOARD, contentHash, content, isMedia, mediaPath)
                 if (!inHistory) {
                     val historyValues = ContentValues().apply {
                         put(COLUMN_CONTENT, content)
                         put(COLUMN_TIMESTAMP, createdTs)
                         put(COLUMN_EXPIRY_TIMESTAMP, freshExpiry)
                         put(COLUMN_CONTENT_HASH, contentHash)
+                        // Without these a pinned picture's history copy was a text row holding
+                        // the file's display name.
+                        put(COLUMN_MIME_TYPE, mimeType)
+                        if (mediaPath != null) put(COLUMN_MEDIA_PATH, mediaPath)
                         // 2026-12-17 audit: the COPY-into-history row carries the marker it was
                         // built from, like every other history insert. Unreachable from a real
                         // backup (is_private postdates the v3 format), so this is consistency,
@@ -1992,21 +2004,11 @@ class ClipboardDatabase private constructor(context: Context) :
             val content = entry.getString("content")
             val mimeType = entry.optString("mime_type", ClipboardEntry.MIME_TEXT_PLAIN)
             val isMedia = mimeType != ClipboardEntry.MIME_TEXT_PLAIN
+            val mediaPath = if (entry.has("media_path")) entry.getString("media_path") else null
             // Prefer exported hash (preserves SHA-256 for media); fall back to hashCode for text
             val contentHash = entry.optString("content_hash", "").ifEmpty { content.hashCode().toString() }
 
-            // Duplicate check: media uses hash-only, text uses hash+content
-            val isDuplicate = if (isMedia) {
-                db.rawQuery(
-                    "SELECT $COLUMN_ID FROM $TABLE_TODO WHERE $COLUMN_CONTENT_HASH = ?",
-                    arrayOf(contentHash)
-                ).use { it.moveToFirst() }
-            } else {
-                db.rawQuery(
-                    "SELECT $COLUMN_ID FROM $TABLE_TODO WHERE $COLUMN_CONTENT_HASH = ? AND $COLUMN_CONTENT = ?",
-                    arrayOf(contentHash, content)
-                ).use { it.moveToFirst() }
-            }
+            val isDuplicate = importedRowExists(db, TABLE_TODO, contentHash, content, isMedia, mediaPath)
             if (isDuplicate) { skipped++; continue }
 
             val createdTs = entry.optLong("created_timestamp", entry.getLong("timestamp"))
@@ -2026,7 +2028,6 @@ class ClipboardDatabase private constructor(context: Context) :
                 put(COLUMN_STATUS, status)
                 put(COLUMN_TAGS, tags)
                 put(COLUMN_MIME_TYPE, mimeType)
-                val mediaPath = if (entry.has("media_path")) entry.getString("media_path") else null
                 if (mediaPath != null) put(COLUMN_MEDIA_PATH, mediaPath)
                 // #156: round-trip the private marker (absent → non-private, per old backups)
                 put(COLUMN_IS_PRIVATE, if (entry.optInt("is_private", 0) != 0) 1 else 0)
@@ -2036,23 +2037,17 @@ class ClipboardDatabase private constructor(context: Context) :
 
             // COPY semantics: also insert into history if not already there
             if (exportVersion < 3) {
-                val inHistory = if (isMedia) {
-                    db.rawQuery(
-                        "SELECT $COLUMN_ID FROM $TABLE_CLIPBOARD WHERE $COLUMN_CONTENT_HASH = ?",
-                        arrayOf(contentHash)
-                    ).use { it.moveToFirst() }
-                } else {
-                    db.rawQuery(
-                        "SELECT $COLUMN_ID FROM $TABLE_CLIPBOARD WHERE $COLUMN_CONTENT_HASH = ? AND $COLUMN_CONTENT = ?",
-                        arrayOf(contentHash, content)
-                    ).use { it.moveToFirst() }
-                }
+                val inHistory = importedRowExists(db, TABLE_CLIPBOARD, contentHash, content, isMedia, mediaPath)
                 if (!inHistory) {
                     val historyValues = ContentValues().apply {
                         put(COLUMN_CONTENT, content)
                         put(COLUMN_TIMESTAMP, createdTs)
                         put(COLUMN_EXPIRY_TIMESTAMP, freshExpiry)
                         put(COLUMN_CONTENT_HASH, contentHash)
+                        // Without these a pinned picture's history copy was a text row holding
+                        // the file's display name.
+                        put(COLUMN_MIME_TYPE, mimeType)
+                        if (mediaPath != null) put(COLUMN_MEDIA_PATH, mediaPath)
                         // 2026-12-17 audit: the COPY-into-history row carries the marker it was
                         // built from, like every other history insert. Unreachable from a real
                         // backup (is_private postdates the v3 format), so this is consistency,

@@ -1376,7 +1376,6 @@
     <string name="privacy_error_loading_data">データの読み込みエラー: %1$s</string>
     <string name="privacy_error_loading_stats">統計の読み込みエラー: %1$s</string>
     <string name="privacy_perf_stats_exported">パフォーマンス統計をエクスポートしました</string>
-    <string name="privacy_export_open_failed">書き込み用にファイルを開けませんでした</string>
     <string name="backup_headless_init_failed">初期化エラー: %1$s</string>
     <string name="backup_headless_no_password">先に 設定 → バックアップと復元 でバックアップパスワードを設定してください</string>
     <string name="backup_headless_throttled">バックアップ操作が制限されました — しばらくしてからもう一度お試しください</string>

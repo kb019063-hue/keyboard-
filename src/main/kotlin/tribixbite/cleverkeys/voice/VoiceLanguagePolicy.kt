@@ -102,13 +102,21 @@ object VoiceLanguagePolicy {
      * failure would fail the same way twice, so it is reported at once; TOO_MANY_REQUESTS and
      * LANGUAGE_TIMEOUT are not language mismatches either (rate limit, and silence in the
      * requested language), so they are not retried.
+     *
+     * @param stopRequested the user has already tapped the key to stop. A retry would open the
+     *   microphone again after they closed it.
+     * @param wordsHeard a partial transcript is in hand. The language was understood, so there is
+     *   nothing to negotiate: the words are committed instead of listening a second time.
      */
     fun shouldRetryWithDefault(
         errorCode: Int,
         languageWasForced: Boolean,
-        alreadyRetried: Boolean
+        alreadyRetried: Boolean,
+        stopRequested: Boolean = false,
+        wordsHeard: Boolean = false
     ): Boolean {
-        if (!languageWasForced || alreadyRetried) return false
+        if (!languageWasForced || alreadyRetried || stopRequested) return false
+        if (wordsHeard && DictationPolicy.onFailure(errorCode) == DictationPolicy.Failure.NOTHING_HEARD) return false
         // The error codes live in DictationPolicy as literals, so this file stays free of
         // android.* and the table is testable off-device (same reason that file spells them out).
         return when (errorCode) {
@@ -121,5 +129,21 @@ object VoiceLanguagePolicy {
             DictationPolicy.ERROR_LANGUAGE_UNAVAILABLE -> true
             else -> false
         }
+    }
+
+    /**
+     * Whether a session that failed twice, first with a forced tag and then without one, says
+     * anything about the tag. Only then is it worth not asking for that language again.
+     *
+     * Silence and a missing network fail the same way in every language. They used to count, so
+     * tapping the key once and saying nothing made dictation ignore the keyboard's language until
+     * the process ended.
+     */
+    fun blamesLanguage(firstError: Int): Boolean = when (firstError) {
+        DictationPolicy.ERROR_NO_MATCH,
+        DictationPolicy.ERROR_SERVER,
+        DictationPolicy.ERROR_LANGUAGE_UNSUPPORTED,
+        DictationPolicy.ERROR_LANGUAGE_UNAVAILABLE -> true
+        else -> false
     }
 }

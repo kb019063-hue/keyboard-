@@ -18,7 +18,9 @@ Everything else in that row's family needs something the fork will not add. Corr
 formatting commands are cloud voice typing. Sign-to-text is a camera plus Gemini. But *spoken
 punctuation* — saying "period" and getting `.` — is a fixed word list and a string transform. Gboard
 does it; this keyboard committed the word "period" to the field, because `DictationController`
-committed whatever `EXTRA_RESULTS` returned.
+committed whatever the recogniser returned. (Correction, 2026-12-22: it read the transcript under
+`EXTRA_RESULTS`, a name recognisers do not use for a listener, so in practice it committed nothing.
+See `docs/BUG-HUNT-2026-12-22-R16.md`.)
 
 ## What shipped
 

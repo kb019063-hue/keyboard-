@@ -1401,7 +1401,6 @@
     <string name="privacy_error_loading_data">Veriler yüklenirken hata: %1$s</string>
     <string name="privacy_error_loading_stats">İstatistikler yüklenirken hata: %1$s</string>
     <string name="privacy_perf_stats_exported">Performans istatistikleri dışa aktarıldı</string>
-    <string name="privacy_export_open_failed">Dosya yazmak için açılamadı</string>
     <string name="backup_headless_init_failed">Başlatma hatası: %1$s</string>
     <string name="backup_headless_no_password">Önce Ayarlar → Yedekle &amp; Geri Yükle bölümünden bir yedek parolası belirleyin</string>
     <string name="backup_headless_throttled">Yedekleme işlemi sınırlandı — birazdan tekrar deneyin</string>

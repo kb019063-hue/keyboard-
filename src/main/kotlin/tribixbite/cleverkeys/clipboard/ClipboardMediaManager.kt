@@ -71,12 +71,14 @@ class ClipboardMediaManager(private val context: Context) {
             Log.w(TAG, "saveMedia: device locked, credential-protected storage unavailable")
             return null
         }
+        var pendingTemp: File? = null
         return try {
             val displayName = queryDisplayName(uri) ?: uri.lastPathSegment ?: "media"
             val ext = extensionForMime(mimeType)
 
             // Stream URI content to a temporary file, enforcing size limit
             val tempFile = File.createTempFile("clip_", ".$ext", mediaBaseDir)
+            pendingTemp = tempFile
             var totalBytes = 0L
 
             val inputStream = context.contentResolver.openInputStream(uri)
@@ -120,8 +122,10 @@ class ClipboardMediaManager(private val context: Context) {
             if (destFile.exists()) {
                 // Duplicate file — reuse existing, delete temp
                 tempFile.delete()
-            } else {
-                tempFile.renameTo(destFile)
+            } else if (!tempFile.renameTo(destFile)) {
+                // Without the file the row would be a picture that can never be shown or pasted.
+                Log.w(TAG, "saveMedia: could not move the copied file into place")
+                return null
             }
 
             val mediaPath = "$MEDIA_DIR/%03d/$contentHash.$ext".format(partition)
@@ -140,6 +144,10 @@ class ClipboardMediaManager(private val context: Context) {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save media from URI: ${e.message}", e)
             null
+        } finally {
+            // Gone already when the copy was moved or dropped. A read that failed half-way left it
+            // here for good: the orphan sweep only looks inside the partition folders.
+            pendingTemp?.delete()
         }
     }
 

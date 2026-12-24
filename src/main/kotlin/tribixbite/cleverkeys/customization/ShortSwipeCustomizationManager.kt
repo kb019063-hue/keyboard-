@@ -14,8 +14,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.io.FileReader
-import java.io.FileWriter
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 
@@ -85,6 +86,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
     }
 
     /** Whether data has been loaded */
+    @Volatile
     private var isLoaded = false
 
     /**
@@ -105,50 +107,65 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      */
     suspend fun loadMappings() {
         if (isLoaded) return
+        fileMutex.withLock { loadLocked() }
+    }
 
-        fileMutex.withLock {
-            if (isLoaded) return // Double-check after acquiring lock
-
-            withContext(Dispatchers.IO) {
-                try {
-                    val file = getCustomizationsFile()
-                    if (file.exists()) {
-                        val customizations = FileReader(file).use { reader ->
-                            gson.fromJson(reader, ShortSwipeCustomizations::class.java)
-                        }
-
-                        customizations?.let {
-                            val loaded = it.convert()
-                            val mappingList = loaded.mappings
-                            mappingCache.clear()
-                            mappingList.forEach { mapping ->
-                                mappingCache[mapping.toStorageKey()] = mapping
-                            }
-                            rebuildByKeyIndex()
-                            _mappingsFlow.value = mappingList
-                            if (loaded.skipped > 0) {
-                                // The entry is still in the file; it was simply not usable. Say
-                                // which, so "my mapping stopped working" is diagnosable.
-                                Log.w(
-                                    TAG,
-                                    "Loaded ${mappingList.size} custom short swipe mappings, " +
-                                        "skipped ${loaded.skipped} malformed entr" +
-                                        (if (loaded.skipped == 1) "y" else "ies") +
-                                        " (left in the file)"
-                                )
-                            } else {
-                                Log.i(TAG, "Loaded ${mappingList.size} custom short swipe mappings")
-                            }
-                        }
-                    } else {
-                        Log.i(TAG, "No custom short swipe mappings file found, using defaults")
+    /**
+     * [loadMappings] for a caller that already holds [fileMutex]. Every change goes through it
+     * first: a change made before the file was read used to save the cache without the file's own
+     * mappings in it, which deleted them.
+     */
+    private suspend fun loadLocked() {
+        if (isLoaded) return
+        withContext(Dispatchers.IO) {
+            try {
+                val file = getCustomizationsFile()
+                if (file.exists()) {
+                    val customizations = FileReader(file).use { reader ->
+                        gson.fromJson(reader, ShortSwipeCustomizations::class.java)
                     }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to load custom mappings", e)
+
+                    customizations?.let {
+                        val loaded = it.convert()
+                        val mappingList = loaded.mappings
+                        mappingCache.clear()
+                        mappingList.forEach { mapping ->
+                            mappingCache[mapping.toStorageKey()] = mapping
+                        }
+                        rebuildByKeyIndex()
+                        _mappingsFlow.value = mappingList
+                        if (loaded.skipped > 0) {
+                            // Not usable, and the next change writes the file without it. Keep a
+                            // copy, and say so, so "my mapping stopped working" is diagnosable.
+                            runCatching { file.copyTo(File(file.path + UNREADABLE_SUFFIX), overwrite = true) }
+                            Log.w(
+                                TAG,
+                                "Loaded ${mappingList.size} custom short swipe mappings, " +
+                                    "skipped ${loaded.skipped} malformed entr" +
+                                    (if (loaded.skipped == 1) "y" else "ies") +
+                                    " (kept in $FILE_NAME$UNREADABLE_SUFFIX)"
+                            )
+                        } else {
+                            Log.i(TAG, "Loaded ${mappingList.size} custom short swipe mappings")
+                        }
+                    }
+                } else {
+                    Log.i(TAG, "No custom short swipe mappings file found, using defaults")
                 }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to load custom mappings", e)
+                // The next change writes this file. Keep what could not be read beside it.
+                // Guarded: what failed may have been finding the file at all, and an exception
+                // from here would reach whoever only wanted to change one mapping.
+                runCatching {
+                    val file = getCustomizationsFile()
+                    if (file.exists() && !file.renameTo(File(file.path + UNREADABLE_SUFFIX))) {
+                        throw IOException("rename failed")
+                    }
+                }.onFailure { Log.e(TAG, "Could not set the unreadable mappings file aside", it) }
             }
-            isLoaded = true
         }
+        isLoaded = true
     }
 
     /**
@@ -160,30 +177,63 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      * init-time load was in flight could be erased by the load's clear() and the loss
      * then persisted -- reproduced by PointersGestureRoutingTest.customMapping_
      * beatsWordCandidate under full-suite IO load.
+     *
+     * Written to a scratch file that then takes the real one's place, so a full disk or a killed
+     * process leaves the previous mappings instead of half a file.
+     *
+     * @return what went wrong, or null when the mappings are on disk
      */
-    private suspend fun saveMappingsLocked() {
+    private suspend fun saveMappingsLocked(): Exception? {
         // Refresh the per-key render index from the just-mutated cache BEFORE persisting, so the
         // in-memory lookup used by onDraw stays consistent even if the file write below throws.
         // All mutators route through here under [fileMutex], so this is the single maintenance
         // point for the add/remove/clear/import paths (loadMappings rebuilds separately).
         rebuildByKeyIndex()
-        withContext(Dispatchers.IO) {
+        return withContext(Dispatchers.IO) {
+            var scratch: File? = null
             try {
                 val file = getCustomizationsFile()
+                val pending = File(file.path + SCRATCH_SUFFIX).also { scratch = it }
                 val mappingList = mappingCache.values.toList()
                 val customizations = ShortSwipeCustomizations.fromMappingList(mappingList)
 
-                FileWriter(file).use { writer ->
+                FileOutputStream(pending).use { out ->
+                    val writer = out.writer(Charsets.UTF_8)
                     gson.toJson(customizations, writer)
+                    writer.flush()
+                    out.fd.sync()
                 }
+                if (!pending.renameTo(file)) throw IOException("could not replace ${file.name}")
 
                 _mappingsFlow.value = mappingList
                 changeListeners.forEach { it() }
                 Log.i(TAG, "Saved ${mappingList.size} custom short swipe mappings")
+                null
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save custom mappings", e)
+                scratch?.delete()
+                e
             }
         }
+    }
+
+    /**
+     * Put [mappings] in place (on top of the existing ones when [merge]) and save. When the save
+     * fails the previous set is put back in memory too, and the failure is thrown: an import must
+     * not report mappings that would be gone after a restart. Caller MUST hold [fileMutex].
+     */
+    private suspend fun applyAndSaveLocked(mappings: List<ShortSwipeMapping>, merge: Boolean) {
+        loadLocked()
+        val before = HashMap(mappingCache)
+        if (!merge) mappingCache.clear()
+        // G-3 (decided 2026-09-08): unconditional put — in merge mode an imported mapping WINS a
+        // key+direction collision with a local one.
+        mappings.forEach { mappingCache[it.toStorageKey()] = it }
+        val failure = saveMappingsLocked() ?: return
+        mappingCache.clear()
+        mappingCache.putAll(before)
+        rebuildByKeyIndex()
+        throw IOException("The short swipe mappings could not be saved", failure)
     }
 
     // ========== CRUD Operations ==========
@@ -230,6 +280,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      */
     suspend fun setMapping(mapping: ShortSwipeMapping) {
         fileMutex.withLock {
+            loadLocked()
             mappingCache[mapping.toStorageKey()] = mapping
             saveMappingsLocked()
         }
@@ -244,6 +295,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      */
     suspend fun removeMapping(keyCode: String, direction: SwipeDirection): Boolean {
         fileMutex.withLock {
+            loadLocked()
             val key = "${keyCode.lowercase()}:${direction.name}"
             val removed = mappingCache.remove(key) != null
             if (removed) {
@@ -261,6 +313,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      */
     suspend fun removeMappingsForKey(keyCode: String): Int {
         fileMutex.withLock {
+            loadLocked()
             val normalizedKey = keyCode.lowercase()
             val toRemove = mappingCache.keys.filter { it.startsWith("$normalizedKey:") }
             toRemove.forEach { mappingCache.remove(it) }
@@ -277,6 +330,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      */
     suspend fun resetAll() {
         fileMutex.withLock {
+            loadLocked()
             mappingCache.clear()
             saveMappingsLocked()
         }
@@ -302,15 +356,15 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      *   the IMPORTED mapping wins, non-colliding existing mappings survive (G-3,
      *   maintainer decision 2026-09-08; collisions are surfaced beforehand as `changed`
      *   rows in the import-preview diff). If false, replace all.
-     * @return Number of mappings imported
+     * @return Number of mappings imported; 0 when [json] holds none
+     * @throws IOException when the mappings could not be saved; the existing ones are kept
      */
     suspend fun importFromJson(json: String, merge: Boolean = false): Int {
-        return try {
-            // Parse outside the lock; mutate + persist inside it so the import can't
-            // interleave with loadMappings' clear+repopulate or other mutators.
+        // Parse outside the lock; mutate + persist inside it so the import can't
+        // interleave with loadMappings' clear+repopulate or other mutators.
+        val mappingList: List<ShortSwipeMapping> = try {
             val customizations = gson.fromJson(json, ShortSwipeCustomizations::class.java)
             val converted = customizations?.convert()
-            val mappingList = converted?.mappings.orEmpty()
             if ((converted?.skipped ?: 0) > 0) {
                 Log.w(
                     TAG,
@@ -319,34 +373,25 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
                         " from the payload"
                 )
             }
-
-            // G-2 (comprehensive audit 2026-09-06): an import that parses to ZERO mappings
-            // must not touch the existing set. REPLACE used to clear FIRST and only then
-            // discover the payload was empty/unparseable — destroying the user's
-            // customizations for an import that delivered nothing. Clearing everything is
-            // an explicit resetAll() action, never an import side effect.
-            if (mappingList.isEmpty()) {
-                Log.w(TAG, "Import parsed 0 mappings — existing customizations left untouched")
-                return 0
-            }
-
-            fileMutex.withLock {
-                if (!merge) {
-                    mappingCache.clear()
-                }
-                mappingList.forEach { mapping ->
-                    // G-3 (decided 2026-09-08): unconditional put — in merge mode an
-                    // imported mapping WINS a key+direction collision with a local one.
-                    mappingCache[mapping.toStorageKey()] = mapping
-                }
-                saveMappingsLocked()
-            }
-            Log.i(TAG, "Imported ${mappingList.size} mappings (merge=$merge)")
-            mappingList.size
+            converted?.mappings.orEmpty()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to import mappings from JSON", e)
-            0
+            emptyList()
         }
+
+        // G-2 (comprehensive audit 2026-09-06): an import that parses to ZERO mappings
+        // must not touch the existing set. REPLACE used to clear FIRST and only then
+        // discover the payload was empty/unparseable — destroying the user's
+        // customizations for an import that delivered nothing. Clearing everything is
+        // an explicit resetAll() action, never an import side effect.
+        if (mappingList.isEmpty()) {
+            Log.w(TAG, "Import parsed 0 mappings — existing customizations left untouched")
+            return 0
+        }
+
+        fileMutex.withLock { applyAndSaveLocked(mappingList, merge) }
+        Log.i(TAG, "Imported ${mappingList.size} mappings (merge=$merge)")
+        return mappingList.size
     }
 
     /**
@@ -356,25 +401,14 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      * @param merge If true, merge with existing mappings — imported mappings win
      *   key+direction collisions, non-colliding existing mappings survive (G-3, same
      *   semantics as [importFromJson]). If false, replace all.
+     *   An empty list with [merge] false clears the set, which a rollback needs.
      * @return Number of mappings imported
+     * @throws IOException when the mappings could not be saved; the existing ones are kept
      */
     suspend fun importFromMappings(mappings: List<ShortSwipeMapping>, merge: Boolean = false): Int {
-        return try {
-            fileMutex.withLock {
-                if (!merge) {
-                    mappingCache.clear()
-                }
-                mappings.forEach { mapping ->
-                    mappingCache[mapping.toStorageKey()] = mapping
-                }
-                saveMappingsLocked()
-            }
-            Log.i(TAG, "Imported ${mappings.size} mappings from list (merge=$merge)")
-            mappings.size
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to import mappings from list", e)
-            0
-        }
+        fileMutex.withLock { applyAndSaveLocked(mappings, merge) }
+        Log.i(TAG, "Imported ${mappings.size} mappings from list (merge=$merge)")
+        return mappings.size
     }
 
     // ========== Statistics ==========
@@ -400,6 +434,8 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
     companion object {
         private const val TAG = "ShortSwipeCustomMgr"
         private const val FILE_NAME = "short_swipe_customizations.json"
+        private const val SCRATCH_SUFFIX = ".tmp"
+        private const val UNREADABLE_SUFFIX = ".unreadable"
 
         /**
          * Whether a key whose main value's string is [keyCode] can carry custom mappings: non-empty

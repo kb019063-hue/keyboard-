@@ -112,8 +112,14 @@ class Pointers(
         return getModifiers(false)
     }
 
-    /** When [skip_latched] is true, don't take flags of latched keys into account. */
-    private fun getModifiers(skip_latched: Boolean): Modifiers {
+    /**
+     * When [skip_latched] is true, don't take flags of latched keys into account.
+     *
+     * [includeHeld]: also count a modifier a finger is only resting on. True where another key is
+     * being pressed, which is what holding Shift is for. False everywhere else, so touching or
+     * swiping over Shift does not redraw the keyboard in capitals.
+     */
+    private fun getModifiers(skip_latched: Boolean, includeHeld: Boolean = false): Modifiers {
         val n_ptrs = _ptrs.size
         val mods = Array<KeyValue?>(n_ptrs) { null }
         var n_mods = 0
@@ -128,7 +134,7 @@ class Pointers(
                 val isLatchable = (p.flags and FLAG_P_LATCHABLE) != 0
                 val isLatched = p.hasFlagsAny(FLAG_P_LATCHED)
                 val isLocked = (p.flags and FLAG_P_LOCKED) != 0
-                if (isLatchable && !isLatched && !isLocked) {
+                if (isLatchable && !isLatched && !isLocked && !(includeHeld && !p.hasLeftStartingKey)) {
                     // Skip non-latched latchable keys - they're just being touched/swiped
                     continue
                 }
@@ -229,6 +235,9 @@ class Pointers(
      */
     fun onTouchUp(pointerId: Int, liftX: Float = Float.NaN, liftY: Float = Float.NaN) {
         val ptr = getPtr(pointerId) ?: return
+        // Keys type on release, so with two thumbs an earlier key still held must go first.
+        if (!ptr.hasFlagsAny(FLAG_P_OWN_RELEASE)) typeHeldKeys(before = ptr)
+
         // Every word-swipe end below goes through this, so the CTC trace gets exactly one
         // sample at the moment THIS pointer lifted (short-word fix, 2026-10-07). It is recorded
         // only where the swipe actually ends, never for another finger's release.
@@ -707,6 +716,49 @@ class Pointers(
         _handler.onPointerFlagsChanged(null)  // No haptic on cancel
     }
 
+    /**
+     * Type, in the order they were pressed, the plain keys other fingers still hold: those pressed
+     * before [before], or all of them.
+     *
+     * A key types when its finger lifts. Two thumbs overlap, so "the" came out in the order the
+     * fingers lifted ("hte"), a backspace tapped over a letter still held deleted the letter
+     * before it, and a Shift meant for the next letter was spent on the one being released.
+     *
+     * Each is released here exactly as a tap would be, and its own lift then finds no pointer.
+     */
+    private fun typeHeldKeys(before: Pointer? = null) {
+        if (_ptrs.size == 0 || (before != null && _ptrs[0] === before)) return
+        val held = ArrayList<Pointer>(2)
+        for (p in _ptrs) {
+            if (p === before) break
+            if (isPlainHeldPress(p)) held.add(p)
+        }
+        for (p in held) {
+            stopLongPress(p)
+            if (p.hasFlagsAny(FLAG_P_DEFERRED_DOWN)) {
+                p.flags = p.flags and FLAG_P_DEFERRED_DOWN.inv()
+                _handler.onPointerDown(p.value, false)
+            }
+            clearLatched()
+            removePtr(p)
+            _handler.onPointerUp(p.value, p.modifiers)
+        }
+    }
+
+    /** A press that would be a tap if it ended now: nothing else has claimed the finger. */
+    private fun isPlainHeldPress(p: Pointer): Boolean {
+        if (p.pointerId < 0 || p.repeating || p.gesture != null || p.hasLeftStartingKey ||
+            p.hasFlagsAny(FLAG_P_OWN_RELEASE or FLAG_P_LATCHABLE or FLAG_P_LATCHED or FLAG_P_LOCKED)
+        ) return false
+        when (p.value?.getKind()) {
+            KeyValue.Kind.Char, KeyValue.Kind.String, KeyValue.Kind.Keyevent -> Unit
+            else -> return false
+        }
+        val dx = p.lastX - p.downX
+        val dy = p.lastY - p.downY
+        return sqrt(dx * dx + dy * dy) < shortGestureMinDistancePx(p.key, p.snap)
+    }
+
     /** Whether an other pointer is down on a non-special key. */
     private fun isOtherPointerDown(): Boolean {
         for (p in _ptrs) {
@@ -763,6 +815,9 @@ class Pointers(
         // no latch cleared). The new finger then behaves as a normal second pointer.
         for (p in _ptrs) if (p.popover != null) closeSubkeyPopover(p)
 
+        // A modifier is for the key after it, never for one that is already down.
+        if (key.keys[0]?.hasFlagsAny(KeyValue.FLAG_LATCH) == true) typeHeldKeys()
+
         // ARC-072 CAPTURE POINT. This is the one place a gesture reads the live config:
         // every later decision for this pointer — here, in onTouchMove, in onTouchUp and in
         // the long-press/repeat timers — reads this immutable copy, so a Config.refresh()
@@ -790,7 +845,7 @@ class Pointers(
 
         // Don't take latched modifiers into account if an other key is pressed.
         // The other key already "own" the latched modifiers and will clear them.
-        val mods = getModifiers(isOtherPointerDown())
+        val mods = getModifiers(isOtherPointerDown(), includeHeld = true)
         val value = _handler.modifyKey(key.keys[0], mods)
         val ptr = make_pointer(pointerId, key, value, x, y, mods, snap)
         _ptrs.add(ptr)
@@ -1668,6 +1723,7 @@ class Pointers(
         val kv = KeyModifier.modify_long_press(value)
         if (kv != value) {
             ptr.value = kv
+            ptr.repeating = true
             _handler.onPointerDown(kv, true)
             return
         }
@@ -1685,6 +1741,7 @@ class Pointers(
                 ptr.flags = ptr.flags and FLAG_P_DEFERRED_DOWN.inv()  // Clear deferred flag
                 _handler.onPointerDown(kv, false)  // Output initial character
             }
+            ptr.repeating = true
             _handler.onPointerHold(kv, ptr.modifiers)
             _longpress_handler.sendEmptyMessageDelayed(
                 ptr.timeoutWhat,
@@ -1885,6 +1942,20 @@ class Pointers(
         if ((gestureFlags and FLAG_P_LATCHABLE) != 0) {
             // This is a latchable key (dead key/modifier) - create a latched pointer
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "SHORT_GESTURE: Latchable key detected, creating latched pointer")
+            // Swiped to a second time: turn it off (or lock it), as a second tap on a key does.
+            // Another copy used to be latched beside the first.
+            val existing = getLatched(ptr.key, gestureValue)
+            if (existing != null) {
+                _swipeRecognizer.reset()
+                removePtr(ptr)
+                if ((existing.flags and (FLAG_P_FAKE or FLAG_P_DOUBLE_TAP_LOCK)) == FLAG_P_DOUBLE_TAP_LOCK) {
+                    lockPointer(existing)
+                } else {
+                    removePtr(existing)
+                    _handler.onPointerUp(gestureValue, ptr.modifiers)
+                }
+                return
+            }
             // Clear existing latched modifiers if this is a non-special latchable key
             if ((gestureFlags and FLAG_P_CLEAR_LATCHED) != 0) {
                 clearLatched()
@@ -2095,6 +2166,9 @@ class Pointers(
 
         /** GH #190 follow-finger mode: net Shift+Down (positive) / Shift+Up (negative) presses. */
         var selectionStepsY: Int = 0
+
+        /** The hold has already done something: the key repeats, or became its long-press key. */
+        var repeating: Boolean = false
 
         /** [null] when not in sliding mode. */
         var sliding: Sliding? = null
@@ -2452,6 +2526,10 @@ class Pointers(
 
         /** Hold-then-select subkey popover is open for this pointer (docs/specs/subkey-popover.md). */
         const val FLAG_P_POPOVER_MODE = 1 shl 12
+
+        /** Modes that give the finger's release a meaning of its own. */
+        private const val FLAG_P_OWN_RELEASE = FLAG_P_SLIDING or FLAG_P_SWIPE_TYPING or
+            FLAG_P_TRACKPOINT_MODE or FLAG_P_SELECTION_DELETE_MODE or FLAG_P_POPOVER_MODE
 
         /** Movement (px) past which a hold is a swipe, not a hold — shared by repeat and popover. */
         private const val HOLD_STILLNESS_PX = 15f

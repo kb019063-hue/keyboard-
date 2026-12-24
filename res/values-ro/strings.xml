@@ -1430,7 +1430,6 @@
     <string name="privacy_error_loading_data">Eroare la încărcarea datelor: %1$s</string>
     <string name="privacy_error_loading_stats">Eroare la încărcarea statisticilor: %1$s</string>
     <string name="privacy_perf_stats_exported">Statistici de performanță exportate</string>
-    <string name="privacy_export_open_failed">Nu s-a putut deschide fișierul pentru scriere</string>
     <string name="backup_headless_init_failed">Eroare la inițializare: %1$s</string>
     <string name="backup_headless_no_password">Setați mai întâi o parolă de backup în Setări → Backup și restaurare</string>
     <string name="backup_headless_throttled">Acțiune de backup limitată – reîncercați în câteva momente</string>

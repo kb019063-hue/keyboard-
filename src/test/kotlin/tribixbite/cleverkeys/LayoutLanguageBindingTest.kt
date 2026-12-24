@@ -119,4 +119,16 @@ class LayoutLanguageBindingTest {
         }
         assertThat(seen).containsExactly("en", "de", "fa", "en").inOrder()
     }
+
+    @Test
+    fun aSecondaryEqualToThePrimaryIsNoSecondary() {
+        assertThat(LayoutLanguageBinding.resolve(listOf(null), 0, "es", true, "es").secondary).isNull()
+    }
+
+    @Test
+    fun thePrimaryToggleAlwaysLeadsToAnotherLanguage() {
+        assertThat(LanguageToggle.alternatePrimary(current = "en", stored = "es")).isEqualTo("es")
+        assertThat(LanguageToggle.alternatePrimary(current = "es", stored = "es")).isEqualTo("en")
+        assertThat(LanguageToggle.alternatePrimary(current = "en", stored = "en")).isEqualTo("es")
+    }
 }

@@ -239,4 +239,32 @@ class PredictionTaskRunnerTest {
         assertThat(ran.get()).isFalse()
         assertThat(runner.isShutdown).isTrue()
     }
+
+    /** `interruptRunning = false`: the running dictionary build finishes, then the new task runs. */
+    @Test
+    fun cancelAndSubmitCanLetTheRunningTaskFinish() {
+        val runner = PredictionTaskRunner()
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val interrupted = AtomicBoolean(false)
+
+        runner.submitBackground {
+            started.countDown()
+            try {
+                release.await(5, TimeUnit.SECONDS)
+            } catch (e: InterruptedException) {
+                interrupted.set(true)
+            }
+        }
+        assertThat(started.await(1, TimeUnit.SECONDS)).isTrue()
+
+        val secondRan = CountDownLatch(1)
+        runner.cancelAndSubmit(interruptRunning = false) { secondRan.countDown() }
+        release.countDown()
+
+        assertThat(secondRan.await(2, TimeUnit.SECONDS)).isTrue()
+        assertThat(interrupted.get()).isFalse()
+
+        runner.shutdown()
+    }
 }

@@ -161,6 +161,32 @@ class SwipeReplaceDeleteCountTest {
         assertThat(editorText.toString()).isEqualTo("hello world")
     }
 
+    @Test
+    fun `other text at the caret is not deleted`() {
+        editorText.clear()
+        editorText.append("wrld is big ") // the user moved on; the tracker still names "wrld"
+        every { contextTracker.getLastAutoInsertedWord() } returns "wrld"
+        config.auto_space_after_suggestion = true
+        handler().onSuggestionSelected(
+            "world", ic, editor(plain), mockk(relaxed = true), isManualSelection = true,
+        )
+        assertThat(editorText.toString()).isEqualTo("wrld is big world ")
+    }
+
+    @Test
+    fun `the gap stays when no leading space is added`() {
+        // Setting off: nothing puts the space back, so removing it joined the words.
+        config.auto_space_before_suggestion = false
+        editorText.clear()
+        editorText.append("hello wrld ")
+        every { contextTracker.getLastAutoInsertedWord() } returns "wrld"
+        config.auto_space_after_suggestion = true
+        handler().onSuggestionSelected(
+            "world", ic, editor(plain), mockk(relaxed = true), isManualSelection = true,
+        )
+        assertThat(editorText.toString()).isEqualTo("hello world ")
+    }
+
     private fun Any.setField(name: String, value: Any?) {
         var cls: Class<*>? = javaClass
         while (cls != null) {

@@ -841,7 +841,7 @@ fun CustomLayoutEditorDialog(
         uri?.let {
             try {
                 pendingExportContent?.let { content ->
-                    LayoutXmlTransfer.write({ context.contentResolver.openOutputStream(it) }, content)
+                    LayoutXmlTransfer.write({ context.contentResolver.openForExport(it) }, content)
                 }
             } catch (e: Exception) {
                 // Audit M6: a failed export (SAF denial, disk full) used to look like success.

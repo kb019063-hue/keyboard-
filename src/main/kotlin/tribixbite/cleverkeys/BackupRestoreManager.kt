@@ -335,14 +335,14 @@ open class BackupRestoreManager(
             // Plaintext path (opt-out, or UI_DEFAULT with no passphrase configured). The fail-closed
             // HEADLESS_MANDATORY-with-no-passphrase invariant is already enforced by
             // [resolveExportEncryption], so reaching here with willEncrypt=false is legitimate.
-            openOutputStream(uri)?.use { out -> writeZip(out) }
+            openOutputStream(uri).use { out -> writeZip(out) }
             return
         }
 
         val tempZip = File(context.cacheDir, "ck_export_${System.currentTimeMillis()}.zip")
         try {
             FileOutputStream(tempZip).use { tmpOut -> writeZip(tmpOut) }
-            openOutputStream(uri)?.use { out ->
+            openOutputStream(uri).use { out ->
                 FileInputStream(tempZip).use { tmpIn ->
                     BackupCrypto.encryptStream(
                         tmpIn, out, passphrase, contentType, System.currentTimeMillis()
@@ -431,10 +431,11 @@ open class BackupRestoreManager(
     var lastOutputPath: String? = null
         private set
 
-    private fun openOutputStream(uri: Uri): OutputStream? {
+    private fun openOutputStream(uri: Uri): OutputStream {
         lastOutputPath = null
         if (uri.scheme == "file") {
-            val path = uri.path ?: return null
+            val path = uri.path
+                ?: throw ClassifiedIoException(IoFailureReason.FILE_NOT_FOUND, "Export file has no path")
             val fileName = File(path).name
             // Try 1: Direct write to requested path (works with MANAGE_EXTERNAL_STORAGE)
             return try {
@@ -444,9 +445,10 @@ open class BackupRestoreManager(
                     lastOutputPath = file.absolutePath
                 }
             } catch (e: Exception) {
-                // EPERM or SecurityException — scoped storage blocks /sdcard/ writes
-                if (e.message?.contains("EPERM") != true &&
-                    e !is SecurityException) throw e
+                // Scoped storage blocks /sdcard/ writes: EPERM from Android 11, EACCES on 10.
+                val blocked = e is SecurityException ||
+                    e.message?.let { "EPERM" in it || "EACCES" in it } == true
+                if (!blocked) throw e
 
                 // Try 2: Downloads/ via MediaStore (visible to user, no permissions)
                 writeToDownloads(fileName)
@@ -454,7 +456,7 @@ open class BackupRestoreManager(
                     ?: writeToAppExternalDir(fileName)
             }
         }
-        return context.contentResolver.openOutputStream(uri)
+        return context.contentResolver.openForExport(uri)
     }
 
     /**
@@ -469,9 +471,20 @@ open class BackupRestoreManager(
     private fun writeToDownloads(fileName: String): OutputStream? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         return try {
+            // A second export under the same name replaces the first. Inserting again made
+            // "name (1).json" beside it, and an import by name then read the older one.
+            findInDownloads(fileName, "%BrownKeys%")?.let { existing ->
+                try {
+                    return context.contentResolver.openForExport(existing).also {
+                        lastOutputPath = "${Environment.DIRECTORY_DOWNLOADS}/BrownKeys/$fileName"
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Cannot replace the earlier export: ${e.message}")
+                }
+            }
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                put(MediaStore.Downloads.MIME_TYPE, exportMimeType(fileName))
                 // Place in BrownKeys subfolder within Downloads. Renamed from "CleverKeys" by the
                 // rebrand; every read path below still looks in the old folder too, so an export
                 // written by an earlier build stays importable rather than silently vanishing.
@@ -538,8 +551,10 @@ open class BackupRestoreManager(
             val downloadsDir = Environment.getExternalStoragePublicDirectory(
                 Environment.DIRECTORY_DOWNLOADS
             )
-            val downloadsFile = File(downloadsDir, "CleverKeys/$fileName")
-            if (downloadsFile != file) {
+            // The folder exports go to now, then the one builds before the rebrand used.
+            for (folder in listOf("BrownKeys", "CleverKeys")) {
+                val downloadsFile = File(downloadsDir, "$folder/$fileName")
+                if (downloadsFile == file) continue
                 try {
                     return FileInputStream(downloadsFile)
                 } catch (e: Exception) {
@@ -609,6 +624,20 @@ open class BackupRestoreManager(
     private fun readFromDownloadsMediaStore(fileName: String, pathPattern: String): InputStream? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         return try {
+            findInDownloads(fileName, pathPattern)?.let {
+                Log.i(TAG, "Reading $fileName via MediaStore (path=$pathPattern)")
+                context.contentResolver.openInputStream(it)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "MediaStore Downloads read failed for $fileName: ${e.message}")
+            null
+        }
+    }
+
+    /** The newest file of ours called [fileName] in Downloads, or null. Android 10 and up. */
+    private fun findInDownloads(fileName: String, pathPattern: String): Uri? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        return try {
             val cursor = context.contentResolver.query(
                 MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                 arrayOf(MediaStore.Downloads._ID),
@@ -618,16 +647,13 @@ open class BackupRestoreManager(
             )
             cursor?.use {
                 if (it.moveToFirst()) {
-                    val id = it.getLong(0)
-                    val contentUri = android.content.ContentUris.withAppendedId(
-                        MediaStore.Downloads.EXTERNAL_CONTENT_URI, id
+                    android.content.ContentUris.withAppendedId(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI, it.getLong(0)
                     )
-                    Log.i(TAG, "Reading $fileName via MediaStore (id=$id, path=$pathPattern)")
-                    context.contentResolver.openInputStream(contentUri)
                 } else null
             }
         } catch (e: Exception) {
-            Log.w(TAG, "MediaStore Downloads read failed for $fileName: ${e.message}")
+            Log.w(TAG, "MediaStore Downloads lookup failed for $fileName: ${e.message}")
             null
         }
     }
@@ -768,7 +794,7 @@ open class BackupRestoreManager(
             val enc = resolveExportEncryption()
             try {
                 val outBytes = encryptIfRequired(jsonBytes, EncryptedBackupFormat.SETTINGS_JSON, enc)
-                openOutputStream(uri)?.use { outputStream ->
+                openOutputStream(uri).use { outputStream ->
                     outputStream.write(outBytes)
                     outputStream.flush()
                 }
@@ -944,9 +970,9 @@ open class BackupRestoreManager(
         shortSwipeMode: ShortSwipeImportMode,
         prefs: SharedPreferences,
     ): ImportResult = runBlocking {
-        val result = SettingsImportApplier.apply(
-            plan, excludedKeys, shortSwipeMode, prefs, shortSwipeImporter
-        )
+        val result = undoingPrefsOnFailure(prefs) {
+            SettingsImportApplier.apply(plan, excludedKeys, shortSwipeMode, prefs, shortSwipeImporter)
+        }
         // #156 F5: an import can write `clipboard_private_copy_toolbar_enabled` (a normal exportable
         // key) WITHOUT flipping the manifest-disabled PrivateCopyProcessTextActivity component. The
         // Settings-load path reconciles it, but the headless (Termux-intent) restore never re-enters
@@ -1073,7 +1099,7 @@ open class BackupRestoreManager(
             val enc = resolveExportEncryption()
             try {
                 val outBytes = encryptIfRequired(jsonBytes, EncryptedBackupFormat.DICTIONARIES_JSON, enc)
-                openOutputStream(uri)?.use { outputStream ->
+                openOutputStream(uri).use { outputStream ->
                     outputStream.write(outBytes)
                     outputStream.flush()
                 }
@@ -1310,9 +1336,9 @@ open class BackupRestoreManager(
         excludedDisabled: Set<LangWord>,
         prefs: SharedPreferences,
     ): DictionaryImportResult {
-        val (customApplied, disabledApplied) = DictImportApplier.apply(
-            plan, excludedCustom, excludedDisabled, prefs
-        )
+        val (customApplied, disabledApplied) = undoingPrefsOnFailure(prefs) {
+            DictImportApplier.apply(plan, excludedCustom, excludedDisabled, prefs)
+        }
         val learned = plan.learnedData.rawJson
             ?.let(::importLearnedDataFromJson)
             ?: LearnedDataImport.Counts()
@@ -1403,7 +1429,7 @@ open class BackupRestoreManager(
 
             val jsonBytes = exportData.toString(2).toByteArray(Charsets.UTF_8)
             val outBytes = encryptIfRequired(jsonBytes, EncryptedBackupFormat.CLIPBOARD_JSON, enc)
-            openOutputStream(uri)?.use { outputStream ->
+            openOutputStream(uri).use { outputStream ->
                 outputStream.write(outBytes)
                 outputStream.flush()
             }
@@ -1623,6 +1649,7 @@ open class BackupRestoreManager(
                     val result = ClipboardImportResult()
                     result.importedCount = importResult[0] + importResult[1] + importResult[2]
                     result.skippedCount = importResult[3]
+                    result.truncatedCount = importResult[4]
                     result.mediaFilesRestored = mediaFilesRestored
                     if (jsonData.has("export_date")) {
                         result.sourceVersion = jsonData.getString("export_date")
@@ -2108,6 +2135,9 @@ open class BackupRestoreManager(
             // dictionary state cannot survive a failed import. Nothing writes prefs between here
             // and the config apply, so this snapshot is also the plan builder's `currentSnapshot`.
             val prefsSnapshot: Map<String, Any?> = prefs.all.toMap()
+            // The short swipes have a file of their own, and REPLACE clears them.
+            val shortSwipeSnapshot = if (configJsonBytes == null) null else runBlocking { shortSwipeImporter.snapshot() }
+            var learnedDataJson: String? = null
             try {
                 // Apply config.json — funnel through SettingsImportPlanBuilder + Applier
                 // so screen-mismatch + drift handling stay consistent with single-file import.
@@ -2150,9 +2180,7 @@ open class BackupRestoreManager(
                     // Learned data (context-LM bigrams + trigrams + user vocabulary) rides the
                     // dictionaries payload since 2026-08-06 (backup blind-spot fix; trigrams
                     // added by ARC-022).
-                    // TODO(CK-150-020): learned n-grams/vocabulary land outside `prefs`, so the
-                    // snapshot restore below cannot undo them; they need their own reversal.
-                    learnedDataIncomplete = importLearnedDataFromJson(dictString).incomplete
+                    learnedDataJson = dictString
                 }
 
                 // Apply clipboard_history.json. CK-150-019: importFromJSON now throws on a DB
@@ -2168,12 +2196,21 @@ open class BackupRestoreManager(
                         Log.w(TAG, "Full-backup clipboard import truncated ${importResult[4]} entries at the per-array cap")
                     }
                 }
+
+                // CK-150-020: learned words land outside `prefs`, so the snapshot restore below
+                // cannot undo them. They are applied LAST, once nothing that can fail the restore
+                // is left; a failure inside them is reported as incomplete, never thrown.
+                learnedDataJson?.let { learnedDataIncomplete = importLearnedDataFromJson(it).incomplete }
             } catch (e: Exception) {
                 // Undo the prefs half of a partially-applied import. The rethrow reaches the
                 // outer catch, which rolls the media commit back and reports success = false.
                 // A restore failure must never replace the original cause — log it and continue.
                 runCatching { restorePrefsSnapshot(prefs, prefsSnapshot) }
                     .onFailure { Log.e(TAG, "Settings rollback failed after a failed import", it) }
+                shortSwipeSnapshot?.let { before ->
+                    runCatching { runBlocking { shortSwipeImporter.restore(before) } }
+                        .onFailure { Log.e(TAG, "Short swipe rollback failed after a failed import", it) }
+                }
                 configImported = false
                 configKeysApplied = 0
                 customWordsImported = 0
@@ -2260,6 +2297,22 @@ open class BackupRestoreManager(
         } finally {
             stagingDir?.deleteRecursively()
             decryptTemp?.delete()
+        }
+    }
+
+    /**
+     * Run [block], and put [prefs] back as they were if it throws. A commit that fails to reach the
+     * disk still changes the values in memory, so without this a failed import looks applied until
+     * the next restart.
+     */
+    private inline fun <T> undoingPrefsOnFailure(prefs: SharedPreferences, block: () -> T): T {
+        val before: Map<String, Any?> = prefs.all.toMap()
+        try {
+            return block()
+        } catch (e: Exception) {
+            runCatching { restorePrefsSnapshot(prefs, before) }
+                .onFailure { Log.e(TAG, "Preferences rollback failed after a failed import", it) }
+            throw e
         }
     }
 

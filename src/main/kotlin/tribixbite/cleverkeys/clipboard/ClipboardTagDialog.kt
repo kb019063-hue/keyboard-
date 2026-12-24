@@ -225,7 +225,7 @@ object ClipboardTagPanel {
                         createChip(context, dp, tag, labelColor, subLabelColor, keyBg,
                             isRemovable = true) {
                             currentTags.remove(tag)
-                            saveTags(service, tab, entry.content, currentTags)
+                            saveTags(service, tab, entry, currentTags)
                             onTagsChanged()
                             refreshChips()
                         }
@@ -248,7 +248,7 @@ object ClipboardTagPanel {
                         createChip(context, dp, tag, labelColor, subLabelColor, keyBg,
                             isRemovable = false) {
                             currentTags.add(tag)
-                            saveTags(service, tab, entry.content, currentTags)
+                            saveTags(service, tab, entry, currentTags)
                             onTagsChanged()
                             refreshChips()
                         }
@@ -275,7 +275,7 @@ object ClipboardTagPanel {
             errorLabel.visibility = View.GONE
             currentTags.add(newTag)
             newTagInput.text.clear()
-            saveTags(service, tab, entry.content, currentTags)
+            saveTags(service, tab, entry, currentTags)
             onTagsChanged()
             refreshChips()
         }
@@ -300,12 +300,12 @@ object ClipboardTagPanel {
     private fun saveTags(
         service: ClipboardHistoryService,
         tab: ClipboardTab,
-        content: String,
+        entry: ClipboardEntry,
         tags: List<String>
     ) {
         when (tab) {
-            ClipboardTab.PINNED -> service.setPinnedTags(content, tags)
-            ClipboardTab.TODOS -> service.setTodoTags(content, tags)
+            ClipboardTab.PINNED -> service.setPinnedTags(entry.content, tags, entry.mediaPath)
+            ClipboardTab.TODOS -> service.setTodoTags(entry.content, tags, entry.mediaPath)
             else -> {} // History doesn't have tags
         }
     }

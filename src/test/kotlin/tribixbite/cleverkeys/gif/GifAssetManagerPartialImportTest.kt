@@ -94,6 +94,33 @@ class GifAssetManagerPartialImportTest {
     }
 
     @Test
+    fun aCopyThatFailsHalfwayLeavesNoFile() {
+        val src = File(root, "5.webp").apply { writeBytes(ByteArray(64)) }
+        val dest = File(filesDir, "5.webp")
+
+        val failure = runCatching {
+            GifAssetManager.copyWhole(src, dest) { _, to ->
+                to.writeBytes(ByteArray(10))
+                throw java.io.IOException("ENOSPC")
+            }
+        }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(java.io.IOException::class.java)
+        assertWithMessage("a cut-off animation would be offered as the GIF").that(dest.exists()).isFalse()
+
+        GifAssetManager.copyWhole(src, dest)
+        assertThat(dest.length()).isEqualTo(64L)
+    }
+
+    @Test
+    fun aPackNeedsRoomBeforeTheOldOneIsRemoved() {
+        assertThat(GifPackManager.hasRoomFor(neededBytes = 100, freeBytes = 100, freedBytes = 0)).isTrue()
+        assertThat(GifPackManager.hasRoomFor(neededBytes = 100, freeBytes = 99, freedBytes = 0)).isFalse()
+        // Replacing gives the old pack's space back.
+        assertThat(GifPackManager.hasRoomFor(neededBytes = 100, freeBytes = 40, freedBytes = 60)).isTrue()
+    }
+
+    @Test
     fun cleanCopyReportsZeroFailures() = runBlocking {
         srcThumb(10); srcThumb(11)
 

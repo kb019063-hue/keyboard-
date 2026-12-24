@@ -23,11 +23,11 @@ import java.io.File
  * `@BeforeClass`, `@BeforeEach` and `@BeforeAll` all run on behalf of the whole class, so an
  * `Assume` (or `UpstreamArtefacts.require`, which is one) inside one skips every test in it. There
  * is nothing to argue about case by case: a guard in a lifecycle method is *at least* a class-wide
- * skip. That is the mechanism that cost 70 tests, and it is now measured at **20** and capped.
+ * skip. That is the mechanism that cost 70 tests, and it is now measured at **19** and capped.
  *
  * ## The two ceilings, and why they are separate
  *
- *  - [MAX_LIFECYCLE_GUARDS] = **20** — guards inside lifecycle methods. The dangerous kind.
+ *  - [MAX_LIFECYCLE_GUARDS] = **19** — guards inside lifecycle methods. The dangerous kind.
  *  - [MAX_GUARD_SITES] = **25** — `UpstreamArtefacts.require(...)` call sites. The sanctioned kind.
  *
  * There is deliberately no ceiling on *direct* `Assume` use outside the owner file. There are
@@ -74,12 +74,13 @@ class SkipRatchetTest {
     // ------------------------------------------------------------------ measurements
 
     /**
-     * Measured 2026-11-15 after recovering 70 tests: **20** guards in lifecycle methods.
+     * Measured 2026-11-15 after recovering 70 tests: 20 guards in lifecycle methods. **19** since
+     * 2026-12-22, when `CtcParityTest` moved its guard into the one test that needs it.
      *
      * A CEILING, not a target. Lower it in the same commit that removes one — the rule
      * [VerboseLogRatchetTest] applies to its log ceiling.
      */
-    private val MAX_LIFECYCLE_GUARDS = 20
+    private val MAX_LIFECYCLE_GUARDS = 19
 
     /** Measured 2026-11-15: **25** `UpstreamArtefacts.require(...)` call sites. */
     private val MAX_GUARD_SITES = 25

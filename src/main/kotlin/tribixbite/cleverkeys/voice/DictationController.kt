@@ -92,10 +92,25 @@ internal class DictationController(
         )
         if (expired) {
             Log.w(TAG, "session expired with no recogniser callback; releasing it")
+            val partial = bestPartial
             endSession()
             releaseRecognizer()
-            sink?.showMessage(context.getString(R.string.voice_typing_nothing_heard))
+            if (partial != null && DictationPolicy.onSessionFailed(
+                    DictationPolicy.Failure.NOTHING_HEARD, partial
+                ) == DictationPolicy.EndOfSession.COMMIT_PARTIAL
+            ) {
+                commit(partial) // words were heard before the recogniser went quiet
+            } else {
+                sink?.showMessage(context.getString(R.string.voice_typing_nothing_heard))
+            }
         }
+    }
+
+    /** Give the running session a full window from now. */
+    private fun armWatchdog() {
+        sessionStartedAt = SystemClock.uptimeMillis()
+        main.removeCallbacks(watchdog)
+        main.postDelayed(watchdog, DictationPolicy.SESSION_WATCHDOG_MS)
     }
 
     /**
@@ -181,13 +196,20 @@ internal class DictationController(
     private var forcedLanguage: String? = null
     private var retriedWithDefault = false
 
+    /** The tag and the error of the first attempt, kept for [reportFailure] when the retry fails too. */
+    private var firstAttemptLanguage: String? = null
+    private var firstAttemptError = 0
+
+    /** The user tapped the key to end this session and its result is awaited. */
+    private var stopRequested = false
+
     /**
-     * Sticky, per process: once even the service-default retry has failed, stop forcing a
-     * language on every later press. A recogniser that cannot decode the tag we negotiate
-     * (or that ignores negotiation entirely) is better served by its own preference than by
-     * repeating the same failing request every time the user taps the mic.
+     * The tags this recogniser could not work with, for the rest of the process: a session that
+     * failed with the tag and then again without it ([VoiceLanguagePolicy.blamesLanguage]).
+     * Asking for one again would repeat the same failing request on every tap. Per tag, so one
+     * language that fails does not stop the others from being asked for.
      */
-    private var languageOverrideEnabled = true
+    private val failedLanguages = mutableSetOf<String>()
 
     fun isListening(): Boolean = sessionActive
 
@@ -242,6 +264,7 @@ internal class DictationController(
             DictationPolicy.Press.START_LISTENING -> {
                 sessionActive = true
                 retriedWithDefault = false
+                stopRequested = false
                 forcedLanguage = null
                 bestPartial = null
                 // Arm the watchdog at the press, not only when listening starts (2026-11-11
@@ -250,12 +273,13 @@ internal class DictationController(
                 // sessionActive=true with no timer — a dead session no press could end.
                 // startListeningWithNegotiatedLanguage re-arms it with a fresh window once
                 // audio is really open, so a slow query cannot eat the session's allowance.
-                sessionStartedAt = SystemClock.uptimeMillis()
-                main.removeCallbacks(watchdog)
-                main.postDelayed(watchdog, DictationPolicy.SESSION_WATCHDOG_MS)
+                armWatchdog()
                 main.post { startListening() }
             }
-            DictationPolicy.Press.STOP_LISTENING -> main.post { stopListening() }
+            DictationPolicy.Press.STOP_LISTENING -> {
+                stopRequested = true
+                main.post { stopListening() }
+            }
             DictationPolicy.Press.REQUEST_PERMISSION -> {
                 askedForPermission = true
                 requestPermission()
@@ -366,7 +390,7 @@ internal class DictationController(
             // Dictate in the language the user is typing -- negotiated against what the service
             // advertises, so an unsupported region (en-GH) becomes a tag it can actually decode.
             val language =
-                if (forceDefault || !languageOverrideEnabled) null else negotiateLanguage()
+                if (forceDefault) null else negotiateLanguage()?.takeUnless { it in failedLanguages }
             forcedLanguage = language
             language?.let { putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) }
         }
@@ -380,9 +404,7 @@ internal class DictationController(
             active.startListening(intent)
             // Arm the watchdog from the one place a session actually begins, so the silent retry
             // gets a fresh window instead of inheriting the first attempt's.
-            sessionStartedAt = SystemClock.uptimeMillis()
-            main.removeCallbacks(watchdog)
-            main.postDelayed(watchdog, DictationPolicy.SESSION_WATCHDOG_MS)
+            armWatchdog()
             sink?.showMessage(context.getString(R.string.voice_typing_listening))
         } catch (t: Throwable) {
             Log.e(TAG, "startListening threw", t)
@@ -509,8 +531,10 @@ internal class DictationController(
 
     private fun deliver(results: Bundle?, isFinal: Boolean) {
         val active = sessionActive
-        val heard = results?.getStringArrayList(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        val heard = results?.let { RecognitionTranscript.best(it::getStringArrayList) }
         if (!isFinal) {
+            // Someone is still being heard, so the session is alive however long it has run.
+            if (active && !heard.isNullOrBlank()) armWatchdog()
             // Never committed (the policy owns that), but remembered: on a recogniser that only
             // ever delivers partials, this is the transcript the session would otherwise lose.
             bestPartial = DictationPolicy.rememberPartial(bestPartial, heard)
@@ -621,10 +645,13 @@ internal class DictationController(
         // mismatch produces. The microphone stays open from the user's point of view: the bar
         // keeps saying "Listening…" rather than failing a session they can see.
         if (VoiceLanguagePolicy.shouldRetryWithDefault(
-                errorCode, languageWasForced = forcedLanguage != null, alreadyRetried = retriedWithDefault
+                errorCode, languageWasForced = forcedLanguage != null, alreadyRetried = retriedWithDefault,
+                stopRequested = stopRequested, wordsHeard = !bestPartial.isNullOrBlank()
             )
         ) {
             retriedWithDefault = true
+            firstAttemptLanguage = forcedLanguage
+            firstAttemptError = errorCode
             // No extra log line: the startListening line that follows carries language="service
             // default" and retriedWithDefault=true, and this file sits close to the repo's
             // unguarded-log ceiling (VerboseLogRatchetTest).
@@ -634,15 +661,17 @@ internal class DictationController(
             // again -- a release/acquire flap in the middle of a session the user still sees as
             // "Listening…". The focus is already held (requestAudioFocus returns early on
             // focusHeld), so keeping it across the retry is both cheaper and what the bar claims.
-            main.post { startListeningWithNegotiatedLanguage(forceDefault = true) }
+            main.post {
+                // A tap between the failure and this restart means stop, and there is nothing
+                // running for the recogniser to stop: end the session here.
+                if (stopRequested) endSession() else startListeningWithNegotiatedLanguage(forceDefault = true)
+            }
             return
         }
-        if (retriedWithDefault && languageOverrideEnabled) {
-            // The service-default retry failed too: the language override is not the answer on
-            // this device. Stop sending one for the rest of the process.
-            languageOverrideEnabled = false
-            Log.w(TAG, "service-default retry failed as well; language override disabled " +
-                "for this session's lifetime")
+        if (retriedWithDefault && VoiceLanguagePolicy.blamesLanguage(firstAttemptError)) {
+            // The service-default retry failed too: stop asking for that language in this process.
+            firstAttemptLanguage?.let { failedLanguages += it }
+            Log.w(TAG, "service-default retry failed as well; no longer asking for $firstAttemptLanguage")
         }
         // R7 wedge fix: a recogniser that answered BUSY or CLIENT is the broken instance itself,
         // and keeping it fails every later press identically (the watchdog only releases a

@@ -41,6 +41,14 @@ import java.util.concurrent.RejectedExecutionException
  * interrupt would otherwise leak the flag into the next task (which typically treats
  * `isInterrupted` as "I was superseded, drop my result" — a silent result loss).
  *
+ * **Superseding without interrupting.** The swipe engines share expensive memos between their
+ * tasks: a cold dictionary takes from a few hundred milliseconds to seconds to build, and every
+ * later task for the same language needs the same one. Interrupting such a build threw it away and
+ * the next task started again from nothing, so swiping (or reopening the keyboard) faster than one
+ * build takes kept the engine cold. A caller whose new task needs what the running task is
+ * building passes `interruptRunning = false`: a queued task is still dropped, a running one is left
+ * to finish, and the caller drops its result itself (the adapters' decode generation does that).
+ *
  * Submissions after [shutdown] are silently dropped rather than throwing, which matches the
  * lifecycle where predictions can be requested while the IME is tearing down.
  */
@@ -70,10 +78,13 @@ class PredictionTaskRunner(
     /**
      * Cancels the in-flight foreground AND background tasks, then submits [task] in the
      * foreground slot; a no-op if the executor is already shut down.
+     *
+     * @param interruptRunning false lets a task that is already running finish what [task] needs
+     *   too; one still queued is dropped either way. See the class KDoc.
      */
-    fun cancelAndSubmit(task: Runnable) {
-        cancelCurrent()
-        cancelBackground()
+    fun cancelAndSubmit(interruptRunning: Boolean = true, task: Runnable) {
+        currentTask?.cancel(interruptRunning)
+        backgroundTask?.cancel(interruptRunning)
         if (executor.isShutdown) return
         currentTask = submitGuarded(task)
     }
@@ -81,10 +92,10 @@ class PredictionTaskRunner(
     /**
      * Submits [task] in the background slot, superseding (cancelling) only a previous
      * background task. Foreground work in flight is left running — see the class KDoc.
-     * A no-op if the executor is already shut down.
+     * A no-op if the executor is already shut down. [interruptRunning] as in [cancelAndSubmit].
      */
-    fun submitBackground(task: Runnable) {
-        cancelBackground()
+    fun submitBackground(interruptRunning: Boolean = true, task: Runnable) {
+        backgroundTask?.cancel(interruptRunning)
         if (executor.isShutdown) return
         backgroundTask = submitGuarded(task)
     }
@@ -642,6 +653,12 @@ class InputCoordinator(
         // geometric = SHARK2 everywhere). One engine owns each swipe end-to-end; both feed
         // the same SuggestionHandler seam downstream. The router is total — there is no
         // "no engine" outcome, so every layout swipes.
+        // A swipe can go to the other engine than the one before it (a CTC failure hands its swipe
+        // to the geometric engine, a layout or language switch reroutes), and each engine only
+        // supersedes its own decodes. Without this the older swipe's word could arrive after, and
+        // replace, the newer one's.
+        ctcAdapter?.supersedeDecode()
+        geometricAdapter?.supersedeDecode()
         when (SwipeEngineRouter.route(
             keyboardView.getKeyboard(), SwipeEngineRouter.Mode.fromPref(config.swipe_engine_mode)
         )) {

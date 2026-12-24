@@ -1421,7 +1421,6 @@
     <string name="privacy_error_loading_data">Error al cargar los datos: %1$s</string>
     <string name="privacy_error_loading_stats">Error al cargar las estadísticas: %1$s</string>
     <string name="privacy_perf_stats_exported">Estadísticas de rendimiento exportadas</string>
-    <string name="privacy_export_open_failed">No se pudo abrir el archivo para escribir</string>
     <string name="backup_headless_init_failed">Error al inicializar: %1$s</string>
     <string name="backup_headless_no_password">Primero define una contraseña de copia de seguridad en Ajustes → Copia de seguridad y restauración</string>
     <string name="backup_headless_throttled">Acción de copia de seguridad limitada: inténtalo de nuevo en un momento</string>

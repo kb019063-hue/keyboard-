@@ -245,27 +245,22 @@ class SettingsImportPlanApplyTest {
     }
 
     @Test
-    fun apply_commitFails_returnsResultButLogsWarning() {
-        // commit() returning false is rare (disk full / IPC failure) but
-        // must not crash — the result is still returned so the caller can
-        // surface the import counts; a Log.w warning is the only side effect.
+    fun apply_commitFails_throwsAndLeavesShortSwipesAlone() {
+        // Until 2026-12-22 the result came back as if the settings were saved, and the short
+        // swipes had already been replaced by then.
         every { editor.commit() } returns false
         val plan = planWith(
             SettingsChange("k", PrefValue.Unset, PrefValue.IntV(1), ChangeType.ADDED)
-        )
+        ).copy(shortSwipeImportRawJson = "{}")
 
-        val result = runBlocking {
-            SettingsImportApplier.apply(plan, emptySet(), ShortSwipeImportMode.SKIP, prefs, ssImporter)
-        }
+        val failure = runCatching {
+            runBlocking {
+                SettingsImportApplier.apply(plan, emptySet(), ShortSwipeImportMode.REPLACE, prefs, ssImporter)
+            }
+        }.exceptionOrNull()
 
-        // The result still reports "applied" because commit was attempted.
-        assertThat(result.importedCount).isEqualTo(1)
-        // And the warning was emitted.
-        verify {
-            Log.w("SettingsImportApplier", match<String> {
-                it.contains("editor.commit() returned false")
-            })
-        }
+        assertThat(failure).isInstanceOf(java.io.IOException::class.java)
+        coVerify(exactly = 0) { ssImporter.importFromJson(any(), any()) }
     }
 
     @Test

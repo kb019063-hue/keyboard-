@@ -1410,7 +1410,6 @@
     <string name="privacy_error_loading_data">Fehler beim Laden der Daten: %1$s</string>
     <string name="privacy_error_loading_stats">Fehler beim Laden der Statistiken: %1$s</string>
     <string name="privacy_perf_stats_exported">Leistungsstatistiken exportiert</string>
-    <string name="privacy_export_open_failed">Datei konnte nicht zum Schreiben geöffnet werden</string>
     <string name="backup_headless_init_failed">Fehler bei der Initialisierung: %1$s</string>
     <string name="backup_headless_no_password">Legen Sie zuerst unter Einstellungen → Sichern &amp; Wiederherstellen ein Sicherungspasswort fest</string>
     <string name="backup_headless_throttled">Sicherungsaktion gedrosselt – bitte gleich erneut versuchen</string>

@@ -99,4 +99,24 @@ class ActiveLanguageSyncTest {
         assertWithMessage("no secondary is ever loaded while every layout is bound")
             .that(sink.calls.filter { it.startsWith("secondary:") }).isEmpty()
     }
+
+    @Test
+    fun aChangedPackReloadsTheLanguageInUseThoughItsCodeIsTheSame() {
+        val sink = RecordingSink()
+        val sync = ActiveLanguageSync(enFa, sink)
+
+        assertThat(sync.reloadLanguage("fa")).isTrue()
+        assertThat(sink.calls).containsExactly("secondary:fa", "contractions:en+fa", "rewarm").inOrder()
+
+        sink.calls.clear()
+        assertThat(sync.reloadLanguage("en")).isTrue()
+        assertThat(sink.calls).containsExactly("primary:en", "contractions:en+fa", "rewarm").inOrder()
+    }
+
+    @Test
+    fun aChangedPackForAnUnusedLanguageReloadsNothing() {
+        val sink = RecordingSink()
+        assertThat(ActiveLanguageSync(enFa, sink).reloadLanguage("de")).isFalse()
+        assertThat(sink.calls).isEmpty()
+    }
 }

@@ -1377,7 +1377,6 @@
     <string name="privacy_error_loading_data">데이터 로드 오류: %1$s</string>
     <string name="privacy_error_loading_stats">통계 로드 오류: %1$s</string>
     <string name="privacy_perf_stats_exported">성능 통계를 내보냈습니다</string>
-    <string name="privacy_export_open_failed">쓰기용으로 파일을 열 수 없습니다</string>
     <string name="backup_headless_init_failed">초기화 오류: %1$s</string>
     <string name="backup_headless_no_password">먼저 설정 → 백업 및 복원에서 백업 비밀번호를 설정하세요</string>
     <string name="backup_headless_throttled">백업 요청이 너무 잦습니다 — 잠시 후 다시 시도하세요</string>

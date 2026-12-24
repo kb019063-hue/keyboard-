@@ -918,6 +918,7 @@ tasks.register('runPureTests', JavaExec) {
     // Auto-Correction "Ranking & Tuning" settings (2026-10-18): slider grid, λ display,
     // γ always-keep position, group reset key set, backup typing/validation from Keys.
     'tribixbite.cleverkeys.ui.settings.AutocorrectTuningSlidersTest',
+    'tribixbite.cleverkeys.ui.settings.PercentShownTest',
     // F-3/F-4/F-10/G-5 — SettingsRanges is the one source of truth per drifted
     // key; validator behavior at the previously-lost values + consumer-site pins.
     'tribixbite.cleverkeys.SettingsRangeDriftTest',
@@ -1203,6 +1204,7 @@ tasks.register('runPureTests', JavaExec) {
     // + module unit tests + the adapter's merge/ordinal + contraction-display oracles
     // (CTC integration audit H1/L3, 2026-08-14).
     'tribixbite.cleverkeys.swipe.ctc.CtcParityTest',
+    'tribixbite.cleverkeys.swipe.ctc.CtcBeamDecoderReferenceTest',
     // NFR-1 purity: swipe/ctc/ must stay android-free or every pure CTC test below
     // dies at once with NoClassDefFoundError (ARC-024). Geometric's NFR-3 twin.
     'tribixbite.cleverkeys.swipe.ctc.CtcPurityDriftTest',
@@ -1636,9 +1638,13 @@ tasks.register('runMockTests', JavaExec) {
     // the default at every fuzzed direction bin; cold-load independence from swipe typing;
     // the short/long boundary is authoritative (BY-DESIGN pin for #83).
     'tribixbite.cleverkeys.PointersShortSwipeCustomOverrideTest',
+    // 2026-12-22: dictation read its results under the wrong name and never typed anything.
+    'tribixbite.cleverkeys.voice.RecognitionTranscriptTest',
     // #147/#87 (2026-10-20): "short swipes only" — past the minimum distance every gesture is
     // its direction's subkey, never a word swipe or a tap of the start key; OFF unchanged.
     'tribixbite.cleverkeys.PointersShortSwipesOnlyTest',
+    'tribixbite.cleverkeys.ExportFileTest',
+    'tribixbite.cleverkeys.NumberRowMigrationTest',
     'tribixbite.cleverkeys.PointersSwipeStartKeyTest',
     'tribixbite.cleverkeys.ReleaseClaimKeyModifierTest',
     // gh #187: macron-below / ring-below dead keys through the real compose data.
@@ -1659,6 +1665,8 @@ tasks.register('runMockTests', JavaExec) {
     // Pointers routes hold / release / dwell through it (Unsafe-built Pointers, real manager).
     'tribixbite.cleverkeys.SubkeyPopoverMigrationTest',
     'tribixbite.cleverkeys.PointersSubkeyPopoverTest',
+    'tribixbite.cleverkeys.PointersTwoThumbTest',
+    'tribixbite.cleverkeys.WordAtCaretTest',
     // Learning-system audit 2026-09-26 (W4/W6): selection history persists via debounced
     // write-back and ages by halving instead of a 30-day wholesale wipe.
     'tribixbite.cleverkeys.UserAdaptationManagerPersistenceTest',
@@ -1844,6 +1852,7 @@ tasks.register('runMockTests', JavaExec) {
     'tribixbite.cleverkeys.BackupRestoreArchiveLimitsTest',
     // Audit remediation (2026-08-25) — CK-150-019/020/022 import rollback
     'tribixbite.cleverkeys.BackupRestoreDbFailureTest',
+    'tribixbite.cleverkeys.swipe.LanguagePackStampTest',
     // Backup encryption (2026-07-17) — Android-touching tests (need android.jar)
     'tribixbite.cleverkeys.backup.crypto.BackupPassphraseStoreTest',
     'tribixbite.cleverkeys.BackupRestoreManagerEncryptionTest',

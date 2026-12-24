@@ -1326,8 +1326,9 @@ class Keyboard2View @JvmOverloads constructor(
 
             // Get extracted text to find cursor position
             val extracted = inputConnection.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0)
-            if (extracted != null) {
-                val cursorPos = extracted.selectionStart
+            if (extracted != null && extracted.selectionStart >= 0) {
+                // selectionStart counts from startOffset: an app may extract only part of its text.
+                val cursorPos = extracted.startOffset + extracted.selectionStart
                 val wordStart = cursorPos - selectBackward
                 val wordEnd = cursorPos + selectForward
 
@@ -1372,7 +1373,10 @@ class Keyboard2View @JvmOverloads constructor(
         try {
             val prefs = DirectBootAwarePreferences.get_shared_preferences(context)
             val currentPrimary = prefs.getString("pref_primary_language", Defaults.PRIMARY_LANGUAGE) ?: Defaults.PRIMARY_LANGUAGE
-            val alternatePrimary = prefs.getString("pref_primary_language_alt", Defaults.PRIMARY_LANGUAGE_ALT) ?: Defaults.PRIMARY_LANGUAGE_ALT
+            val alternatePrimary = LanguageToggle.alternatePrimary(
+                currentPrimary,
+                prefs.getString("pref_primary_language_alt", Defaults.PRIMARY_LANGUAGE_ALT) ?: Defaults.PRIMARY_LANGUAGE_ALT
+            )
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Keyboard2View", "Toggle primary: $currentPrimary -> $alternatePrimary")
 
             // Swap the languages
@@ -2301,7 +2305,8 @@ class Keyboard2View @JvmOverloads constructor(
         var label_len = label.length
         // Limit the label of string keys to 3 characters
         if (label_len > 3 && modifiedKv.getKind() == KeyValue.Kind.String)
-            label_len = 3
+            // An emoji is two chars; cut before it, not through it.
+            label_len = if (Character.isHighSurrogate(label[2])) 2 else 3
         p.textSize = SubLabelSizing.fitToWidth(
             textSize, p.measureText(label, 0, label_len), SubLabelSizing.maxWidth(keyW, subPadding, sub_index, mainLabelW))
         var yPos = y

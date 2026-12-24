@@ -1414,7 +1414,6 @@
     <string name="privacy_error_loading_data">Kļūda, ielādējot datus: %1$s</string>
     <string name="privacy_error_loading_stats">Kļūda, ielādējot statistiku: %1$s</string>
     <string name="privacy_perf_stats_exported">Veiktspējas statistika eksportēta</string>
-    <string name="privacy_export_open_failed">Neizdevās atvērt failu rakstīšanai</string>
     <string name="backup_headless_init_failed">Inicializācijas kļūda: %1$s</string>
     <string name="backup_headless_no_password">Vispirms iestatiet dublējuma paroli sadaļā Iestatījumi → Dublēšana un atjaunošana</string>
     <string name="backup_headless_throttled">Dublēšanas darbība ierobežota — mēģiniet vēlreiz pēc brīža</string>

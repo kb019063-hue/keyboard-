@@ -1695,7 +1695,9 @@ class SuggestionHandler(
                     var deleteCount =
                         (contextTracker.getLastAutoInsertedWord()?.length ?: 0) +
                             (if (swipeAddedTrailingSpace) 1 else 0) // word + its trailing space (only if one was inserted)
-                    var deletedLeadingSpace = false
+                    // False when the swiped word is no longer before the caret: the tapped word is
+                    // then simply inserted there, and the swiped one, still in the text, stays learned.
+                    var swipedWordRemoved = true
 
                     if (inTermuxApp) {
                         // TERMUX: Use backspace key events instead of InputConnection methods
@@ -1706,7 +1708,6 @@ class SuggestionHandler(
                         val textBefore = inputConnection.getTextBeforeCursor(1, 0)
                         if (textBefore != null && textBefore.isNotEmpty() && textBefore[0] == ' ') {
                             deleteCount++ // Include leading space
-                            deletedLeadingSpace = true
                         }
 
                         // Send backspace key events
@@ -1721,26 +1722,16 @@ class SuggestionHandler(
                         }
                         vlog { "REPLACE: Delete count = $deleteCount" }
 
-                        // Delete the auto-inserted word and its space
-                        inputConnection.deleteSurroundingText(deleteCount, 0)
-
-                        if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
-                            val debugAfter = inputConnection.getTextBeforeCursor(50, 0)
-                            Log.d(TAG, "REPLACE: After deleting word, text before cursor: '$debugAfter'")
-                        }
-
-                        // Also need to check if there was a space added before it
-                        val textBefore = inputConnection.getTextBeforeCursor(1, 0)
-                        vlog { "REPLACE: Checking for leading space, got: '$textBefore'" }
-                        if (textBefore != null && textBefore.isNotEmpty() && textBefore[0] == ' ') {
-                            vlog { "REPLACE: Deleting leading space" }
-                            // Delete the leading space too
-                            inputConnection.deleteSurroundingText(1, 0)
-
-                            if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
-                                val debugFinal = inputConnection.getTextBeforeCursor(50, 0)
-                                Log.d(TAG, "REPLACE: After deleting leading space: '$debugFinal'")
-                            }
+                        // Delete the auto-inserted word and its own space. The space in front of it
+                        // stays: it is the gap before the word that replaces it, and removing it
+                        // lost the gap wherever no leading space is added.
+                        val present = WordAtCaret.deletionOf(
+                            inputConnection, rejectedWord, withSpace = swipeAddedTrailingSpace)
+                        if (present != null) {
+                            inputConnection.deleteSurroundingText(present, 0)
+                        } else {
+                            vlog { "REPLACE: other text at the caret, inserting without deleting" }
+                            swipedWordRemoved = false
                         }
                     }
 
@@ -1751,8 +1742,10 @@ class SuggestionHandler(
                     // as the bar-tap autocorrect undo ([handleAutocorrectUndo]).
                     // TODO: verify deletion and replace its learning through exact receipts;
                     // acknowledgement of the new commit does not make earlier edits atomic.
-                    rollbackRejectedWord(rejectedWord)
-                    replacedSwipeWord = rejectedWord
+                    if (swipedWordRemoved) {
+                        rollbackRejectedWord(rejectedWord)
+                        replacedSwipeWord = rejectedWord
+                    }
 
                     // Clear the tracking variables
                     contextTracker.clearLastAutoInsertedWord()
@@ -2893,11 +2886,13 @@ class SuggestionHandler(
         if (isTerminalEditor(editorInfo)) {
             ic?.commitText(" ", 1)
         } else {
-            if (currentWord.isNotEmpty() && ic != null) {
-                ic.deleteSurroundingText(currentWord.length, 0)
+            // If the typed letters are no longer before the caret, the word is only added to the
+            // dictionary: writing here would delete other text.
+            if (ic != null && (currentWord.isEmpty() ||
+                    WordAtCaret.check(ic, currentWord) != WordAtCaret.Match.OTHER_TEXT)
+            ) {
+                WordAtCaret.replace(ic, currentWord.length, "$exactWord ")
             }
-            // Commit the exact word with trailing space
-            ic?.commitText("$exactWord ", 1)
         }
 
         // Add to user dictionary
@@ -2946,20 +2941,26 @@ class SuggestionHandler(
             // Detect Termux
             val inTermuxApp = isTerminalEditor(editorInfo)
 
-            // Delete the autocorrected word + trailing space
-            val deleteCount = correctedWord.length + 1 // Word + space
-
             if (inTermuxApp) {
-                // Termux: Use backspace key events
-                repeat(deleteCount) {
+                // Termux: Use backspace key events for the word and its space
+                repeat(correctedWord.length + 1) {
                     keyeventhandler.send_key_down_up(android.view.KeyEvent.KEYCODE_DEL, 0)
                 }
+                inputConnection.commitText("$tappedWord ", 1)
             } else {
-                inputConnection.deleteSurroundingText(deleteCount, 0)
+                val deleteCount = WordAtCaret.deletionOf(inputConnection, correctedWord, withSpace = true)
+                if (deleteCount == null) {
+                    // The correction is no longer before the caret: nothing here to undo.
+                    vlog { "AUTOCORRECT UNDO: other text at the caret, nothing written" }
+                    contextTracker.clearAutocorrectTracking()
+                    contextTracker.clearLastAutoInsertedWord()
+                    contextTracker.setLastCommitSource(PredictionSource.UNKNOWN)
+                    specialPromptActive = false
+                    suggestionBar?.clearSuggestions()
+                    return
+                }
+                WordAtCaret.replace(inputConnection, deleteCount, "$tappedWord ")
             }
-
-            // Insert the original word with trailing space
-            inputConnection.commitText("$tappedWord ", 1)
 
             // Learning rollback (2026-08-06): the REJECTED correction was already
             // fed through the learn funnel when it was committed. Remove it from
@@ -3325,7 +3326,16 @@ class SuggestionHandler(
                     // off); autocorrect is skipped in terminals, non-prose tokens and joiner
                     // fragments. Only a space triggers either.
                     val spaceCommit = if (text == " ") {
-                        resolveSpaceCommit(completedWord, inTermuxApp, stemUnmerged) { inNonProseToken }
+                        val resolved = resolveSpaceCommit(completedWord, inTermuxApp, stemUnmerged) { inNonProseToken }
+                        // Both rewrites delete the word and its space. If the app changed the text
+                        // meanwhile, that would delete something else: leave it as it is.
+                        if (resolved.kind != SpaceCommit.Kind.KEEP && ic != null &&
+                            WordAtCaret.check(ic, "$completedWord ") == WordAtCaret.Match.OTHER_TEXT
+                        ) {
+                            SpaceCommit(SpaceCommit.Kind.KEEP, completedWord)
+                        } else {
+                            resolved
+                        }
                     } else {
                         SpaceCommit(SpaceCommit.Kind.KEEP, completedWord)
                     }
@@ -3333,10 +3343,8 @@ class SuggestionHandler(
                     if (spaceCommit.kind == SpaceCommit.Kind.CAPITALIZE_I) {
                         val capitalizedWord = spaceCommit.commit
                         ic?.let { inputConnection ->
-                            // Delete the typed word + space (already committed)
-                            inputConnection.deleteSurroundingText(completedWord.length + 1, 0)
-                            // Insert the capitalized word with trailing space
-                            inputConnection.commitText("$capitalizedWord ", 1)
+                            // Replace the typed word + space (already committed)
+                            WordAtCaret.replace(inputConnection, completedWord.length + 1, "$capitalizedWord ")
                             if (typedThisSession) updateContext(capitalizedWord)
                             noteTypedWordCommitted(capitalizedWord, inputConnection, editorInfo)
                                 ?.let { deferSwipeOffer(it) }
@@ -3359,17 +3367,15 @@ class SuggestionHandler(
                             // - Editor contains "thid "
                             // - We need to delete both the word AND the space, then insert corrected word + space
 
-                            // Delete the typed word + space (already committed)
-                            inputConnection.deleteSurroundingText(completedWord.length + 1, 0)
-
-                            // Insert the corrected word WITH trailing space (normal apps only), the
+                            // Replace the typed word + space with the corrected word and its space, the
                             // typed word offered back through the editor's Replace popup.
-                            inputConnection.commitText(
+                            WordAtCaret.replace(
+                                inputConnection,
+                                completedWord.length + 1,
                                 withSuggestionSpan(
                                     "$correctedWord ", correctedWord, listOf(completedWord), editorInfo,
                                     excluded = isPasswordMode || SuggestionBar.isPasswordField(editorInfo),
                                 ),
-                                1,
                             )
 
                             // Update context with corrected word (learn-once: typed words only)
@@ -3984,59 +3990,14 @@ class SuggestionHandler(
             return
         }
 
-        // First, try to delete the last auto-inserted word if it exists
-        val lastAutoInserted = contextTracker.getLastAutoInsertedWord()
-        if (!lastAutoInserted.isNullOrEmpty()) {
-            vlog { "DELETE_LAST_WORD: Deleting auto-inserted word: '$lastAutoInserted'" }
-
-            // Get text before cursor to verify
-            val textBefore = ic.getTextBeforeCursor(100, 0)
-            if (textBefore != null) {
-                val beforeStr = textBefore.toString()
-
-                // Check if the last auto-inserted word is actually at the end
-                // Account for trailing space that swipe words have
-                val hasTrailingSpace = beforeStr.endsWith(" ")
-                val lastWord = if (hasTrailingSpace) {
-                    beforeStr.substring(0, beforeStr.length - 1).trim()
-                } else {
-                    beforeStr.trim()
-                }
-
-                // Find last word in the text
-                val lastSpaceIdx = lastWord.lastIndexOf(' ')
-                val actualLastWord = if (lastSpaceIdx >= 0) {
-                    lastWord.substring(lastSpaceIdx + 1)
-                } else {
-                    lastWord
-                }
-
-                // Verify this matches our tracked word (case-insensitive to be safe)
-                if (actualLastWord.equals(lastAutoInserted, ignoreCase = true)) {
-                    // Delete the word + trailing space if present
-                    var deleteCount = lastAutoInserted.length
-                    if (hasTrailingSpace) deleteCount += 1
-
-                    ic.deleteSurroundingText(deleteCount, 0)
-                    vlog { "DELETE_LAST_WORD: Deleted $deleteCount characters" }
-
-                    // W2: deleting the just-inserted word rejects it, exactly like the
-                    // backspace swipe-undo — roll its learn back.
-                    rollbackRejectedWord(lastAutoInserted)
-                    noteSwipeUndone(lastAutoInserted, ic)
-
-                    // Clear tracking
-                    contextTracker.clearLastAutoInsertedWord()
-                    contextTracker.setLastCommitSource(PredictionSource.UNKNOWN)
-                    return
-                }
-            }
-
-            // If verification failed, fall through to delete last word generically
-            vlog { "DELETE_LAST_WORD: Auto-inserted word verification failed, using generic delete" }
+        // Selected text is what the user is pointing at: it goes, as with any delete key. The word
+        // in front of the selection used to go instead, and the selection stayed.
+        if (!ic.getSelectedText(0).isNullOrEmpty()) {
+            ic.commitText("", 1)
+            forgetTypedWord()
+            return
         }
 
-        // Fallback: Delete the last word before cursor (generic approach)
         val textBefore = ic.getTextBeforeCursor(100, 0)
         if (textBefore.isNullOrEmpty()) {
             vlog { "DELETE_LAST_WORD: No text before cursor, falling back to Ctrl+Backspace" }
@@ -4044,38 +4005,18 @@ class SuggestionHandler(
                 KeyEvent.KEYCODE_DEL,
                 KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
             )
+            forgetTypedWord()
             return
         }
 
-        val beforeStr = textBefore.toString()
-        var cursorPos = beforeStr.length
-
-        // Skip trailing whitespace
-        while (cursorPos > 0 && beforeStr[cursorPos - 1].isWhitespace()) {
-            cursorPos--
-        }
-
-        if (cursorPos == 0) {
+        val deleteCount = WordAtCaret.lastWordDeletion(textBefore)
+        if (deleteCount == 0) {
             vlog { "DELETE_LAST_WORD: Only whitespace before cursor" }
             return
         }
+        val deletedWord = textBefore.substring(textBefore.length - deleteCount).trimEnd()
 
-        // Find the start of the last word
-        var wordStart = cursorPos
-        while (wordStart > 0 && !beforeStr[wordStart - 1].isWhitespace()) {
-            wordStart--
-        }
-
-        // Calculate delete count (word + any trailing spaces we skipped)
-        var deleteCount = beforeStr.length - wordStart
-
-        // Safety check: don't delete more than 50 characters at once
-        if (deleteCount > 50) {
-            vlog { "DELETE_LAST_WORD: Refusing to delete $deleteCount characters (safety limit)" }
-            deleteCount = 50
-        }
-
-        vlog { "DELETE_LAST_WORD: Deleting last word (generic), count=$deleteCount" }
+        vlog { "DELETE_LAST_WORD: Deleting last word, count=$deleteCount" }
         if (!ic.deleteSurroundingText(deleteCount, 0)) {
             vlog { "DELETE_LAST_WORD: deleteSurroundingText failed, falling back to Ctrl+Backspace" }
             keyeventhandler.send_key_down_up(
@@ -4084,9 +4025,39 @@ class SuggestionHandler(
             )
         }
 
-        // Clear tracking
+        // W2: deleting the just-inserted word rejects it, exactly like the backspace swipe-undo —
+        // roll its learn back.
+        val lastAutoInserted = contextTracker.getLastAutoInsertedWord()
+        if (!lastAutoInserted.isNullOrEmpty() && deletedWord.equals(lastAutoInserted, ignoreCase = true)) {
+            rollbackRejectedWord(lastAutoInserted)
+            noteSwipeUndone(lastAutoInserted, ic)
+        }
+        forgetTypedWord()
+    }
+
+    /**
+     * The word being typed was deleted: drop everything kept about it, unlearned. Left behind, it
+     * was learned at the next space, or its length was deleted again by the next suggestion tap.
+     *
+     * The swipe-correction tracker is kept: a deleted swipe word is what it waits for.
+     */
+    private fun forgetTypedWord() {
+        wordEditReceipt = null; suffixOperation = null
+        pendingTypedWord = null
+        pendingJoinerStem = null
+        contextTracker.clearCurrentWord()
+        contextTracker.clearCurrentWordSuffix()
         contextTracker.clearLastAutoInsertedWord()
+        contextTracker.clearAutocorrectTracking()
         contextTracker.setLastCommitSource(PredictionSource.UNKNOWN)
+        contextTracker.invalidateAutoSpacePending()
+        contextTracker.clearTrailingSpaceWatch()
+        predictionTasks.cancelCurrent()
+        predictionCoordinator.getWordPredictor()?.reset()
+        nextWordSuggestionsActive = false
+        specialPromptActive = false
+        // In a password field the bar shows the password view, not suggestions.
+        if (!isPasswordMode) suggestionBar?.clearSuggestions()
     }
 
     /**

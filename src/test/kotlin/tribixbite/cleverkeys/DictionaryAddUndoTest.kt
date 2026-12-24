@@ -190,6 +190,19 @@ class DictionaryAddUndoTest {
         verify(exactly = 1) { ic.deleteSurroundingText(any(), any()) }
     }
 
+    /** The caret has moved to other text: the word is added, and that text is left alone. */
+    @Test
+    fun anExactAddOverOtherTextOnlyAddsTheWord() {
+        every { contextTracker.getCurrentWord() } returns "kotl"
+        every { ic.getTextBeforeCursor(any(), any()) } returns "home"
+
+        handler().tap(Suggestion.ExactAdd("kotlin").wire)
+
+        verify(exactly = 1) { dictionary.addUserWord("kotlin") }
+        verify(exactly = 0) { ic.commitText(any(), any()) }
+        verify(exactly = 0) { ic.deleteSurroundingText(any(), any()) }
+    }
+
     // ------------------------------------------------------------- autocorrect undo
 
     @Test
@@ -204,6 +217,21 @@ class DictionaryAddUndoTest {
 
         undo.captured.invoke()
         verify(exactly = 1) { dictionary.removeUserWord("teh") }
+    }
+
+    @Test
+    fun anAutocorrectUndoOverOtherTextWritesNothing() {
+        every { contextTracker.getLastCommitSource() } returns PredictionSource.AUTOCORRECT
+        every { contextTracker.getLastAutocorrectOriginalWord() } returns "teh"
+        every { contextTracker.getLastAutoInsertedWord() } returns "the"
+        every { ic.getTextBeforeCursor(any(), any()) } returns "dog "
+
+        handler().tap("teh")
+
+        verify(exactly = 0) { ic.commitText(any(), any()) }
+        verify(exactly = 0) { ic.deleteSurroundingText(any(), any()) }
+        verify(exactly = 0) { dictionary.addUserWord(any()) }
+        verify { bar.clearSuggestions() }
     }
 
     // ------------------------------------------------------------- dismissal

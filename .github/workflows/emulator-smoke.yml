@@ -102,6 +102,27 @@ jobs:
       - name: Build debug APKs
         run: ./gradlew assembleDebug --stacktrace
 
+      # The device tests (scripts/ci/instrumented.sh). A failure here must not stop the smoke test,
+      # which needs only the app; the device tests' own step then reports the missing APK and fails.
+      - name: Build the device tests
+        id: devicetests
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          ./gradlew assembleDebugAndroidTest --stacktrace 2>&1 | tee artifacts/androidtest-build.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Say why the device tests did not build
+        if: steps.devicetests.outcome == 'failure'
+        shell: bash
+        run: |
+          # One annotation holding every compiler error: a step keeps only about ten annotations.
+          W=$(grep -E '^e: |error: |^> [A-Z]' artifacts/androidtest-build.log | grep -v '^> Task ' \
+            | sed "s#file://$GITHUB_WORKSPACE/##; s#src/androidTest/kotlin/tribixbite/cleverkeys/##" | cut -c1-260 | head -60)
+          W="${W//%/%25}"
+          echo "::warning title=Device tests did not build::${W//$'\n'/%0A}"
+
       - name: Confirm an x86_64 APK exists
         run: |
           find build/outputs/apk/debug -name '*.apk' -printf '%p  %s bytes\n'
@@ -183,7 +204,10 @@ jobs:
           # Fires after SDK provisioning but before launch -- the only point where the emulator
           # binary exists, so the only place `accel-check` can give a real verdict.
           pre-emulator-launch-script: bash scripts/ci/pre-emulator-diag.sh
-          script: bash scripts/ci/emulator-smoke.sh
+          # One shell per line, and the first failure ends the step: the smoke's own result is kept
+          # until the device tests have run, so each reports whatever the other did.
+          script: |
+            bash scripts/ci/emulator-smoke.sh; S=$?; bash scripts/ci/instrumented.sh; I=$?; [ $S -eq 0 ] && [ $I -eq 0 ]
 
       # Artifact CONTENTS are unreadable from the dev sandbox (*.blob.core.windows.net is outside
       # its allowlist) but artifact NAMES are readable from api.github.com. Annotations turned out
@@ -229,6 +253,20 @@ jobs:
           else
             echo "::notice title=Latency::no latency.txt -- the probe did not run"
           fi
+
+      # A step of its own for the same reason as Latency above: annotations are budgeted per step.
+      - name: Report the device tests
+        if: always()
+        shell: bash
+        run: |
+          [ -s artifacts/instrumented.txt ] || { echo "::warning title=Device tests::they did not run"; exit 0; }
+          while IFS= read -r line; do
+            case "$line" in
+              "FAIL"*) kind=error ;;
+              *) kind=notice ;;
+            esac
+            echo "::$kind title=Device tests::${line//%/%25}"
+          done < artifacts/instrumented.txt
 
       - name: Upload evidence (diagnostics, screenshots, dumps, logcat)
         if: always()

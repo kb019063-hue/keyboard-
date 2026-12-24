@@ -131,7 +131,7 @@ class TypedBarHighlightHandlerTest {
         pendingTasks.clear()
         posts.clear()
         val tasks = mockk<PredictionTaskRunner>(relaxed = true)
-        every { tasks.cancelAndSubmit(any()) } answers { pendingTasks.add(firstArg()) }
+        every { tasks.cancelAndSubmit(any(), any()) } answers { pendingTasks.add(secondArg()) }
         val main = mockk<Handler>(relaxed = true)
         every { main.post(any()) } answers { firstArg<Runnable>().run(); true }
 
@@ -276,6 +276,20 @@ class TypedBarHighlightHandlerTest {
         type("helo", info) // predictions never ran: the memo is cold
         type(" ", info)
         assertWithMessage("space computes the correction itself").that(editor.toString()).isEqualTo("help ")
+    }
+
+    // ------------------------------------------------------------------ the editor changed underneath
+
+    @Test
+    fun spaceLeavesTheTextAloneWhenItIsNotTheTypedWord() {
+        val info = field()
+        type("helo", info)
+        // The app replaced the text (a mention, its own formatting) before the space arrived.
+        editor.setLength(0)
+        editor.append("@Helena ")
+        handler.handleRegularTyping(" ", ic, info)
+
+        assertWithMessage("no characters taken from other text").that(editor.toString()).isEqualTo("@Helena ")
     }
 
     private fun Any.setField(name: String, value: Any?) {
