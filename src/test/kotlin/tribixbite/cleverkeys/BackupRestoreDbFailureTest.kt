@@ -24,6 +24,7 @@ import org.junit.Before
 import org.junit.Test
 import tribixbite.cleverkeys.backup.DictImportApplier
 import tribixbite.cleverkeys.backup.DictImportPlanBuilder
+import tribixbite.cleverkeys.backup.LearnedDataImport
 import tribixbite.cleverkeys.backup.RealShortSwipeImporter
 import tribixbite.cleverkeys.backup.ScreenMetrics
 import tribixbite.cleverkeys.backup.SettingsImportPlanBuilder
@@ -32,6 +33,7 @@ import tribixbite.cleverkeys.backup.ShortSwipeImporter
 import tribixbite.cleverkeys.customization.ShortSwipeCustomizationManager
 import tribixbite.cleverkeys.customization.ShortSwipeMapping
 import tribixbite.cleverkeys.customization.SwipeDirection
+import tribixbite.cleverkeys.personalization.UserVocabulary
 
 /**
  * Failure-path rollback for [BackupRestoreManager]'s import routines — the CK-150-019/020/022
@@ -333,6 +335,44 @@ class BackupRestoreDbFailureTest {
         assertEquals("the user's own mapping must be back", listOf(own), swipes.getAllMappings())
         val reloaded = realShortSwipes().also { runBlocking { it.loadMappings() } }
         assertEquals("and on disk", listOf(own), reloaded.getAllMappings())
+    }
+
+    /** A backup with learned words, whose clipboard section is applied before them. */
+    private fun learnedWordsBackup(): ByteArray = buildZip(listOf(
+        BackupRestoreManager.ENTRY_MANIFEST to manifestBytes(),
+        BackupRestoreManager.ENTRY_DICTIONARIES to
+            """{"${LearnedDataImport.VOCABULARY}":[{"word":"kotlin","usageCount":2}]}""".toByteArray(Charsets.UTF_8),
+        BackupRestoreManager.ENTRY_CLIPBOARD_JSON to clipboardJsonBytes(),
+    ))
+
+    private fun mockVocabulary(): UserVocabulary {
+        val vocabulary = mockk<UserVocabulary>(relaxed = true)
+        mockkObject(UserVocabulary.Companion)
+        every { UserVocabulary.getInstance(any()) } returns vocabulary
+        every { vocabulary.importFromJson(any()) } returns 1
+        return vocabulary
+    }
+
+    @Test
+    fun fullBackupImport_dbFailure_leavesLearnedWordsAlone() {
+        val vocabulary = mockVocabulary()
+        dbFailure()
+
+        val result = newManager().importFullBackup(fakeUriForInput(learnedWordsBackup()), prefs)
+
+        assertFalse(result.success)
+        // They live outside the settings file, so nothing could put them back afterwards.
+        verify(exactly = 0) { vocabulary.importFromJson(any()) }
+    }
+
+    @Test
+    fun fullBackupImport_success_restoresLearnedWords() {
+        val vocabulary = mockVocabulary()
+
+        val result = newManager().importFullBackup(fakeUriForInput(learnedWordsBackup()), prefs)
+
+        assertTrue(result.success)
+        verify(exactly = 1) { vocabulary.importFromJson(any()) }
     }
 
     @Test

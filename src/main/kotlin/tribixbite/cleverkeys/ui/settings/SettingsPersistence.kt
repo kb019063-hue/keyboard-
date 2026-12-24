@@ -11,7 +11,6 @@ import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 import tribixbite.cleverkeys.BuildConfig
 import tribixbite.cleverkeys.Config
 import tribixbite.cleverkeys.Defaults
@@ -258,14 +257,8 @@ internal fun SettingsActivity.handlePreferenceChanged(sharedPreferences: SharedP
         }
 }
 
-/**
- * A scale stored as a fraction, as the whole percent its slider shows. Rounded: 1.05f * 100 is
- * 104.99999, so cutting the decimals off showed a slider set to 105 as 104.
- */
-private fun SettingsActivity.storedPercent(key: String, default: Float): Int {
-    val scale = prefs.getSafeFloat(key, default)
-    return ((if (scale.isNaN()) default else scale) * 100).roundToInt()
-}
+private fun SettingsActivity.storedPercent(key: String, default: Float): Int =
+    percentShown(prefs.getSafeFloat(key, default), default)
 
 internal fun SettingsActivity.loadCurrentSettings() {
         // Swipe typing master switch

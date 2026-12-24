@@ -51,27 +51,57 @@ class DictationInstrumentedTest {
         }
     }
 
-    @Test
-    fun aDictatedSentenceIsTyped() {
-        val typed = CopyOnWriteArrayList<String>()
-        val messages = CopyOnWriteArrayList<String>()
-        val sink = object : DictationController.Sink {
-            override fun commitText(text: String) { typed += text }
-            override fun textBeforeCursor(): String? = "Hi"
-            override fun showMessage(message: String) { messages += message }
-        }
+    private val typed = CopyOnWriteArrayList<String>()
+    private val messages = CopyOnWriteArrayList<String>()
+    private val sink = object : DictationController.Sink {
+        override fun commitText(text: String) { typed += text }
+        override fun textBeforeCursor(): String? = "Hi"
+        override fun showMessage(message: String) { messages += message }
+    }
+
+    /** One tap on the mic key of a keyboard set to [language]. */
+    private fun tap(language: String?): DictationPolicy.Press? {
         var decision: DictationPolicy.Press? = null
         instrumentation.runOnMainSync {
-            controller = DictationController(context).also {
-                decision = it.press(
-                    VoiceTypingConfig.Mode.DICTATION, selfTest = false, voiceImeAvailable = false, sink = sink
-                )
-            }
+            val target = controller ?: DictationController(context) { language }.also { controller = it }
+            decision = target.press(
+                VoiceTypingConfig.Mode.DICTATION, selfTest = false, voiceImeAvailable = false, sink = sink
+            )
         }
-        assertEquals(DictationPolicy.Press.START_LISTENING, decision)
+        return decision
+    }
 
+    private fun waitUntil(condition: () -> Boolean) {
         val deadline = SystemClock.uptimeMillis() + 20_000
-        while (typed.isEmpty() && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(100)
+        while (!condition() && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(100)
+    }
+
+    /** Tap, say nothing, tap again: the microphone used to open a second time, for the retry. */
+    @Test
+    fun aSessionTheUserStoppedStaysStopped() {
+        assertEquals(DictationPolicy.Press.START_LISTENING, tap(SILENT_LANGUAGE))
+        waitUntil { messages.isNotEmpty() }
+        SystemClock.sleep(1_000) // the service is up and listening
+
+        assertEquals(DictationPolicy.Press.STOP_LISTENING, tap(SILENT_LANGUAGE))
+        waitUntil { controller?.isListening() == false }
+        SystemClock.sleep(2_000) // room for a second session, which would hear the sentence
+
+        assertEquals("nothing was said", emptyList<String>(), typed.toList())
+        assertEquals(
+            "one \"Listening\", then the reason it ended: $messages",
+            listOf(
+                context.getString(R.string.voice_typing_listening),
+                context.getString(R.string.voice_typing_nothing_heard) + " (no match)"
+            ),
+            messages.toList()
+        )
+    }
+
+    @Test
+    fun aDictatedSentenceIsTyped() {
+        assertEquals(DictationPolicy.Press.START_LISTENING, tap(null))
+        waitUntil { typed.isNotEmpty() }
 
         assertEquals("messages shown: $messages", listOf(" hello from the recogniser"), typed.toList())
     }
@@ -82,6 +112,8 @@ class DictationInstrumentedTest {
         ).bufferedReader().use { it.readText() }
 
     private companion object {
+        /** `FakeRecognitionService.SILENT_LANGUAGE`. */
+        const val SILENT_LANGUAGE = "la"
         const val FAKE_SERVICE = "tribixbite.cleverkeys.voice.FakeRecognitionService"
     }
 }

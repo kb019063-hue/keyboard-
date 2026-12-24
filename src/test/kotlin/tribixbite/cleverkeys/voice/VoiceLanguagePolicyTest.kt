@@ -137,6 +137,45 @@ class VoiceLanguagePolicyTest {
     }
 
     @Test
+    fun `a session the user stopped is not restarted`() {
+        // Tap, say nothing, tap to stop: the recogniser answers NO_MATCH, and a retry would open
+        // the microphone the user had just closed.
+        for (error in listOf(DictationPolicy.ERROR_NO_MATCH, DictationPolicy.ERROR_SPEECH_TIMEOUT)) {
+            assertFalse(
+                VoiceLanguagePolicy.shouldRetryWithDefault(
+                    error, languageWasForced = true, alreadyRetried = false, stopRequested = true
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `words already heard are kept instead of listening again`() {
+        assertFalse(
+            VoiceLanguagePolicy.shouldRetryWithDefault(
+                DictationPolicy.ERROR_NO_MATCH, languageWasForced = true, alreadyRetried = false,
+                wordsHeard = true
+            )
+        )
+        assertTrue(
+            "the partial cannot be committed after a language error, so the retry still helps",
+            VoiceLanguagePolicy.shouldRetryWithDefault(
+                DictationPolicy.ERROR_LANGUAGE_UNSUPPORTED, languageWasForced = true, alreadyRetried = false,
+                wordsHeard = true
+            )
+        )
+    }
+
+    @Test
+    fun `silence and a missing network do not count against the language`() {
+        assertFalse(VoiceLanguagePolicy.blamesLanguage(DictationPolicy.ERROR_SPEECH_TIMEOUT))
+        assertFalse(VoiceLanguagePolicy.blamesLanguage(DictationPolicy.ERROR_NETWORK))
+        assertFalse(VoiceLanguagePolicy.blamesLanguage(DictationPolicy.ERROR_NETWORK_TIMEOUT))
+        assertTrue(VoiceLanguagePolicy.blamesLanguage(DictationPolicy.ERROR_NO_MATCH))
+        assertTrue(VoiceLanguagePolicy.blamesLanguage(DictationPolicy.ERROR_LANGUAGE_UNSUPPORTED))
+    }
+
+    @Test
     fun `rate limits and language timeouts are not language mismatches`() {
         // TOO_MANY_REQUESTS: a retry adds load to the thing that just refused us. LANGUAGE_TIMEOUT
         // means silence, not a wrong tag.

@@ -201,7 +201,7 @@ class GifAssetManager private constructor(private val context: Context) {
                 val destFile = fullFileById(id)
                 destFile.parentFile?.mkdirs()
                 try {
-                    srcFile.copyTo(destFile, overwrite = true)
+                    copyWhole(srcFile, destFile)
                     count++
                 } catch (e: Exception) {
                     Log.w(TAG, "Failed to import full GIF $idStr: ${e.message}")
@@ -290,6 +290,25 @@ class GifAssetManager private constructor(private val context: Context) {
     }
 
     companion object {
+        /**
+         * Copy [src] to [dest], leaving nothing at [dest] when the copy fails. What was written
+         * before the failure (usually storage full) is a cut-off file, and any non-empty file
+         * counts as the animation, so it was inserted as a broken GIF. With no file the link is
+         * offered instead.
+         */
+        internal fun copyWhole(
+            src: File,
+            dest: File,
+            copy: (File, File) -> Unit = { from, to -> from.copyTo(to, overwrite = true) },
+        ) {
+            try {
+                copy(src, dest)
+            } catch (e: Exception) {
+                dest.delete()
+                throw e
+            }
+        }
+
         private const val TAG = "GifAssetManager"
 
         // Process-lifetime singleton holding only the applicationContext (see getInstance),

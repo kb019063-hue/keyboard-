@@ -101,6 +101,18 @@ class GifPackManager private constructor(private val context: Context) {
                 )
             }
 
+            // Step 4b: Is there room? Everything below copies the unpacked files, and Step 5
+            // deletes the installed pack before they are in. Running out of storage halfway left
+            // the user with neither the old pack nor the new one.
+            val extractedSize = calculateExtractedSize(tempDir)
+            val freedByReplacing =
+                database.getInstalledPacks().firstOrNull { it.packId == manifest.packId }?.sizeBytes ?: 0L
+            if (!hasRoomFor(extractedSize, context.filesDir.usableSpace, freedByReplacing)) {
+                return@withContext GifPackImportResult.Error(
+                    PackImportFailure.Io(IoFailureReason.OUT_OF_SPACE, "Not enough storage for $extractedSize bytes")
+                )
+            }
+
             // Step 5: If replacing, remove existing pack first
             if (replaceExisting && database.isPackInstalled(manifest.packId)) {
                 val result = database.removePack(manifest.packId)
@@ -120,7 +132,7 @@ class GifPackManager private constructor(private val context: Context) {
                 packId = manifest.packId,
                 packName = manifest.name,
                 gifCount = manifest.gifCount,
-                sizeBytes = calculateExtractedSize(tempDir),
+                sizeBytes = extractedSize,
                 hasFullGifs = hasFullGifs
             )
 
@@ -299,6 +311,10 @@ class GifPackManager private constructor(private val context: Context) {
         private const val PACK_DB_FILE = "pack.db"
         private const val THUMBS_DIR = "thumbs"
         private const val FULL_DIR = "full"
+
+        /** Can a pack of [neededBytes] be copied in, counting what removing the old one gives back? */
+        internal fun hasRoomFor(neededBytes: Long, freeBytes: Long, freedBytes: Long): Boolean =
+            freeBytes + freedBytes >= neededBytes
 
         /**
          * ARC-038: does [thumbsDir] hold at least one thumbnail

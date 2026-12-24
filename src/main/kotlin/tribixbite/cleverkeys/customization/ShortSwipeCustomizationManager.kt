@@ -135,14 +135,15 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
                         rebuildByKeyIndex()
                         _mappingsFlow.value = mappingList
                         if (loaded.skipped > 0) {
-                            // The entry is still in the file; it was simply not usable. Say
-                            // which, so "my mapping stopped working" is diagnosable.
+                            // Not usable, and the next change writes the file without it. Keep a
+                            // copy, and say so, so "my mapping stopped working" is diagnosable.
+                            runCatching { file.copyTo(File(file.path + UNREADABLE_SUFFIX), overwrite = true) }
                             Log.w(
                                 TAG,
                                 "Loaded ${mappingList.size} custom short swipe mappings, " +
                                     "skipped ${loaded.skipped} malformed entr" +
                                     (if (loaded.skipped == 1) "y" else "ies") +
-                                    " (left in the file)"
+                                    " (kept in $FILE_NAME$UNREADABLE_SUFFIX)"
                             )
                         } else {
                             Log.i(TAG, "Loaded ${mappingList.size} custom short swipe mappings")
@@ -154,10 +155,14 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load custom mappings", e)
                 // The next change writes this file. Keep what could not be read beside it.
-                val file = getCustomizationsFile()
-                if (file.exists() && !file.renameTo(File(file.path + UNREADABLE_SUFFIX))) {
-                    Log.e(TAG, "Could not set the unreadable mappings file aside")
-                }
+                // Guarded: what failed may have been finding the file at all, and an exception
+                // from here would reach whoever only wanted to change one mapping.
+                runCatching {
+                    val file = getCustomizationsFile()
+                    if (file.exists() && !file.renameTo(File(file.path + UNREADABLE_SUFFIX))) {
+                        throw IOException("rename failed")
+                    }
+                }.onFailure { Log.e(TAG, "Could not set the unreadable mappings file aside", it) }
             }
         }
         isLoaded = true

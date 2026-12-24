@@ -263,4 +263,27 @@ class ShortSwipeImportSemanticsTest {
         val reloaded = freshManager().also { runBlocking { it.loadMappings() } }
         assertThat(reloaded.getAllMappings()).containsExactly(existingMapping())
     }
+
+    @Test
+    fun aFileWithOneUnusableEntryIsCopiedBeforeItIsWrittenWithoutIt() {
+        val original = """{"version":2,"mappings":{"a":{""" +
+            """"NE":{"displayText":"@","actionType":"TEXT","actionValue":"@"},""" +
+            """"NW":{"displayText":"?","actionType":"NOT_AN_ACTION","actionValue":"?"}}}}"""
+        stored.writeText(original)
+
+        val second = freshManager()
+        runBlocking { second.setMapping(existingMapping()) }
+
+        assertThat(File(scratch, stored.name + ".unreadable").readText()).isEqualTo(original)
+    }
+
+    @Test
+    fun aStorageThatCannotBeReachedDoesNotStopAChange() {
+        every { context.filesDir } throws IllegalStateException("no storage")
+
+        val second = freshManager()
+        runBlocking { second.setMapping(existingMapping()) }
+
+        assertThat(second.getAllMappings()).containsExactly(existingMapping())
+    }
 }

@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.speech.RecognitionService;
+import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,6 +19,9 @@ import java.util.Collections;
  * Kotlin runtime.
  */
 public class FakeRecognitionService extends RecognitionService {
+
+    /** Asked for this language, it hears nothing, and says so when the session is stopped. */
+    public static final String SILENT_LANGUAGE = "la";
 
     public static final String HEARD = "hello from the recogniser";
 
@@ -32,6 +36,8 @@ public class FakeRecognitionService extends RecognitionService {
 
     @Override
     protected void onStartListening(Intent intent, final Callback listener) {
+        String language = intent.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE);
+        if (language != null && language.startsWith(SILENT_LANGUAGE)) return;
         main.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -50,5 +56,11 @@ public class FakeRecognitionService extends RecognitionService {
     protected void onCancel(Callback listener) {}
 
     @Override
-    protected void onStopListening(Callback listener) {}
+    protected void onStopListening(Callback listener) {
+        try {
+            listener.error(SpeechRecognizer.ERROR_NO_MATCH);
+        } catch (RemoteException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 }
