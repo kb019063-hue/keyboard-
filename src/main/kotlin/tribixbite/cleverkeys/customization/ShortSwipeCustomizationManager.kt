@@ -190,19 +190,20 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
         // point for the add/remove/clear/import paths (loadMappings rebuilds separately).
         rebuildByKeyIndex()
         return withContext(Dispatchers.IO) {
-            val file = getCustomizationsFile()
-            val scratch = File(file.path + SCRATCH_SUFFIX)
+            var scratch: File? = null
             try {
+                val file = getCustomizationsFile()
+                val pending = File(file.path + SCRATCH_SUFFIX).also { scratch = it }
                 val mappingList = mappingCache.values.toList()
                 val customizations = ShortSwipeCustomizations.fromMappingList(mappingList)
 
-                FileOutputStream(scratch).use { out ->
+                FileOutputStream(pending).use { out ->
                     val writer = out.writer(Charsets.UTF_8)
                     gson.toJson(customizations, writer)
                     writer.flush()
                     out.fd.sync()
                 }
-                if (!scratch.renameTo(file)) throw IOException("could not replace ${file.name}")
+                if (!pending.renameTo(file)) throw IOException("could not replace ${file.name}")
 
                 _mappingsFlow.value = mappingList
                 changeListeners.forEach { it() }
@@ -210,7 +211,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
                 null
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save custom mappings", e)
-                scratch.delete()
+                scratch?.delete()
                 e
             }
         }
