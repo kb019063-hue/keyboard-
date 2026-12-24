@@ -904,6 +904,8 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.BackspaceUndoTest',
     'tribixbite.cleverkeys.ClipboardPaginationTest',
     'tribixbite.cleverkeys.ClipboardFixesJvmTest',
+    // Audit 2026-12-17: the tag panel ran a full-table tag scan on the UI thread per chip tap.
+    'tribixbite.cleverkeys.ClipboardTagPanelOffThreadTest',
     'tribixbite.cleverkeys.ClipboardEditJvmTest',
     'tribixbite.cleverkeys.Issue78SuggestionReplaceTest',
     // gh #192 (2026-11-30, R10): swipe-replace with auto-space OFF must not delete the

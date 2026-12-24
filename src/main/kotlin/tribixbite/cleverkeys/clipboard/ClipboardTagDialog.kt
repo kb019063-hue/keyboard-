@@ -14,6 +14,12 @@ import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Inline tag management panel for clipboard entries.
@@ -33,6 +39,14 @@ import android.widget.TextView
  * @see ClipboardManager.hideTagPanel for deactivation
  */
 object ClipboardTagPanel {
+
+    /**
+     * Scope for the one tag scan per panel open. `Main.immediate`, so the render that follows
+     * `withContext(Dispatchers.IO)` runs directly on the UI thread; [tagLoadJob] is cancelled when
+     * the panel is populated for another entry, so a stale scan can never paint into a later panel.
+     */
+    private val loadScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var tagLoadJob: Job? = null
 
     /**
      * Populate the inline tag panel with chips and input for an entry.
@@ -205,15 +219,17 @@ object ClipboardTagPanel {
         }
         container.addView(errorLabel)
 
-        // ── Helper to refresh chip displays ──
-        fun refreshChips() {
-            val allTags = when (tab) {
-                ClipboardTab.PINNED -> service.getAllPinnedTags()
-                ClipboardTab.TODOS -> service.getAllTodoTags()
-                else -> emptySet()
-            }
-            val unusedTags = allTags - currentTags.toSet()
+        // ── Suggestion source + chip rendering ──
+        // The pinned/todo tag scans read every row of the table and parse each row's JSON tag
+        // array. That scan used to run inside the render helper, i.e. on the UI
+        // thread, once when the panel opened and again after *every* chip tap — on an IME window,
+        // where a blocked main thread is a blocked keyboard. It now runs once per open on IO
+        // (launched just below) and the result is maintained in memory, so the render path is pure
+        // view work.
+        var knownTags: Set<String> = emptySet()
+        var tagsLoaded = false
 
+        fun renderChips() {
             // Current tag chips (with remove "x" action)
             currentChipsContainer.removeAllViews()
             if (currentTags.isEmpty()) {
@@ -227,18 +243,21 @@ object ClipboardTagPanel {
                             currentTags.remove(tag)
                             saveTags(service, tab, entry, currentTags)
                             onTagsChanged()
-                            refreshChips()
+                            renderChips()
                         }
                     )
                 }
             }
 
-            // Suggestion chips (tap to add)
+            // Suggestion chips (tap to add). Before the scan lands there is nothing to suggest, so
+            // the section stays hidden rather than claiming the tag list is empty.
             suggestionChipsContainer.removeAllViews()
-            if (unusedTags.isEmpty()) {
+            val unusedTags = if (tagsLoaded) knownTags - currentTags.toSet() else emptySet()
+            if (!tagsLoaded || unusedTags.isEmpty()) {
                 suggestionLabel.visibility = View.GONE
                 suggestionChipsContainer.visibility = View.GONE
-                divider2.visibility = if (currentTags.isEmpty()) View.GONE else View.VISIBLE
+                divider2.visibility =
+                    if (!tagsLoaded || currentTags.isEmpty()) View.GONE else View.VISIBLE
             } else {
                 suggestionLabel.visibility = View.VISIBLE
                 suggestionChipsContainer.visibility = View.VISIBLE
@@ -248,16 +267,35 @@ object ClipboardTagPanel {
                         createChip(context, dp, tag, labelColor, subLabelColor, keyBg,
                             isRemovable = false) {
                             currentTags.add(tag)
+                            // Keep the in-memory set honest without re-running the scan.
+                            knownTags = knownTags + tag
                             saveTags(service, tab, entry, currentTags)
                             onTagsChanged()
-                            refreshChips()
+                            renderChips()
                         }
                     )
                 }
             }
         }
 
-        refreshChips()
+        renderChips()
+
+        // One background scan per panel open; the previous one is cancelled so a late result from
+        // an earlier entry can never paint into this panel.
+        tagLoadJob?.cancel()
+        tagLoadJob = loadScope.launch {
+            val known = withContext(Dispatchers.IO) {
+                when (tab) {
+                    ClipboardTab.PINNED -> service.getAllPinnedTags()
+                    ClipboardTab.TODOS -> service.getAllTodoTags()
+                    // populate() rejects every other tab, so this is unreachable in practice.
+                    else -> emptySet()
+                }
+            }
+            knownTags = known
+            tagsLoaded = true
+            renderChips()
+        }
 
         // Add button click handler
         addButton.setOnClickListener {
@@ -274,10 +312,11 @@ object ClipboardTagPanel {
             }
             errorLabel.visibility = View.GONE
             currentTags.add(newTag)
+            knownTags = knownTags + newTag
             newTagInput.text.clear()
             saveTags(service, tab, entry, currentTags)
             onTagsChanged()
-            refreshChips()
+            renderChips()
         }
 
         // Enter on the keyboard adds the tag, like the button (ClipboardManager.submitTag).
