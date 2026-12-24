@@ -126,11 +126,8 @@ class DictImportPlanApplyTest {
     }
 
     @Test
-    fun apply_commitFails_returnsCountsButLogsWarning() {
-        // Symmetric to SettingsImportPlanApplyTest.apply_commitFails_*: when
-        // commit() returns false, the applier still returns the would-be
-        // counts (caller surfaces them in the result dialog) and emits a
-        // single Log.w warning. No throw.
+    fun apply_commitFails_throwsInsteadOfReportingTheCounts() {
+        // Until 2026-12-22 the counts came back as if the words were saved.
         every { editor.commit() } returns false
         val plan = DictImportPlan(
             sourceVersion = "1.4.0",
@@ -139,16 +136,9 @@ class DictImportPlanApplyTest {
             mergedDisabledWordsByLang = emptyMap(),
         )
 
-        val (customApplied, _) = DictImportApplier.apply(
-            plan, emptySet(), emptySet(), prefs
-        )
+        val failure = runCatching { DictImportApplier.apply(plan, emptySet(), emptySet(), prefs) }.exceptionOrNull()
 
-        assertThat(customApplied).isEqualTo(1)
-        verify {
-            Log.w("DictImportApplier", match<String> {
-                it.contains("editor.commit() returned false")
-            })
-        }
+        assertThat(failure).isInstanceOf(java.io.IOException::class.java)
     }
 
     // ── user swipe priority (2026-10-08) ─────────────────────────────────────────

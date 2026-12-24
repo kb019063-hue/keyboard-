@@ -17,7 +17,7 @@ RES="$OUT/instrumented.txt"
 mkdir -p "$OUT"; : > "$RES"
 
 CLASSES=(
-  LiveKeyboardInstrumentedTest
+  LiveKeyboardInstrumentedTest DictationInstrumentedTest
   ClipboardMediaDatabaseTest ClipboardDatabaseTest ClipboardDatabaseV5MigrationTest
   ClipboardPaneTintTest ClipboardThemeColorTest ContentPaneGapTest EmojiSearchTest
   DictionaryManagerTest DirectBootInstrumentedTest BackspaceUndoInstrumentedTest

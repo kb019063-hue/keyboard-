@@ -914,6 +914,7 @@ tasks.register('runPureTests', JavaExec) {
     // Auto-Correction "Ranking & Tuning" settings (2026-10-18): slider grid, λ display,
     // γ always-keep position, group reset key set, backup typing/validation from Keys.
     'tribixbite.cleverkeys.ui.settings.AutocorrectTuningSlidersTest',
+    'tribixbite.cleverkeys.ui.settings.PercentShownTest',
     // F-3/F-4/F-10/G-5 — SettingsRanges is the one source of truth per drifted
     // key; validator behavior at the previously-lost values + consumer-site pins.
     'tribixbite.cleverkeys.SettingsRangeDriftTest',
@@ -1633,6 +1634,8 @@ tasks.register('runMockTests', JavaExec) {
     // the default at every fuzzed direction bin; cold-load independence from swipe typing;
     // the short/long boundary is authoritative (BY-DESIGN pin for #83).
     'tribixbite.cleverkeys.PointersShortSwipeCustomOverrideTest',
+    // 2026-12-22: dictation read its results under the wrong name and never typed anything.
+    'tribixbite.cleverkeys.voice.RecognitionTranscriptTest',
     // #147/#87 (2026-10-20): "short swipes only" — past the minimum distance every gesture is
     // its direction's subkey, never a word swipe or a tap of the start key; OFF unchanged.
     'tribixbite.cleverkeys.PointersShortSwipesOnlyTest',
@@ -1845,6 +1848,7 @@ tasks.register('runMockTests', JavaExec) {
     'tribixbite.cleverkeys.BackupRestoreArchiveLimitsTest',
     // Audit remediation (2026-08-25) — CK-150-019/020/022 import rollback
     'tribixbite.cleverkeys.BackupRestoreDbFailureTest',
+    'tribixbite.cleverkeys.swipe.LanguagePackStampTest',
     // Backup encryption (2026-07-17) — Android-touching tests (need android.jar)
     'tribixbite.cleverkeys.backup.crypto.BackupPassphraseStoreTest',
     'tribixbite.cleverkeys.BackupRestoreManagerEncryptionTest',

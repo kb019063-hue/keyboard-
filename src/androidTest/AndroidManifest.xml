@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Merged into the TEST APK only (never the app). The two activities below run in the test
      package's own process, so to CleverKeys they are a foreign editor app and a foreign
-     text-processing app (ProcessTextResultInstrumentedTest). -->
+     text-processing app (ProcessTextResultInstrumentedTest). The service is the speech recogniser
+     DictationInstrumentedTest dictates to; Android requires it to hold RECORD_AUDIO. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <application>
         <!-- The editor the user is typing in. Exported: the instrumentation (app process)
              starts it. -->
@@ -23,5 +25,14 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name="tribixbite.cleverkeys.voice.FakeRecognitionService"
+            android:exported="true"
+            android:label="CK test recogniser">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

@@ -4,6 +4,13 @@ _2026-11-04. The owner tapped the mic, spoke, and the suggestion bar said the se
 nothing. This note records what was wrong in the request we build, what changed, and what to look
 at if it survives._
 
+> **Update, 2026-12-22.** The most likely cause was none of the below. `DictationController` looked
+> for the transcript under `RecognizerIntent.EXTRA_RESULTS`; a `RecognitionListener` gets it under
+> `SpeechRecognizer.RESULTS_RECOGNITION`. So even a session that heard every word came back empty and
+> showed this message. Fixed in round 16, with a device test that dictates to a recogniser standing in
+> for the real one (`DictationInstrumentedTest`). The language override is now given up per language,
+> and not because of silence or a missing network.
+
 ## What the user saw
 
 A failed session, not a crash: the recogniser started (the bar said "Listening…"), audio was

@@ -79,6 +79,25 @@ class UserVocabularyPersistenceTest {
     }
 
     @Test
+    fun `a damaged import does not wipe the vocabulary`() {
+        val vocab = newVocab(InMemoryLearnedStorage())
+        vocab.recordWordUsage("kotlin", 1000)
+
+        assertEquals(0, vocab.importFromJson("null"))
+        assertTrue("nothing to import: the words already learned stay", vocab.hasWord("kotlin"))
+    }
+
+    @Test
+    fun `an entry without a word is skipped, the rest is imported`() {
+        val vocab = newVocab(InMemoryLearnedStorage())
+        val count = vocab.importFromJson(
+            """[{"usageCount":3,"lastUsed":1},null,{"word":"gradle","usageCount":2,"lastUsed":5,"firstUsed":4}]"""
+        )
+        assertEquals(1, count)
+        assertEquals(2, vocab.getWordUsage("gradle")?.usageCount)
+    }
+
+    @Test
     fun `record then flush survives process restart`() {
         val storage = InMemoryLearnedStorage()
         val vocab = newVocab(storage)

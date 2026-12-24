@@ -416,7 +416,13 @@ class UserVocabulary internal constructor(
     fun importFromJson(json: String): Int {
         return try {
             val type = object : TypeToken<List<UserWordUsage>>() {}.type
-            val imported: List<UserWordUsage> = gson.fromJson(json, type)
+            // Gson does not know about Kotlin's non-null types: "null" parses to no list at all,
+            // and an entry without a word parses to one whose word is null. Both used to throw
+            // after the vocabulary had been cleared, and the next save then wrote the loss to disk.
+            val parsed: List<UserWordUsage?>? = gson.fromJson(json, type)
+            @Suppress("SENSELESS_COMPARISON")
+            val imported = requireNotNull(parsed) { "no list in the file" }
+                .filterNotNull().filter { it.word != null }
 
             synchronized(this) {
                 mutationVersion++
