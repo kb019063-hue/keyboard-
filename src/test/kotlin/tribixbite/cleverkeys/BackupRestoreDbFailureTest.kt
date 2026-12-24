@@ -1,7 +1,7 @@
 package tribixbite.cleverkeys
 
-import android.content.Context
 import android.content.ContentResolver
+import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -11,19 +11,27 @@ import android.util.DisplayMetrics
 import android.util.Log
 import com.google.gson.JsonObject
 import io.mockk.*
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import tribixbite.cleverkeys.backup.DictImportApplier
+import tribixbite.cleverkeys.backup.DictImportPlanBuilder
+import tribixbite.cleverkeys.backup.RealShortSwipeImporter
+import tribixbite.cleverkeys.backup.ScreenMetrics
+import tribixbite.cleverkeys.backup.SettingsImportPlanBuilder
+import tribixbite.cleverkeys.backup.ShortSwipeImportMode
 import tribixbite.cleverkeys.backup.ShortSwipeImporter
 import tribixbite.cleverkeys.customization.ShortSwipeCustomizationManager
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
+import tribixbite.cleverkeys.customization.ShortSwipeMapping
+import tribixbite.cleverkeys.customization.SwipeDirection
 
 /**
  * Failure-path rollback for [BackupRestoreManager]'s import routines — the CK-150-019/020/022
@@ -293,6 +301,96 @@ class BackupRestoreDbFailureTest {
         assertEquals(0, result.configKeysApplied)
     }
 
+    // ── 2026-12-22: short swipes live in their own file, and a restore replaces them ────────
+
+    private fun shortSwipeBackup(): ByteArray = buildZip(listOf(
+        BackupRestoreManager.ENTRY_MANIFEST to manifestBytes(),
+        BackupRestoreManager.ENTRY_CONFIG to (
+            """{"preferences":{"${PrivateCopyProcessTextActivity.PREF_TOOLBAR_ENABLED}":true},""" +
+                """"short_swipe_customizations":{"version":2,"mappings":""" +
+                """{"b":{"SW":{"displayText":"y","actionType":"TEXT","actionValue":"y"}}}}}"""
+            ).toByteArray(Charsets.UTF_8),
+        BackupRestoreManager.ENTRY_CLIPBOARD_JSON to clipboardJsonBytes(),
+    ))
+
+    /** The real short swipe store, on a file under [testRoot]. */
+    private fun realShortSwipes(): ShortSwipeCustomizationManager =
+        ShortSwipeCustomizationManager::class.java.getDeclaredConstructor(Context::class.java)
+            .apply { isAccessible = true }
+            .newInstance(context)
+
+    @Test
+    fun fullBackupImport_dbFailure_putsShortSwipesBack() {
+        val swipes = realShortSwipes()
+        val own = ShortSwipeMapping.textInput("a", SwipeDirection.NE, "@", "@")
+        runBlocking { swipes.setMapping(own) }
+        shortSwipeImporter = RealShortSwipeImporter(swipes)
+        dbFailure()
+
+        val result = newManager().importFullBackup(fakeUriForInput(shortSwipeBackup()), prefs)
+
+        assertFalse(result.success)
+        assertEquals("the user's own mapping must be back", listOf(own), swipes.getAllMappings())
+        val reloaded = realShortSwipes().also { runBlocking { it.loadMappings() } }
+        assertEquals("and on disk", listOf(own), reloaded.getAllMappings())
+    }
+
+    @Test
+    fun fullBackupImport_dbFailure_leavesNoShortSwipesWhereThereWereNone() {
+        val swipes = realShortSwipes()
+        shortSwipeImporter = RealShortSwipeImporter(swipes)
+        dbFailure()
+
+        newManager().importFullBackup(fakeUriForInput(shortSwipeBackup()), prefs)
+
+        assertTrue("${swipes.getAllMappings()}", swipes.getAllMappings().isEmpty())
+    }
+
+    @Test
+    fun fullBackupImport_success_replacesShortSwipes() {
+        // Control for the two above: without the failure the same file does replace them.
+        val swipes = realShortSwipes()
+        runBlocking { swipes.setMapping(ShortSwipeMapping.textInput("a", SwipeDirection.NE, "@", "@")) }
+        shortSwipeImporter = RealShortSwipeImporter(swipes)
+
+        val result = newManager().importFullBackup(fakeUriForInput(shortSwipeBackup()), prefs)
+
+        assertTrue("err=${result.errorMessage}", result.success)
+        assertEquals(listOf("b"), swipes.getAllMappings().map { it.keyCode })
+    }
+
+    // ── 2026-12-22: a save that does not reach the disk is a failed import ──────────────────
+
+    @Test
+    fun settingsImport_unsavedCommit_failsAndPutsThePreviousValuesBack() {
+        prefs.failCommits = 1
+        val plan = SettingsImportPlanBuilder.fromJson(
+            String(configBytes(), Charsets.UTF_8), prefs.all, ScreenMetrics(1080, 2400, 3.0f)
+        )
+
+        val failure = runCatching {
+            newManager().applySettingsImportPlan(plan, emptySet(), ShortSwipeImportMode.SKIP, prefs)
+        }.exceptionOrNull()
+
+        assertTrue("must not report success: $failure", failure is java.io.IOException)
+        assertEquals(seededPrefs, prefs.all)
+    }
+
+    @Test
+    fun dictionaryImport_unsavedCommit_failsAndPutsThePreviousValuesBack() {
+        prefs.failCommits = 1
+        val plan = DictImportPlanBuilder.fromJson(
+            String(dictionariesBytes(), Charsets.UTF_8), emptyMap(), emptyMap()
+        )
+
+        val failure = runCatching {
+            newManager().applyDictImportPlan(plan, emptySet(), emptySet(), prefs)
+        }.exceptionOrNull()
+
+        assertTrue("must not report success: $failure", failure is java.io.IOException)
+        assertEquals(seededPrefs, prefs.all)
+    }
+
     @Test
     fun fullBackupImport_allSectionsSucceed_appliesSettingsSection() {
         // Control for the two rollback tests: without a failure the SAME config really does
@@ -384,6 +482,9 @@ class BackupRestoreDbFailureTest {
 
         private val values = LinkedHashMap<String, Any?>(initial)
 
+        /** How many of the next commits change the values but report that the disk write failed. */
+        var failCommits = 0
+
         override fun getAll(): MutableMap<String, Any?> = LinkedHashMap(values)
 
         override fun getString(key: String?, defValue: String?): String? =
@@ -446,6 +547,10 @@ class BackupRestoreDbFailureTest {
                 }
                 pending.clear()
                 clearRequested = false
+                if (failCommits > 0) {
+                    failCommits--
+                    return false
+                }
                 return true
             }
 

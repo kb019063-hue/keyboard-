@@ -1633,6 +1633,8 @@ tasks.register('runMockTests', JavaExec) {
     // the default at every fuzzed direction bin; cold-load independence from swipe typing;
     // the short/long boundary is authoritative (BY-DESIGN pin for #83).
     'tribixbite.cleverkeys.PointersShortSwipeCustomOverrideTest',
+    // 2026-12-22: dictation read its results under the wrong name and never typed anything.
+    'tribixbite.cleverkeys.voice.RecognitionTranscriptTest',
     // #147/#87 (2026-10-20): "short swipes only" — past the minimum distance every gesture is
     // its direction's subkey, never a word swipe or a tap of the start key; OFF unchanged.
     'tribixbite.cleverkeys.PointersShortSwipesOnlyTest',

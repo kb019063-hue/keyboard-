@@ -92,10 +92,25 @@ internal class DictationController(
         )
         if (expired) {
             Log.w(TAG, "session expired with no recogniser callback; releasing it")
+            val partial = bestPartial
             endSession()
             releaseRecognizer()
-            sink?.showMessage(context.getString(R.string.voice_typing_nothing_heard))
+            if (partial != null && DictationPolicy.onSessionFailed(
+                    DictationPolicy.Failure.NOTHING_HEARD, partial
+                ) == DictationPolicy.EndOfSession.COMMIT_PARTIAL
+            ) {
+                commit(partial) // words were heard before the recogniser went quiet
+            } else {
+                sink?.showMessage(context.getString(R.string.voice_typing_nothing_heard))
+            }
         }
+    }
+
+    /** Give the running session a full window from now. */
+    private fun armWatchdog() {
+        sessionStartedAt = SystemClock.uptimeMillis()
+        main.removeCallbacks(watchdog)
+        main.postDelayed(watchdog, DictationPolicy.SESSION_WATCHDOG_MS)
     }
 
     /**
@@ -250,9 +265,7 @@ internal class DictationController(
                 // sessionActive=true with no timer — a dead session no press could end.
                 // startListeningWithNegotiatedLanguage re-arms it with a fresh window once
                 // audio is really open, so a slow query cannot eat the session's allowance.
-                sessionStartedAt = SystemClock.uptimeMillis()
-                main.removeCallbacks(watchdog)
-                main.postDelayed(watchdog, DictationPolicy.SESSION_WATCHDOG_MS)
+                armWatchdog()
                 main.post { startListening() }
             }
             DictationPolicy.Press.STOP_LISTENING -> main.post { stopListening() }
@@ -380,9 +393,7 @@ internal class DictationController(
             active.startListening(intent)
             // Arm the watchdog from the one place a session actually begins, so the silent retry
             // gets a fresh window instead of inheriting the first attempt's.
-            sessionStartedAt = SystemClock.uptimeMillis()
-            main.removeCallbacks(watchdog)
-            main.postDelayed(watchdog, DictationPolicy.SESSION_WATCHDOG_MS)
+            armWatchdog()
             sink?.showMessage(context.getString(R.string.voice_typing_listening))
         } catch (t: Throwable) {
             Log.e(TAG, "startListening threw", t)
@@ -509,8 +520,10 @@ internal class DictationController(
 
     private fun deliver(results: Bundle?, isFinal: Boolean) {
         val active = sessionActive
-        val heard = results?.getStringArrayList(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        val heard = results?.let { RecognitionTranscript.best(it::getStringArrayList) }
         if (!isFinal) {
+            // Someone is still being heard, so the session is alive however long it has run.
+            if (active && !heard.isNullOrBlank()) armWatchdog()
             // Never committed (the policy owns that), but remembered: on a recogniser that only
             // ever delivers partials, this is the transcript the session would otherwise lose.
             bestPartial = DictationPolicy.rememberPartial(bestPartial, heard)

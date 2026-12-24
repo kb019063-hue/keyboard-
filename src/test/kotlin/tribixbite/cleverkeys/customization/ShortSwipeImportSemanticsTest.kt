@@ -204,4 +204,63 @@ class ShortSwipeImportSemanticsTest {
             .that(manager.getMapping("a", SwipeDirection.NE)).isNull()
         assertThat(manager.getMapping("b", SwipeDirection.SW)?.actionValue).isEqualTo("y")
     }
+
+    // ------------------------------------------- 2026-12-22: the file behind the mappings
+
+    private val stored get() = File(scratch, "short_swipe_customizations.json")
+
+    private fun freshManager(): ShortSwipeCustomizationManager =
+        ShortSwipeCustomizationManager::class.java.getDeclaredConstructor(Context::class.java)
+            .apply { isAccessible = true }
+            .newInstance(context)
+
+    @Test
+    fun anImportThatCannotBeSavedThrowsAndKeepsTheExistingSet() {
+        seedExistingMapping()
+        // The scratch file cannot be written where a directory has its name.
+        File(scratch, stored.name + ".tmp").mkdirs()
+
+        val failure = runCatching {
+            runBlocking {
+                manager.importFromJson(
+                    """{"version":2,"mappings":
+                        {"b":{"SW":{"displayText":"y","actionType":"TEXT","actionValue":"y"}}}}""",
+                    merge = false
+                )
+            }
+        }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(java.io.IOException::class.java)
+        assertThat(manager.getAllMappings()).containsExactly(existingMapping())
+        val reloaded = freshManager().also { runBlocking { it.loadMappings() } }
+        assertWithMessage("the file still holds the old set")
+            .that(reloaded.getAllMappings()).containsExactly(existingMapping())
+    }
+
+    @Test
+    fun aChangeMadeBeforeTheFileWasReadKeepsWhatIsInTheFile() {
+        seedExistingMapping()
+
+        val second = freshManager()
+        runBlocking { second.setMapping(ShortSwipeMapping.textInput("b", SwipeDirection.SW, "y", "y")) }
+
+        val reloaded = freshManager().also { runBlocking { it.loadMappings() } }
+        assertThat(reloaded.getAllMappings().map { it.keyCode }).containsExactly("a", "b")
+    }
+
+    @Test
+    fun anUnreadableFileIsSetAsideNotOverwritten() {
+        stored.writeText("{ this is not the file it used to be")
+
+        val second = freshManager()
+        runBlocking {
+            second.loadMappings()
+            second.setMapping(existingMapping())
+        }
+
+        assertThat(File(scratch, stored.name + ".unreadable").readText())
+            .isEqualTo("{ this is not the file it used to be")
+        val reloaded = freshManager().also { runBlocking { it.loadMappings() } }
+        assertThat(reloaded.getAllMappings()).containsExactly(existingMapping())
+    }
 }

@@ -970,9 +970,9 @@ open class BackupRestoreManager(
         shortSwipeMode: ShortSwipeImportMode,
         prefs: SharedPreferences,
     ): ImportResult = runBlocking {
-        val result = SettingsImportApplier.apply(
-            plan, excludedKeys, shortSwipeMode, prefs, shortSwipeImporter
-        )
+        val result = undoingPrefsOnFailure(prefs) {
+            SettingsImportApplier.apply(plan, excludedKeys, shortSwipeMode, prefs, shortSwipeImporter)
+        }
         // #156 F5: an import can write `clipboard_private_copy_toolbar_enabled` (a normal exportable
         // key) WITHOUT flipping the manifest-disabled PrivateCopyProcessTextActivity component. The
         // Settings-load path reconciles it, but the headless (Termux-intent) restore never re-enters
@@ -1336,9 +1336,9 @@ open class BackupRestoreManager(
         excludedDisabled: Set<LangWord>,
         prefs: SharedPreferences,
     ): DictionaryImportResult {
-        val (customApplied, disabledApplied) = DictImportApplier.apply(
-            plan, excludedCustom, excludedDisabled, prefs
-        )
+        val (customApplied, disabledApplied) = undoingPrefsOnFailure(prefs) {
+            DictImportApplier.apply(plan, excludedCustom, excludedDisabled, prefs)
+        }
         val learned = plan.learnedData.rawJson
             ?.let(::importLearnedDataFromJson)
             ?: LearnedDataImport.Counts()
@@ -2135,6 +2135,8 @@ open class BackupRestoreManager(
             // dictionary state cannot survive a failed import. Nothing writes prefs between here
             // and the config apply, so this snapshot is also the plan builder's `currentSnapshot`.
             val prefsSnapshot: Map<String, Any?> = prefs.all.toMap()
+            // The short swipes have a file of their own, and REPLACE clears them.
+            val shortSwipeSnapshot = if (configJsonBytes == null) null else runBlocking { shortSwipeImporter.snapshot() }
             var learnedDataJson: String? = null
             try {
                 // Apply config.json — funnel through SettingsImportPlanBuilder + Applier
@@ -2205,6 +2207,10 @@ open class BackupRestoreManager(
                 // A restore failure must never replace the original cause — log it and continue.
                 runCatching { restorePrefsSnapshot(prefs, prefsSnapshot) }
                     .onFailure { Log.e(TAG, "Settings rollback failed after a failed import", it) }
+                shortSwipeSnapshot?.let { before ->
+                    runCatching { runBlocking { shortSwipeImporter.restore(before) } }
+                        .onFailure { Log.e(TAG, "Short swipe rollback failed after a failed import", it) }
+                }
                 configImported = false
                 configKeysApplied = 0
                 customWordsImported = 0
@@ -2291,6 +2297,22 @@ open class BackupRestoreManager(
         } finally {
             stagingDir?.deleteRecursively()
             decryptTemp?.delete()
+        }
+    }
+
+    /**
+     * Run [block], and put [prefs] back as they were if it throws. A commit that fails to reach the
+     * disk still changes the values in memory, so without this a failed import looks applied until
+     * the next restart.
+     */
+    private inline fun <T> undoingPrefsOnFailure(prefs: SharedPreferences, block: () -> T): T {
+        val before: Map<String, Any?> = prefs.all.toMap()
+        try {
+            return block()
+        } catch (e: Exception) {
+            runCatching { restorePrefsSnapshot(prefs, before) }
+                .onFailure { Log.e(TAG, "Preferences rollback failed after a failed import", it) }
+            throw e
         }
     }
 

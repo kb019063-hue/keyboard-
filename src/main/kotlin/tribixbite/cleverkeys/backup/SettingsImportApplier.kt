@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import com.google.gson.JsonParser
 import tribixbite.cleverkeys.BackupRestoreManager.ImportResult
+import java.io.IOException
 
 /**
  * Stateless apply step for `SettingsImportPlan`.
@@ -16,6 +17,8 @@ import tribixbite.cleverkeys.BackupRestoreManager.ImportResult
  *   3. Internal removes always execute (not user-toggleable).
  *   4. Short-swipe is delegated through `ShortSwipeImporter` so tests inject
  *      a stub and the real path uses `RealShortSwipeImporter`.
+ *   5. A save that fails is thrown. `SharedPreferences` keeps the new values in memory even then;
+ *      `BackupRestoreManager` puts the previous ones back.
  */
 object SettingsImportApplier {
 
@@ -69,6 +72,12 @@ object SettingsImportApplier {
             editor.remove(legacyKey)
         }
 
+        if (!editor.commit()) {
+            // Thrown, not logged: the count returned below would tell the user it is all saved.
+            throw IOException("The settings could not be saved (editor.commit() returned false)")
+        }
+
+        // After the commit, so a failed save leaves the short swipes alone.
         if (shortSwipeMode != ShortSwipeImportMode.SKIP && plan.shortSwipeImportRawJson != null) {
             val merge = (shortSwipeMode == ShortSwipeImportMode.MERGE)
             val ssCount = shortSwipeImporter.importFromJson(plan.shortSwipeImportRawJson, merge = merge)
@@ -79,9 +88,6 @@ object SettingsImportApplier {
         plan.parseSkippedKeys.forEach { result.skippedKeys.add(it.key) }
         result.driftCount = driftCount
 
-        if (!editor.commit()) {
-            Log.w(TAG, "editor.commit() returned false — disk full or IPC failure")
-        }
         if (driftCount > 0) {
             Log.i(TAG, "BackupRestore: $driftCount keys drifted between preview and apply")
         }
