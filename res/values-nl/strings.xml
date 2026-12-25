@@ -863,6 +863,7 @@
     <string name="subkey_edit_remove">Verwijderen</string>
     <string name="subkey_toast_removed">Subtoets %1$s verwijderd van toets %2$s</string>
     <string name="subkey_toast_restored">Standaardsubtoets %1$s hersteld op toets %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Niets om te verwijderen: daar was geen aangepaste korte veeg</string>
     <string name="gesture_selection_delete_header">Selectie-verwijdermodus</string>
     <string name="gesture_selection_delete_desc">Kort vegen + vasthouden op backspace om tekst te selecteren; loslaten om te verwijderen.</string>
     <string name="gesture_tap_typing_header">Tikken en typen</string>

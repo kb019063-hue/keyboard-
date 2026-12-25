@@ -905,6 +905,7 @@
     <string name="subkey_edit_remove">Rimuovi</string>
     <string name="subkey_toast_removed">Sottotasto %1$s rimosso dal tasto %2$s</string>
     <string name="subkey_toast_restored">Sottotasto %1$s predefinito ripristinato sul tasto %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Niente da rimuovere: non c\'era uno scorrimento breve personalizzato</string>
     <string name="gesture_selection_delete_header">Modalità selezione-eliminazione</string>
     <string name="gesture_selection_delete_desc">Scorrimento breve + tieni premuto su Backspace per selezionare il testo, poi rilascia per eliminare.</string>
     <string name="gesture_tap_typing_header">Tocco e digitazione</string>

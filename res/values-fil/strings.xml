@@ -872,6 +872,7 @@
     <string name="subkey_edit_remove">Alisin</string>
     <string name="subkey_toast_removed">Inalis ang %1$s subkey mula sa %2$s</string>
     <string name="subkey_toast_restored">Naibalik ang default na %1$s subkey sa %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Walang aalisin: walang custom na maikling swipe doon</string>
     <string name="gesture_selection_delete_header">Mode ng Pagpili at Pagbura</string>
     <string name="gesture_selection_delete_desc">Maikling swipe + hawak sa backspace para pumili ng teksto, pagkatapos ay bitawan para tanggalin.</string>
     <string name="gesture_tap_typing_header">Tap at Pag-type</string>

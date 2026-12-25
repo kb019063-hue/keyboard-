@@ -871,6 +871,7 @@
     <string name="subkey_edit_remove">Retirer</string>
     <string name="subkey_toast_removed">Sous-touche %1$s retirée de la touche %2$s</string>
     <string name="subkey_toast_restored">Sous-touche %1$s par défaut rétablie sur la touche %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Rien à supprimer : il n\'y avait pas de glissement court personnalisé ici</string>
     <string name="gesture_selection_delete_header">Mode sélection-suppression</string>
     <string name="gesture_selection_delete_desc">Glissé court + maintien sur Retour arrière pour sélectionner du texte, puis relâchez pour supprimer.</string>
     <string name="gesture_tap_typing_header">Appui et frappe</string>

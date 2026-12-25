@@ -867,6 +867,7 @@
     <string name="subkey_edit_remove">Удалить</string>
     <string name="subkey_toast_removed">Клавиша %2$s: подклавиша «%1$s» удалена</string>
     <string name="subkey_toast_restored">Клавиша %2$s: подклавиша «%1$s» по умолчанию восстановлена</string>
+    <string name="subkey_toast_nothing_to_remove">Нечего удалять: там не было короткого свайпа</string>
     <string name="gesture_selection_delete_header">Режим «выделить и удалить»</string>
     <string name="gesture_selection_delete_desc">Короткий свайп + удержание на Backspace выделяет текст; отпустите, чтобы удалить.</string>
     <string name="gesture_tap_typing_header">Нажатия и набор</string>

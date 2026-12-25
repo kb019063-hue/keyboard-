@@ -863,6 +863,7 @@
     <string name="subkey_edit_remove">Xóa</string>
     <string name="subkey_toast_removed">Đã xóa phím phụ %1$s khỏi phím %2$s</string>
     <string name="subkey_toast_restored">Đã khôi phục phím phụ %1$s mặc định trên phím %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Không có gì để xóa: không có vuốt ngắn tùy chỉnh nào ở đó</string>
     <string name="gesture_selection_delete_header">Chế độ chọn-xóa</string>
     <string name="gesture_short_gestures_header">Cử chỉ ngắn</string>
     <string name="gesture_slider_key_header">Hành vi phím trượt</string>

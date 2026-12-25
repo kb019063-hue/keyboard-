@@ -852,6 +852,7 @@
     <string name="subkey_edit_remove">Видалити</string>
     <string name="subkey_toast_removed">Клавіша %2$s: підклавішу «%1$s» видалено</string>
     <string name="subkey_toast_restored">Клавіша %2$s: відновлено типову підклавішу «%1$s»</string>
+    <string name="subkey_toast_nothing_to_remove">Нічого видаляти: там не було власного короткого свайпу</string>
     <string name="gesture_selection_delete_header">Режим виділення-видалення</string>
     <string name="gesture_short_gestures_header">Короткі жести</string>
     <string name="gesture_slider_key_header">Поведінка клавіші-повзунка</string>

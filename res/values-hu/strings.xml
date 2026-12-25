@@ -869,6 +869,7 @@
     <string name="subkey_edit_remove">Eltávolítás</string>
     <string name="subkey_toast_removed">%2$s billentyű: %1$s albillentyű eltávolítva</string>
     <string name="subkey_toast_restored">%2$s billentyű: alapértelmezett %1$s albillentyű visszaállítva</string>
+    <string name="subkey_toast_nothing_to_remove">Nincs mit eltávolítani: ott nem volt egyéni rövid húzás</string>
     <string name="gesture_selection_delete_header">Kijelölés-törlés mód</string>
     <string name="gesture_selection_delete_desc">Rövid csúsztatás + nyomva tartás a törlőbillentyűn a szöveg kijelöléséhez, majd elengedés a törléshez.</string>
     <string name="gesture_tap_typing_header">Érintés és gépelés</string>

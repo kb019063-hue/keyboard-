@@ -883,6 +883,7 @@
     <string name="subkey_edit_remove">Quitar</string>
     <string name="subkey_toast_removed">Se quitó la subtecla %1$s de la tecla %2$s</string>
     <string name="subkey_toast_restored">Se restauró la subtecla %1$s predeterminada en la tecla %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Nada que quitar: no había ningún deslizamiento corto personalizado ahí</string>
     <string name="gesture_selection_delete_header">Modo de selección y borrado</string>
     <string name="gesture_selection_delete_desc">Desliza corto + mantén en retroceso para seleccionar texto; suelta para borrarlo.</string>
     <string name="gesture_tap_typing_header">Toque y escritura</string>

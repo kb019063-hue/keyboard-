@@ -876,6 +876,7 @@
     <string name="subkey_edit_remove">Noņemt</string>
     <string name="subkey_toast_removed">Taustiņš %2$s: apakštaustiņš %1$s noņemts</string>
     <string name="subkey_toast_restored">Taustiņš %2$s: atjaunots noklusējuma apakštaustiņš %1$s</string>
+    <string name="subkey_toast_nothing_to_remove">Nav ko noņemt: tur nebija pielāgotas īsas vilkšanas</string>
     <string name="gesture_selection_delete_header">Atlases dzēšanas režīms</string>
     <string name="gesture_selection_delete_desc">Īss vilkums + turēšana uz Backspace atlasa tekstu; atlaižot tas tiek dzēsts.</string>
     <string name="gesture_tap_typing_header">Pieskārieni un rakstīšana</string>

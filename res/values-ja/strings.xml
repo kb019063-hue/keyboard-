@@ -860,6 +860,7 @@
     <string name="subkey_edit_remove">削除</string>
     <string name="subkey_toast_removed">%2$s キーの %1$s サブキーを削除しました</string>
     <string name="subkey_toast_restored">%2$s キーの %1$s サブキーをデフォルトに戻しました</string>
+    <string name="subkey_toast_nothing_to_remove">削除するものはありません: そこにカスタムの短いスワイプはありませんでした</string>
     <string name="gesture_selection_delete_header">選択削除モード</string>
     <string name="gesture_selection_delete_desc">バックスペースでショートスワイプ+ホールドしてテキストを選択し、指を離すと削除されます。</string>
     <string name="gesture_tap_typing_header">タップと入力</string>

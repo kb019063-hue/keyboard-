@@ -888,6 +888,7 @@
     <string name="subkey_edit_remove">Elimină</string>
     <string name="subkey_toast_removed">Subtasta %1$s a fost eliminată de pe tasta %2$s</string>
     <string name="subkey_toast_restored">Subtasta implicită %1$s a fost restaurată pe tasta %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Nimic de eliminat: nu exista o glisare scurtă personalizată acolo</string>
     <string name="gesture_selection_delete_header">Mod selecție-ștergere</string>
     <string name="gesture_selection_delete_desc">Glisare scurtă + menținere pe Backspace pentru a selecta text, apoi eliberați pentru a șterge.</string>
     <string name="gesture_tap_typing_header">Atingere și tastare</string>

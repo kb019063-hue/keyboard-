@@ -873,6 +873,7 @@
     <string name="subkey_edit_remove">Hapus</string>
     <string name="subkey_toast_removed">Subtombol %1$s dihapus dari tombol %2$s</string>
     <string name="subkey_toast_restored">Subtombol %1$s default dipulihkan pada tombol %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Tidak ada yang dihapus: tidak ada gesekan singkat kustom di sana</string>
     <string name="gesture_selection_delete_header">Mode Seleksi-Hapus</string>
     <string name="gesture_selection_delete_desc">Geser pendek + tahan pada backspace untuk memilih teks, lalu lepaskan untuk menghapus.</string>
     <string name="gesture_tap_typing_header">Ketuk dan Pengetikan</string>

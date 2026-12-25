@@ -1311,6 +1311,7 @@
     <string name="subkey_edit_remove">Remove</string>
     <string name="subkey_toast_removed">Removed the %1$s subkey from %2$s</string>
     <string name="subkey_toast_restored">Restored the default %1$s subkey on %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Nothing to remove: there was no custom short swipe there</string>
     <string name="gesture_selection_delete_header">Selection-Delete Mode</string>
     <string name="gesture_selection_delete_desc">Short swipe + hold on backspace to select text, then release to delete.</string>
     <string name="gesture_tap_typing_header">Tap and Typing</string>

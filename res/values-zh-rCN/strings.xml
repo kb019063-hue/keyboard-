@@ -833,6 +833,7 @@
     <string name="subkey_edit_remove">移除</string>
     <string name="subkey_toast_removed">已移除 %2$s 键的%1$s子键</string>
     <string name="subkey_toast_restored">已恢复 %2$s 键的默认%1$s子键</string>
+    <string name="subkey_toast_nothing_to_remove">没有可移除的内容：那里没有自定义短滑</string>
     <string name="gesture_selection_delete_header">选择删除模式</string>
     <string name="gesture_short_gestures_header">短手势</string>
     <string name="gesture_slider_key_header">滑块键行为</string>

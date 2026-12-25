@@ -877,6 +877,7 @@
     <string name="subkey_edit_remove">Usuń</string>
     <string name="subkey_toast_removed">Klawisz %2$s: usunięto podklawisz %1$s</string>
     <string name="subkey_toast_restored">Klawisz %2$s: przywrócono domyślny podklawisz %1$s</string>
+    <string name="subkey_toast_nothing_to_remove">Nie ma czego usunąć: nie było tam własnego krótkiego przeciągnięcia</string>
     <string name="gesture_selection_delete_header">Tryb zaznacz i usuń</string>
     <string name="gesture_selection_delete_desc">Krótki gest + przytrzymanie na Backspace zaznacza tekst; puszczenie usuwa.</string>
     <string name="gesture_tap_typing_header">Dotknięcia i pisanie</string>

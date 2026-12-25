@@ -883,6 +883,7 @@
     <string name="subkey_edit_remove">Entfernen</string>
     <string name="subkey_toast_removed">Untertaste „%1$s“ von Taste %2$s entfernt</string>
     <string name="subkey_toast_restored">Standard-Untertaste „%1$s“ auf Taste %2$s wiederhergestellt</string>
+    <string name="subkey_toast_nothing_to_remove">Nichts zu entfernen: Dort war kein eigener Kurzswipe</string>
     <string name="gesture_selection_delete_header">Auswahl-Lösch-Modus</string>
     <string name="gesture_selection_delete_desc">Auf der Rücktaste kurz wischen + halten, um Text auszuwählen; Loslassen löscht ihn.</string>
     <string name="gesture_tap_typing_header">Tippen und Eingabe</string>

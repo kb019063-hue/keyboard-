@@ -871,6 +871,7 @@
     <string name="subkey_edit_remove">Kaldır</string>
     <string name="subkey_toast_removed">%2$s tuşundan %1$s alt tuşu kaldırıldı</string>
     <string name="subkey_toast_restored">%2$s tuşunda varsayılan %1$s alt tuşu geri yüklendi</string>
+    <string name="subkey_toast_nothing_to_remove">Kaldırılacak bir şey yok: orada özel bir kısa kaydırma yoktu</string>
     <string name="gesture_selection_delete_header">Seçerek Silme Modu</string>
     <string name="gesture_selection_delete_desc">Metin seçmek için geri silme tuşunda kısa kaydırma + basılı tutma, silmek için bırakın.</string>
     <string name="gesture_tap_typing_header">Dokunma ve Yazma</string>
