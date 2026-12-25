@@ -55,7 +55,7 @@ class DictationInstrumentedTest {
     private val messages = CopyOnWriteArrayList<String>()
     private val sink = object : DictationController.Sink {
         override fun commitText(text: String) { typed += text }
-        override fun textBeforeCursor(): String? = "Hi"
+        override fun textBeforeCursor(): String? = "Hi" + typed.joinToString("")
         override fun showMessage(message: String) { messages += message }
     }
 
@@ -101,9 +101,31 @@ class DictationInstrumentedTest {
     @Test
     fun aDictatedSentenceIsTyped() {
         assertEquals(DictationPolicy.Press.START_LISTENING, tap(null))
-        waitUntil { typed.isNotEmpty() }
+        waitUntil { controller?.isListening() == false }
 
         assertEquals("messages shown: $messages", listOf(" hello from the recogniser"), typed.toList())
+        assertEquals(
+            "silence after the utterance must end quietly without an error: $messages",
+            listOf(context.getString(R.string.voice_typing_listening)),
+            messages.distinct()
+        )
+    }
+
+    @Test
+    fun aMultiUtteranceSessionKeepsListeningAcrossPauses() {
+        assertEquals(DictationPolicy.Press.START_LISTENING, tap(MULTI_LANGUAGE))
+        waitUntil { controller?.isListening() == false }
+
+        assertEquals(
+            "messages shown: $messages",
+            listOf(" first two words", " then the rest"),
+            typed.toList()
+        )
+        assertEquals(
+            "no error banner when the speaker stops talking after dictating: $messages",
+            listOf(context.getString(R.string.voice_typing_listening)),
+            messages.distinct()
+        )
     }
 
     private fun shell(command: String): String =
@@ -114,6 +136,8 @@ class DictationInstrumentedTest {
     private companion object {
         /** `FakeRecognitionService.SILENT_LANGUAGE`. */
         const val SILENT_LANGUAGE = "la"
+        /** `FakeRecognitionService.MULTI_LANGUAGE`. */
+        const val MULTI_LANGUAGE = "eo"
         const val FAKE_SERVICE = "tribixbite.cleverkeys.voice.FakeRecognitionService"
     }
 }

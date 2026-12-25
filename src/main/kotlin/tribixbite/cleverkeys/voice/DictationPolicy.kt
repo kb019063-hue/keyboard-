@@ -182,6 +182,48 @@ object DictationPolicy {
     const val SESSION_WATCHDOG_MS = 60_000L
 
     /**
+     * Silence endpointing hints sent to `SpeechRecognizer` so OEM/system recognisers do not cut
+     * off a speaker after a brief pause (or after two words).
+     *
+     * On 2026-11-04 the previous extras (`MINIMUM_LENGTH 1000 ms`, `COMPLETE_SILENCE 1500 ms`) were
+     * removed because they were far too short; omitting them altogether left devices like Huawei
+     * on their own short single-utterance defaults. `MINIMUM_LENGTH` stays unset so the user is
+     * never forced to wait through dead air after finishing a sentence.
+     */
+    const val POSSIBLY_COMPLETE_SILENCE_MS = 4_000L
+    const val COMPLETE_SILENCE_MS = 5_000L
+
+    /** Brief pause before re-opening the recogniser for the next utterance in one dictation session. */
+    const val CONTINUATION_DELAY_MS = 250L
+
+    /** Safety cap on consecutive auto-restarted utterances in a single mic press. */
+    const val MAX_CONTINUATION_UTTERANCES = 20
+
+    /**
+     * Whether to keep listening automatically after committing an utterance.
+     *
+     * Android's `SpeechRecognizer` ends an utterance on its own after any pause (sometimes just
+     * two words on aggressive OEM services). Restarting keeps the mic live across natural pauses
+     * until the user taps stop, stays silent through a continuation, or reaches the cap.
+     */
+    fun shouldContinueAfterCommit(stopRequested: Boolean, committedUtterances: Int): Boolean =
+        !stopRequested && committedUtterances < MAX_CONTINUATION_UTTERANCES
+
+    /**
+     * Whether a silence / no-match ending should finish the session quietly without showing
+     * "Didn't catch that".
+     *
+     * Once at least one phrase has already been committed in this session, silence during the
+     * automatic follow-up means the speaker finished talking — not that dictation failed.
+     */
+    fun shouldEndQuietlyOnSilence(
+        failure: Failure,
+        committedUtterances: Int,
+        bestPartial: String?
+    ): Boolean =
+        committedUtterances > 0 && failure == Failure.NOTHING_HEARD && bestPartial.isNullOrBlank()
+
+    /**
      * Whether the watchdog above should end the session that started [elapsedMs] ago.
      *
      * Pure so the threshold is testable: the controller only owns the timer that feeds it.

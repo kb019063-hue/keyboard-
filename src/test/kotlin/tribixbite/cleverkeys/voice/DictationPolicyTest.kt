@@ -295,4 +295,79 @@ class DictationPolicyTest {
             DictationPolicy.onSessionFailed(DictationPolicy.Failure.PERMISSION, "hello")
         )
     }
+
+    @Test
+    fun `silence endpointing hints are generous and minimum length stays unset`() {
+        assertTrue(
+            "possibly-complete silence must be at least 3 s",
+            DictationPolicy.POSSIBLY_COMPLETE_SILENCE_MS >= 3_000L
+        )
+        assertTrue(
+            "complete silence must be at least as long as possibly-complete",
+            DictationPolicy.COMPLETE_SILENCE_MS >= DictationPolicy.POSSIBLY_COMPLETE_SILENCE_MS
+        )
+        val controller = java.io.File(
+            "src/main/kotlin/tribixbite/cleverkeys/voice/DictationController.kt"
+        ).readText()
+        assertTrue(
+            controller.contains("EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS")
+        )
+        assertTrue(
+            controller.contains("EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS")
+        )
+        assertFalse(
+            "do not set MINIMUM_LENGTH or users wait through dead air after speaking",
+            controller.contains("EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS")
+        )
+    }
+
+    @Test
+    fun `continuous dictation keeps listening until stop or cap`() {
+        assertTrue(DictationPolicy.shouldContinueAfterCommit(stopRequested = false, committedUtterances = 1))
+        assertTrue(
+            DictationPolicy.shouldContinueAfterCommit(
+                stopRequested = false,
+                committedUtterances = DictationPolicy.MAX_CONTINUATION_UTTERANCES - 1
+            )
+        )
+        assertFalse(
+            "user tapping stop must end after committing",
+            DictationPolicy.shouldContinueAfterCommit(stopRequested = true, committedUtterances = 1)
+        )
+        assertFalse(
+            "safety cap stops unbounded loops",
+            DictationPolicy.shouldContinueAfterCommit(
+                stopRequested = false,
+                committedUtterances = DictationPolicy.MAX_CONTINUATION_UTTERANCES
+            )
+        )
+        assertTrue(DictationPolicy.CONTINUATION_DELAY_MS in 100L..1_000L)
+    }
+
+    @Test
+    fun `silence after a committed phrase ends quietly without showing an error`() {
+        assertTrue(
+            DictationPolicy.shouldEndQuietlyOnSilence(
+                DictationPolicy.Failure.NOTHING_HEARD, committedUtterances = 1, bestPartial = null
+            )
+        )
+        assertFalse(
+            "first utterance silence must still tell the user nothing was heard",
+            DictationPolicy.shouldEndQuietlyOnSilence(
+                DictationPolicy.Failure.NOTHING_HEARD, committedUtterances = 0, bestPartial = null
+            )
+        )
+        assertFalse(
+            "if a partial was heard in the follow-up, do not discard it quietly",
+            DictationPolicy.shouldEndQuietlyOnSilence(
+                DictationPolicy.Failure.NOTHING_HEARD, committedUtterances = 1, bestPartial = "more words"
+            )
+        )
+        assertFalse(
+            "real errors (mic/permission/network) must still be reported",
+            DictationPolicy.shouldEndQuietlyOnSilence(
+                DictationPolicy.Failure.MICROPHONE, committedUtterances = 1, bestPartial = null
+            )
+        )
+    }
 }

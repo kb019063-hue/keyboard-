@@ -4,6 +4,16 @@ _2026-11-04. The owner tapped the mic, spoke, and the suggestion bar said the se
 nothing. This note records what was wrong in the request we build, what changed, and what to look
 at if it survives._
 
+> **Update, 2026-12-25.** The owner reported that dictation still ended too fast (at most ~2 words
+> per press). Removing the silence extras on 2026-11-04 left OEM/system recognisers on their own short
+> single-utterance defaults, and `DictationController` ended the entire session on the very first
+> `onResults()`. Two fixes landed together:
+> 1. Generous silence hints (`POSSIBLY_COMPLETE_SILENCE_MS = 4000`, `COMPLETE_SILENCE_MS = 5000`);
+>    `MINIMUM_LENGTH` stays unset so speakers are never stuck waiting after finishing.
+> 2. Continuous multi-utterance dictation (`shouldContinueAfterCommit`): after committing a phrase
+>    while the user has not tapped Stop, the controller re-opens the recogniser after 250 ms (up to
+>    20 utterances per press) and ends quietly when the follow-up hears only silence.
+
 > **Update, 2026-12-22.** The most likely cause was none of the below. `DictationController` looked
 > for the transcript under `RecognizerIntent.EXTRA_RESULTS`; a `RecognitionListener` gets it under
 > `SpeechRecognizer.RESULTS_RECOGNITION`. So even a session that heard every word came back empty and
