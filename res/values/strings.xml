@@ -196,6 +196,12 @@
          state is the lit tile, which a screen reader cannot see. -->
     <string name="keyboard_tools_state_on">on</string>
     <string name="keyboard_tools_state_off">off</string>
+    <!-- Unicode text fonts picker (2026-12-24), launched from the Tools panel. -->
+    <string name="tool_fonts">Fonts</string>
+    <string name="fonts_panel_title">Fonts</string>
+    <string name="fonts_state_active">active</string>
+    <string name="fonts_preview_hint">Active: %1$s · Tap to use, hold to preview</string>
+    <string name="fonts_previewing_label">Previewing: %1$s · Tap its card to use</string>
     <string name="split_toast_on">Split keyboard on</string>
     <string name="split_toast_off">Split keyboard off</string>
 

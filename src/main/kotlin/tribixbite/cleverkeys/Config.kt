@@ -520,6 +520,8 @@ object Defaults {
     // Incognito mode: suspends learning, autocorrect, auto-capitalisation and clipboard history
     // without rewriting any of their preferences (see IncognitoPolicy). Off by default.
     const val INCOGNITO_ENABLED = false
+    // Unicode text font style applied at commit time (see TextFontStyle). Plain text by default.
+    const val TEXT_FONT_STYLE = TextFontStyle.DEFAULT_ID
     // Floating keyboard (phase 3 part 3): a smaller, draggable window instead of the full-width
     // one. Keys and clamps live in FloatingConfig; these mirror its defaults the way every other
     // Defaults entry mirrors its owner.
@@ -1168,6 +1170,7 @@ class Config private constructor(
     @JvmField var context_aware_predictions_enabled = Defaults.CONTEXT_AWARE_PREDICTIONS_ENABLED // Phase 7.1: Dynamic N-gram learning
     @JvmField var personalized_learning_enabled = Defaults.PERSONALIZED_LEARNING_ENABLED // Phase 7.2: Personalized word frequency learning
     @JvmField var incognito_enabled = Defaults.INCOGNITO_ENABLED
+    @JvmField var text_font_style = Defaults.TEXT_FONT_STYLE
     @JvmField var floating_enabled = Defaults.FLOATING_ENABLED
     @JvmField var floating_width_percent = Defaults.FLOATING_WIDTH_PERCENT
     @JvmField var floating_x_fraction = Defaults.FLOATING_X_FRACTION
@@ -1573,6 +1576,9 @@ class Config private constructor(
         context_aware_predictions_enabled = _prefs.getBoolean("context_aware_predictions_enabled", Defaults.CONTEXT_AWARE_PREDICTIONS_ENABLED)
         personalized_learning_enabled = _prefs.getBoolean("personalized_learning_enabled", Defaults.PERSONALIZED_LEARNING_ENABLED)
         incognito_enabled = _prefs.getBoolean("incognito_enabled", Defaults.INCOGNITO_ENABLED)
+        text_font_style = TextFontStyle.parse(
+            safeGetString(_prefs, TextFontStyle.PREF_KEY, Defaults.TEXT_FONT_STYLE)
+        ).id
         floating_enabled = _prefs.getBoolean(FloatingConfig.PREF_ENABLED, Defaults.FLOATING_ENABLED)
         floating_width_percent = safeGetInt(_prefs, FloatingConfig.PREF_WIDTH_PERCENT, Defaults.FLOATING_WIDTH_PERCENT)
         // Imported or hand-edited prefs can hold the wrong type. A raw getFloat would throw

@@ -33,7 +33,7 @@ class MoreToolsPanelTest {
     )
 
     @Test
-    fun `all nine tools are cells, in order, each exactly once`() {
+    fun `all ten tools are cells, in order, each exactly once`() {
         val keys = MoreToolsPanel.cells(allOff).map { it.key }
 
         assertEquals(
@@ -47,6 +47,7 @@ class MoreToolsPanelTest {
                 MoreToolsPanel.Key.CLIPBOARD,
                 MoreToolsPanel.Key.THEME,
                 MoreToolsPanel.Key.SETTINGS,
+                MoreToolsPanel.Key.FONTS,
             ),
             keys
         )
@@ -54,9 +55,9 @@ class MoreToolsPanelTest {
     }
 
     @Test
-    fun `five switches and four launchers, and the two lists partition the panel`() {
+    fun `five switches and five launchers, and the two lists partition the panel`() {
         assertEquals(5, MoreToolsPanel.SWITCHES.size)
-        assertEquals(4, MoreToolsPanel.LAUNCHERS.size)
+        assertEquals(5, MoreToolsPanel.LAUNCHERS.size)
         assertEquals(MoreToolsPanel.ALL.size, MoreToolsPanel.SWITCHES.size + MoreToolsPanel.LAUNCHERS.size)
         assertTrue(MoreToolsPanel.SWITCHES.none { MoreToolsPanel.LAUNCHERS.contains(it) })
 
@@ -79,7 +80,7 @@ class MoreToolsPanelTest {
     @Test
     fun `launchers are never lit, even when every switch is on`() {
         val launcherCells = MoreToolsPanel.cells(allOn).filter { !MoreToolsPanel.isSwitch(it.key) }
-        assertEquals(4, launcherCells.size)
+        assertEquals(5, launcherCells.size)
         assertTrue("a launcher tile must not draw a lit state", launcherCells.none { it.checked })
 
         // Same answer from the direct accessor the view uses for a single cell.
@@ -92,14 +93,14 @@ class MoreToolsPanelTest {
     fun `grid is four wide and the short last row is padded, not narrowed`() {
         val rows = MoreToolsPanel.gridRows(allOff)
 
-        assertEquals("nine cells over four columns is three rows", 3, rows.size)
+        assertEquals("ten cells over four columns is three rows", 3, rows.size)
         assertTrue("every row is exactly COLUMNS wide", rows.all { it.size == MoreToolsPanel.COLUMNS })
 
-        // First two rows are full; the third holds the ninth tool then three blanks.
+        // First two rows are full; the third holds the ninth and tenth tools then two blanks.
         assertTrue(rows[0].none { it == null })
         assertTrue(rows[1].none { it == null })
         assertEquals(MoreToolsPanel.Key.SETTINGS, rows[2][0]?.key)
-        assertNull(rows[2][1])
+        assertEquals(MoreToolsPanel.Key.FONTS, rows[2][1]?.key)
         assertNull(rows[2][2])
         assertNull(rows[2][3])
 

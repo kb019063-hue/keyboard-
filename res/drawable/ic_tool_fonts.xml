@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original geometric vector icon representing stylized "Aa" font switching.
+     Matches the 24dp / 960-unit viewport and white tint convention of the other
+     ic_tool_*.xml glyphs so it adapts cleanly to every keyboard theme. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- Left stylized uppercase A -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M140,760L316,220H404L580,760H494L452,624H268L226,760H140ZM292,548H428L360,326L292,548Z" />
+    <!-- Right stylized lowercase a -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M674,772Q626,772 595,744.5T564,672Q564,622 598,592T694,562H752V534Q752,494 729.5,472T668,450Q636,450 611.5,463.5T572,502L532,452Q559,421 595,403T674,385Q744,385 786,422.5T828,532V760H756V716Q737,742 713.5,757T674,772ZM688,708Q718,708 735,688T752,638V618H694Q668,618 653,632.5T638,668Q638,686 651.5,697T688,708Z" />
+</vector>

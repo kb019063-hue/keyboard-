@@ -373,6 +373,15 @@ class SuggestionHandler(
         false
     }
 
+    /** Active Unicode font style for commits, auto-suspended on sensitive or terminal editors. */
+    private fun activeTextFontStyle(editorInfo: EditorInfo?): TextFontStyle.Style =
+        TextFontStyle.effectiveStyle(
+            selected = TextFontStyle.parse(config.text_font_style),
+            inputType = editorInfo?.inputType ?: 0,
+            isTerminalEditor = isTerminalEditor(editorInfo),
+            isInlineField = false,
+        )
+
     /**
      * The REPLACE-mode contraction for [word], or null when it must be left alone.
      *
@@ -1725,8 +1734,16 @@ class SuggestionHandler(
                         // Delete the auto-inserted word and its own space. The space in front of it
                         // stays: it is the gap before the word that replaces it, and removing it
                         // lost the gap wherever no leading space is added.
+                        val editorRejected = TextFontStyle.apply(rejectedWord, activeTextFontStyle(editorInfo))
                         val present = WordAtCaret.deletionOf(
-                            inputConnection, rejectedWord, withSpace = swipeAddedTrailingSpace)
+                            inputConnection, editorRejected, withSpace = swipeAddedTrailingSpace)
+                            ?: if (editorRejected != rejectedWord) {
+                                WordAtCaret.deletionOf(
+                                    inputConnection, rejectedWord, withSpace = swipeAddedTrailingSpace
+                                )
+                            } else {
+                                null
+                            }
                         if (present != null) {
                             inputConnection.deleteSurroundingText(present, 0)
                         } else {
@@ -1815,10 +1832,12 @@ class SuggestionHandler(
                         try {
                             val before = inputConnection.getTextBeforeCursor(64, 0)?.toString() ?: ""
                             if (before.isNotEmpty()) {
-                                val wordStart = before.indexOfLast {
+                                val plainBefore = TextFontStyle.reverseToPlain(before)
+                                val wordStart = plainBefore.indexOfLast {
                                     !it.isLetterOrDigit() && it != '\'' && it != '-'
                                 } + 1
-                                val partialLen = before.length - wordStart
+                                val plainPartialLen = plainBefore.length - wordStart
+                                val partialLen = TextFontStyle.rawLengthForPlainSuffix(before, plainPartialLen)
                                 if (partialLen in 1..64) {
                                     prefixDelete = partialLen
                                     vlog { "TYPING PREDICTION (#78 fallback): scanned editor, prefixDelete=$partialLen" }
@@ -1953,16 +1972,19 @@ class SuggestionHandler(
                 // popup: a swipe's bar words, or — for a tap that replaced a swiped word — that
                 // word and the bar (research 2026-10-15 §1.2). Same characters either way, so
                 // the commit guard's readback is unaffected.
+                val fontStyle = activeTextFontStyle(editorInfo)
+                val editorTextToInsert = TextFontStyle.apply(textToInsert, fontStyle)
                 val spanCandidates = alternatives.ifEmpty {
                     replacedSwipeWord?.let { listOf(it) + (suggestionBar?.getCurrentSuggestions() ?: emptyList()) } ?: emptyList()
                 }
                 val committedText = withSuggestionSpan(
-                    textToInsert, insertedWord, spanCandidates, editorInfo,
-                    excluded = inTermuxApp || terminalAppend != null || inPasswordField,
+                    editorTextToInsert, insertedWord, spanCandidates, editorInfo,
+                    excluded = inTermuxApp || terminalAppend != null || inPasswordField ||
+                        fontStyle != TextFontStyle.Style.NORMAL,
                 )
                 if ((commitGuard != null && !commitGuard.prepare(inputConnection)) ||
                     !inputConnection.commitText(committedText, 1) ||
-                    (commitGuard != null && !commitGuard.accepted(inputConnection, textToInsert))) {
+                    (commitGuard != null && !commitGuard.accepted(inputConnection, editorTextToInsert))) {
                     clearRejectedCommitState()
                     return null
                 }
@@ -1972,7 +1994,7 @@ class SuggestionHandler(
 
                 if (addedTrailingSpace) {
                     contextTracker.markAutoSpacePending(
-                        if (preCommitCursorPos >= 0) preCommitCursorPos + textToInsert.length else -1
+                        if (preCommitCursorPos >= 0) preCommitCursorPos + editorTextToInsert.length else -1
                     )
                     // #151 TSR: some composing-less editors (URL bars, GPTAssist-class
                     // fields) drop the trailing space of this commit app-side. Arm the
@@ -1980,7 +2002,7 @@ class SuggestionHandler(
                     // is the dropped-space signature, and the next alphanumeric
                     // keystroke then owes a leading space (KeyEventHandler.sendText).
                     contextTracker.markTrailingSpaceWatch(
-                        if (preCommitCursorPos >= 0) preCommitCursorPos + textToInsert.length else -1,
+                        if (preCommitCursorPos >= 0) preCommitCursorPos + editorTextToInsert.length else -1,
                         textToInsert.dropLast(1)
                     )
                 } else {
@@ -2888,10 +2910,15 @@ class SuggestionHandler(
         } else {
             // If the typed letters are no longer before the caret, the word is only added to the
             // dictionary: writing here would delete other text.
-            if (ic != null && (currentWord.isEmpty() ||
-                    WordAtCaret.check(ic, currentWord) != WordAtCaret.Match.OTHER_TEXT)
-            ) {
-                WordAtCaret.replace(ic, currentWord.length, "$exactWord ")
+            if (ic != null) {
+                val fontStyle = activeTextFontStyle(editorInfo)
+                val editorCurrent = TextFontStyle.apply(currentWord, fontStyle)
+                val editorExact = TextFontStyle.apply(exactWord, fontStyle)
+                if (currentWord.isEmpty() ||
+                    WordAtCaret.check(ic, editorCurrent) != WordAtCaret.Match.OTHER_TEXT
+                ) {
+                    WordAtCaret.replace(ic, editorCurrent.length, "$editorExact ")
+                }
             }
         }
 
@@ -2948,7 +2975,15 @@ class SuggestionHandler(
                 }
                 inputConnection.commitText("$tappedWord ", 1)
             } else {
-                val deleteCount = WordAtCaret.deletionOf(inputConnection, correctedWord, withSpace = true)
+                val fontStyle = activeTextFontStyle(editorInfo)
+                val editorCorrected = TextFontStyle.apply(correctedWord, fontStyle)
+                val editorTapped = TextFontStyle.apply(tappedWord, fontStyle)
+                val deleteCount = WordAtCaret.deletionOf(inputConnection, editorCorrected, withSpace = true)
+                    ?: if (editorCorrected != correctedWord) {
+                        WordAtCaret.deletionOf(inputConnection, correctedWord, withSpace = true)
+                    } else {
+                        null
+                    }
                 if (deleteCount == null) {
                     // The correction is no longer before the caret: nothing here to undo.
                     vlog { "AUTOCORRECT UNDO: other text at the caret, nothing written" }
@@ -2959,7 +2994,7 @@ class SuggestionHandler(
                     suggestionBar?.clearSuggestions()
                     return
                 }
-                WordAtCaret.replace(inputConnection, deleteCount, "$tappedWord ")
+                WordAtCaret.replace(inputConnection, deleteCount, "$editorTapped ")
             }
 
             // Learning rollback (2026-08-06): the REJECTED correction was already
@@ -3325,12 +3360,14 @@ class SuggestionHandler(
                     // Issue #72 I-word capitalization comes first (works even with autocorrect
                     // off); autocorrect is skipped in terminals, non-prose tokens and joiner
                     // fragments. Only a space triggers either.
+                    val fontStyle = activeTextFontStyle(editorInfo)
+                    val editorCompleted = TextFontStyle.apply(completedWord, fontStyle)
                     val spaceCommit = if (text == " ") {
                         val resolved = resolveSpaceCommit(completedWord, inTermuxApp, stemUnmerged) { inNonProseToken }
                         // Both rewrites delete the word and its space. If the app changed the text
                         // meanwhile, that would delete something else: leave it as it is.
                         if (resolved.kind != SpaceCommit.Kind.KEEP && ic != null &&
-                            WordAtCaret.check(ic, "$completedWord ") == WordAtCaret.Match.OTHER_TEXT
+                            WordAtCaret.check(ic, "$editorCompleted ") == WordAtCaret.Match.OTHER_TEXT
                         ) {
                             SpaceCommit(SpaceCommit.Kind.KEEP, completedWord)
                         } else {
@@ -3342,9 +3379,10 @@ class SuggestionHandler(
 
                     if (spaceCommit.kind == SpaceCommit.Kind.CAPITALIZE_I) {
                         val capitalizedWord = spaceCommit.commit
+                        val editorCapitalized = TextFontStyle.apply(capitalizedWord, fontStyle)
                         ic?.let { inputConnection ->
                             // Replace the typed word + space (already committed)
-                            WordAtCaret.replace(inputConnection, completedWord.length + 1, "$capitalizedWord ")
+                            WordAtCaret.replace(inputConnection, editorCompleted.length + 1, "$editorCapitalized ")
                             if (typedThisSession) updateContext(capitalizedWord)
                             noteTypedWordCommitted(capitalizedWord, inputConnection, editorInfo)
                                 ?.let { deferSwipeOffer(it) }
@@ -3360,6 +3398,7 @@ class SuggestionHandler(
                     if (spaceCommit.kind == SpaceCommit.Kind.AUTOCORRECT) {
                         // Capitalization pattern and I-word casing already applied by the resolver.
                         val correctedWord = spaceCommit.commit
+                        val editorCorrected = TextFontStyle.apply(correctedWord, fontStyle)
                         ic?.let { inputConnection ->
                             // At this point:
                             // - The typed word "thid" has been committed via KeyEventHandler.send_text()
@@ -3371,10 +3410,11 @@ class SuggestionHandler(
                             // typed word offered back through the editor's Replace popup.
                             WordAtCaret.replace(
                                 inputConnection,
-                                completedWord.length + 1,
+                                editorCompleted.length + 1,
                                 withSuggestionSpan(
-                                    "$correctedWord ", correctedWord, listOf(completedWord), editorInfo,
-                                    excluded = isPasswordMode || SuggestionBar.isPasswordField(editorInfo),
+                                    "$editorCorrected ", correctedWord, listOf(completedWord), editorInfo,
+                                    excluded = isPasswordMode || SuggestionBar.isPasswordField(editorInfo) ||
+                                        fontStyle != TextFontStyle.Style.NORMAL,
                                 ),
                             )
 

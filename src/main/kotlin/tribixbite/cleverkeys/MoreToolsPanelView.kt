@@ -354,6 +354,7 @@ class MoreToolsPanelView(context: Context, private val theme: Theme?) : LinearLa
         MoreToolsPanel.Key.CLIPBOARD -> R.string.cmd_switch_clipboard
         MoreToolsPanel.Key.THEME -> R.string.activities_theme_title
         MoreToolsPanel.Key.SETTINGS -> R.string.cmd_config
+        MoreToolsPanel.Key.FONTS -> R.string.tool_fonts
     }
 
     /** Material Symbols glyph per tool, added alongside the existing `ic_tool_*` set. */
@@ -367,6 +368,7 @@ class MoreToolsPanelView(context: Context, private val theme: Theme?) : LinearLa
         MoreToolsPanel.Key.CLIPBOARD -> R.drawable.ic_tool_clipboard
         MoreToolsPanel.Key.THEME -> R.drawable.ic_tool_theme
         MoreToolsPanel.Key.SETTINGS -> R.drawable.ic_tool_settings
+        MoreToolsPanel.Key.FONTS -> R.drawable.ic_tool_fonts
     }
 
     companion object {

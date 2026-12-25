@@ -734,16 +734,25 @@ class PredictionContextTracker {
         // Extract word prefix (before cursor) and suffix (after cursor)
         // v1.2.6: Pass afterText to prefix extraction and beforeText to suffix extraction
         // to properly handle apostrophes at cursor boundary (e.g., "don'|t")
-        val rawPrefix = extractWordPrefix(beforeText, afterText)
-        val rawSuffix = extractWordSuffix(afterText, beforeText)
+        // Normalize stylized Unicode font glyphs back to plain ASCII for prediction/dictionary
+        // lookup, while keeping rawPrefixForDeletion / rawSuffixForDeletion in real editor UTF-16
+        // lengths so deleteSurroundingText removes whole surrogate pairs and combining marks.
+        val plainBefore = TextFontStyle.reverseToPlain(beforeText)
+        val plainAfter = TextFontStyle.reverseToPlain(afterText)
+        val plainPrefix = extractWordPrefix(plainBefore, plainAfter)
+        val plainSuffix = extractWordSuffix(plainAfter, plainBefore)
+        val rawPrefixLen = TextFontStyle.rawLengthForPlainSuffix(beforeText, plainPrefix.length)
+        val rawSuffixLen = TextFontStyle.rawLengthForPlainPrefix(afterText, plainSuffix.length)
+        val rawPrefix = beforeText.substring(beforeText.length - rawPrefixLen)
+        val rawSuffix = afterText.substring(0, rawSuffixLen)
 
         // Update state
-        // Issue #72: Use rawPrefix/rawSuffix to preserve original case for add-to-dictionary prompts
+        // Issue #72: Use plainPrefix/plainSuffix to preserve original case for add-to-dictionary prompts
         // Normalization (lowercasing) is done at the point of prediction lookup, not storage
         currentWord.clear()
-        currentWord.append(rawPrefix)
+        currentWord.append(plainPrefix)
         currentWordSuffix.clear()
-        currentWordSuffix.append(rawSuffix)
+        currentWordSuffix.append(plainSuffix)
         rawPrefixForDeletion = rawPrefix
         rawSuffixForDeletion = rawSuffix
         wasSyncedFromCursor = true

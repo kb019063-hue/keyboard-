@@ -5,6 +5,7 @@ import tribixbite.cleverkeys.FloatingConfig
 import tribixbite.cleverkeys.KeyboardHeightPrefs
 import tribixbite.cleverkeys.OneHandedConfig
 import tribixbite.cleverkeys.SplitConfig
+import tribixbite.cleverkeys.TextFontStyle
 import tribixbite.cleverkeys.ToolbarConfig
 import tribixbite.cleverkeys.autocorrect.AutocorrectTuning
 import tribixbite.cleverkeys.voice.VoiceTypingConfig
@@ -165,6 +166,7 @@ internal val SETTINGS_DEFAULTS: Map<String, PrefValue> = mapOf(
     "sound_enabled" to PrefValue.Bool(Defaults.SOUND_ENABLED),
     "sound_volume" to PrefValue.IntV(Defaults.SOUND_VOLUME),
     "incognito_enabled" to PrefValue.Bool(Defaults.INCOGNITO_ENABLED),
+    TextFontStyle.PREF_KEY to PrefValue.Str(Defaults.TEXT_FONT_STYLE),
     FloatingConfig.PREF_ENABLED to PrefValue.Bool(Defaults.FLOATING_ENABLED),
     FloatingConfig.PREF_WIDTH_PERCENT to PrefValue.IntV(Defaults.FLOATING_WIDTH_PERCENT),
     FloatingConfig.PREF_X_FRACTION to PrefValue.FloatV(Defaults.FLOATING_X_FRACTION),
