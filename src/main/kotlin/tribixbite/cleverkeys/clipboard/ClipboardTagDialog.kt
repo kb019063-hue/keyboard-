@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tribixbite.cleverkeys.clipboard.TagIdentity
 
 /**
  * Inline tag management panel for clipboard entries.
@@ -252,7 +253,9 @@ object ClipboardTagPanel {
             // Suggestion chips (tap to add). Before the scan lands there is nothing to suggest, so
             // the section stays hidden rather than claiming the tag list is empty.
             suggestionChipsContainer.removeAllViews()
-            val unusedTags = if (tagsLoaded) knownTags - currentTags.toSet() else emptySet()
+            // Case-insensitive identity: an imported "Work" must not be offered again for an
+            // entry that already carries "work" (see TagIdentity).
+            val unusedTags = if (tagsLoaded) TagIdentity.suggestions(knownTags, currentTags) else emptySet()
             if (!tagsLoaded || unusedTags.isEmpty()) {
                 suggestionLabel.visibility = View.GONE
                 suggestionChipsContainer.visibility = View.GONE
@@ -299,13 +302,13 @@ object ClipboardTagPanel {
 
         // Add button click handler
         addButton.setOnClickListener {
-            val newTag = newTagInput.text.toString().trim().lowercase()
+            val newTag = TagIdentity.normalize(newTagInput.text.toString())
             if (newTag.isEmpty()) {
                 errorLabel.text = context.getString(R.string.clipboard_tag_error_empty)
                 errorLabel.visibility = View.VISIBLE
                 return@setOnClickListener
             }
-            if (currentTags.contains(newTag)) {
+            if (TagIdentity.contains(currentTags, newTag)) {
                 errorLabel.text = context.getString(R.string.clipboard_tag_error_duplicate)
                 errorLabel.visibility = View.VISIBLE
                 return@setOnClickListener
