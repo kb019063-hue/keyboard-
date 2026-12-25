@@ -44,6 +44,9 @@ class InputCoordinatorEngineInputTest {
     private lateinit var view: Keyboard2View
     private val resources = mockk<Resources>(relaxed = true)
 
+    /** Which engine was superseded, in order, across the swipes of one test. */
+    private val supersedes = mutableListOf<String>()
+
     private val ctcPoints = slot<List<PointF>>()
     private val ctcTimes = slot<List<Long>>()
     private val geoPoints = slot<List<PointF>>()
@@ -91,6 +94,7 @@ class InputCoordinatorEngineInputTest {
         mockkObject(CtcEngineAdapter.Companion)
         every { CtcEngineAdapter.supportsLanguage(any()) } returns true
         ctc = mockk(relaxed = true)
+        every { ctc.supersedeDecode() } answers { supersedes += "ctc" }
         every { ctc.isModelPermanentlyUnavailable(any()) } returns false
         every { ctc.hasLexiconSource(any()) } returns true
         every { ctc.supportsLayout(any(), any(), any(), any(), any()) } returns true
@@ -98,6 +102,7 @@ class InputCoordinatorEngineInputTest {
             ctc.decodeAsync(any(), any(), any(), any(), capture(ctcPoints), capture(ctcTimes), any(), any(), any(), any())
         } returns Unit
         geometric = mockk(relaxed = true)
+        every { geometric.supersedeDecode() } answers { supersedes += "geometric" }
         every {
             geometric.decodeAsync(any(), any(), any(), any(), capture(geoPoints), capture(geoTimes), any(), any())
         } returns Unit
@@ -183,6 +188,31 @@ class InputCoordinatorEngineInputTest {
             assertWithMessage("$engine without a raw trace")
                 .that(requireNotNull(coordinator.getCurrentSwipeData()).getRawTracePoints()).isNull()
         }
+    }
+
+    /**
+     * Round 15, fix 3: with two swipe engines in use, a slow answer from one could arrive after
+     * a newer swipe that the OTHER engine handled, and replace its word. Each engine only
+     * supersedes its own decodes, so a swipe must supersede both.
+     */
+    @Test
+    fun `a swipe supersedes the pending decodes of both engines`() {
+        route(SwipeEngineRouter.Engine.CTC)
+        swipe(raw)
+
+        verify(exactly = 1) { ctc.supersedeDecode() }
+        verify(exactly = 1) { geometric.supersedeDecode() }
+    }
+
+    @Test
+    fun `a swipe on the other engine supersedes the first engine's pending decode`() {
+        route(SwipeEngineRouter.Engine.CTC)
+        swipe(raw)
+        route(SwipeEngineRouter.Engine.GEOMETRIC)
+        swipe(raw)
+
+        assertWithMessage("the CTC engine was superseded by its own swipe and by the later geometric one")
+            .that(supersedes).containsExactly("ctc", "geometric", "ctc", "geometric").inOrder()
     }
 
     // ------------------------------------------------------------------ harness
