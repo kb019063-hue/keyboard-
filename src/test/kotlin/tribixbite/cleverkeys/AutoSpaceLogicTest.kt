@@ -209,6 +209,49 @@ class AutoSpaceLogicTest {
     }
 
     // =========================================================================
+    // hasSpaceAfterCursor — horizontal space vs line/paragraph breaks
+    // =========================================================================
+
+    @Test
+    fun `hasSpaceAfterCursor — true for horizontal space characters`() {
+        assertThat(SmartAutoSpace.hasSpaceAfterCursor(" ")).isTrue()
+        assertThat(SmartAutoSpace.hasSpaceAfterCursor("\t")).isTrue()
+        assertThat(SmartAutoSpace.hasSpaceAfterCursor("\u00A0")).isTrue() // NBSP
+        assertThat(SmartAutoSpace.hasSpaceAfterCursor("\u2003")).isTrue() // em space
+        assertThat(SmartAutoSpace.hasSpaceAfterCursor("\u3000")).isTrue() // ideographic space
+    }
+
+    @Test
+    fun `hasSpaceAfterCursor — false for line and paragraph breaks`() {
+        for (brk in listOf("\n", "\r", "\r\n", "\u000B", "\u000C", "\u0085", "\u2028", "\u2029")) {
+            assertThat(SmartAutoSpace.hasSpaceAfterCursor(brk)).isFalse()
+            assertThat(
+                SmartAutoSpace.decideTrailingSpace(
+                    autoSpaceAfterEnabled = true,
+                    isSwipeAutoInsert = false,
+                    hasSpaceAfter = SmartAutoSpace.hasSpaceAfterCursor(brk)
+                )
+            ).isEqualTo(TrailingSpaceMode.TRAILING_SPACE)
+            assertThat(
+                SmartAutoSpace.addsTrailingSpace(
+                    autoSpaceAfterEnabled = true,
+                    isSwipeAutoInsert = true,
+                    hasSpaceAfter = SmartAutoSpace.hasSpaceAfterCursor(brk)
+                )
+            ).isTrue()
+        }
+    }
+
+    @Test
+    fun `hasSpaceAfterCursor — false for null, empty, or non-space chars`() {
+        assertThat(SmartAutoSpace.hasSpaceAfterCursor(null)).isFalse()
+        assertThat(SmartAutoSpace.hasSpaceAfterCursor("")).isFalse()
+        assertThat(SmartAutoSpace.hasSpaceAfterCursor("a")).isFalse()
+        assertThat(SmartAutoSpace.hasSpaceAfterCursor(".")).isFalse()
+        assertThat(SmartAutoSpace.hasSpaceAfterCursor("a ")).isFalse()
+    }
+
+    // =========================================================================
     // Leading space (SmartAutoSpace.needsLeadingSpace) — the char-level seam.
     //
     // The pref/#151 gating (auto_space_before_suggestion, sync-suppressed

@@ -138,7 +138,8 @@ object SmartAutoSpace {
      * @param isSwipeAutoInsert     true when the commit came from a swipe auto-insert
      *                              (no longer affects branch 1; retained for call-site
      *                              clarity and future branch needs)
-     * @param hasSpaceAfter         true when the char after the cursor is whitespace
+     * @param hasSpaceAfter         true when the char after the cursor is horizontal space
+     *                              (see [hasSpaceAfterCursor])
      */
     fun decideTrailingSpace(
         autoSpaceAfterEnabled: Boolean,
@@ -148,6 +149,23 @@ object SmartAutoSpace {
         !autoSpaceAfterEnabled -> TrailingSpaceMode.NO_SPACE_USER_DISABLED
         hasSpaceAfter -> TrailingSpaceMode.NO_SPACE_MID_SENTENCE
         else -> TrailingSpaceMode.TRAILING_SPACE
+    }
+
+    /**
+     * Whether [textAfter] (from `getTextAfterCursor(1, 0)`) begins with horizontal
+     * space already following the cursor on the same line (ASCII space, tab, NBSP,
+     * or any Unicode `SPACE_SEPARATOR`).
+     *
+     * Line and paragraph breaks (`\n`, `\r`, `\u000B`, `\u000C`, `\u0085`, `\u2028`,
+     * `\u2029`) return `false` — previously `Char.isWhitespace()` returned `true`
+     * for `\n`/`\r`, so picking a suggestion or swiping a word at the end of a line
+     * in a multi-line or WebView field suppressed the trailing space and jammed the
+     * next typed word straight onto it.
+     */
+    fun hasSpaceAfterCursor(textAfter: CharSequence?): Boolean {
+        val ch = textAfter?.firstOrNull() ?: return false
+        return ch == ' ' || ch == '\t' || ch == '\u00A0' ||
+            Character.getType(ch).toByte() == Character.SPACE_SEPARATOR
     }
 
     /**
