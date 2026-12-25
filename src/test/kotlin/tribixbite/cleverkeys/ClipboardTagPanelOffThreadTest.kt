@@ -60,8 +60,8 @@ class ClipboardTagPanelOffThreadTest {
         assertWithMessage(
             "the chip render path scans every row of the todo table again, on the UI thread"
         ).that(render.contains("getAllTodoTags")).isFalse()
-        assertWithMessage("the render path no longer drives the chips from the in-memory set")
-            .that(render).contains("knownTags - currentTags.toSet()")
+        assertWithMessage("the render path no longer drives the suggestions from the in-memory set")
+            .that(render).contains("TagIdentity.suggestions(knownTags, currentTags)")
     }
 
     /** The scan itself still happens — once per open, on IO, behind the stale-result guard. */
