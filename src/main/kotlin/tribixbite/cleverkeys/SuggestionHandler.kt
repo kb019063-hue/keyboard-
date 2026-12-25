@@ -1691,8 +1691,7 @@ class SuggestionHandler(
                     // "+1" on the very decision the commit used so delete and insert
                     // agree; hasSpaceAfter is read from the live editor right here.
                     val hasSpaceAfterAtSwipe = try {
-                        inputConnection.getTextAfterCursor(1, 0)
-                            ?.firstOrNull()?.isWhitespace() == true
+                        SmartAutoSpace.hasSpaceAfterCursor(inputConnection.getTextAfterCursor(1, 0))
                     } catch (e: Exception) {
                         false
                     }
@@ -1900,8 +1899,7 @@ class SuggestionHandler(
                 // v1.2.6 FIX: Check if there's already a space after cursor (mid-sentence replacement)
                 // Don't add trailing space if one already exists to avoid double spaces
                 val hasSpaceAfter = try {
-                    val textAfter = inputConnection.getTextAfterCursor(1, 0)
-                    textAfter != null && textAfter.isNotEmpty() && textAfter[0].isWhitespace()
+                    SmartAutoSpace.hasSpaceAfterCursor(inputConnection.getTextAfterCursor(1, 0))
                 } catch (e: Exception) {
                     false
                 }
