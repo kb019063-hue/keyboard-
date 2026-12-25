@@ -8,7 +8,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
-import io.mockk.slot
 import io.mockk.unmockkAll
 import java.io.File
 import java.io.IOException
@@ -35,6 +34,8 @@ class ShortSwipeSaveFailureTest {
     private lateinit var scratch: File
     private lateinit var context: Context
     private lateinit var manager: ShortSwipeCustomizationManager
+    private lateinit var toast: Toast
+    private val toasted = mutableListOf<String>()
     private var notified = 0
 
     private val stored get() = File(scratch, "short_swipe_customizations.json")
@@ -50,6 +51,14 @@ class ShortSwipeSaveFailureTest {
         every { Log.e(any(), any<String>()) } returns 0
         every { Log.e(any(), any<String>(), any()) } returns 0
         mockkStatic(Toast::class)
+        // Every toast made is written down, in the order it was shown.
+        val made = mockk<Toast>(relaxed = true)
+        every { made.setText(any<String>()) } answers { toasted += firstArg<String>() }
+        every { Toast.makeText(any(), any<CharSequence>(), any()) } answers {
+            toasted += secondArg<CharSequence>().toString()
+            made
+        }
+        toast = made
 
         scratch = Files.createTempDirectory("ck-shortswipe-save-failure").toFile()
         context = mockk()
@@ -170,23 +179,19 @@ class ShortSwipeSaveFailureTest {
 
     @Test
     fun aToastConfirmsOnlyAChangeThatWasMade() {
-        val shown = slot<CharSequence>()
-        val toast = mockk<Toast>(relaxed = true)
-        every { toast.setText(any<String>()) } answers { shown.captured = firstArg<String>() }
-        mockkStatic(Toast::class)
-        every { Toast.makeText(any(), any<CharSequence>(), any()) } returns toast
+        val failed = "message for resource ${saveMessage(ShortSwipeCustomizationManager.SaveOutcome.FAILED)}"
+        val nothing = "message for resource ${saveMessage(ShortSwipeCustomizationManager.SaveOutcome.NOTHING_TO_REMOVE)}"
+        assertWithMessage("the failure message is not the 'nothing to remove' one").that(failed).isNotEqualTo(nothing)
         every { context.getString(any()) } answers { "message for resource ${firstArg<Int>()}" }
 
         toastSaveOutcome(context, ShortSwipeCustomizationManager.SaveOutcome.SAVED, "Mapped N -> y")
-        assertThat(shown.captured.toString()).isEqualTo("Mapped N -> y")
         toastSaveOutcome(context, ShortSwipeCustomizationManager.SaveOutcome.REMOVED, "Removed NE subkey")
-        assertThat(shown.captured.toString()).isEqualTo("Removed NE subkey")
-
         toastSaveOutcome(context, ShortSwipeCustomizationManager.SaveOutcome.FAILED, "Mapped N -> y")
-        assertWithMessage("a change that was not saved must not read like one that was")
-            .that(shown.captured.toString()).isEqualTo("message for resource ${saveMessage(ShortSwipeCustomizationManager.SaveOutcome.FAILED)}")
         toastSaveOutcome(context, ShortSwipeCustomizationManager.SaveOutcome.NOTHING_TO_REMOVE, "Removed NE subkey")
-        assertThat(shown.captured.toString())
-            .isEqualTo("message for resource ${saveMessage(ShortSwipeCustomizationManager.SaveOutcome.NOTHING_TO_REMOVE)}")
+
+        assertThat(toast).isNotNull()
+        assertWithMessage("a change that was not saved must not read like one that was")
+            .that(toasted)
+            .containsExactly("Mapped N -> y", "Removed NE subkey", failed, nothing).inOrder()
     }
 }

@@ -20,6 +20,10 @@ import org.junit.Test
  * held for the keyboard's own add-word path, the dictionary import and the legacy migration.
  * Now the unreadable value is kept in `custom_words_<lang>_unreadable` first, and in the
  * Dictionary Manager nothing is changed when that copy cannot be written.
+ *
+ * Round 18: a test class whose every method takes a parameter cannot be run by JUnit 4, and
+ * the suite reported it as one "initializationError" with no reason given. Each test here that
+ * makes one kind of change now names its own failure in an assertion of its own.
  */
 class CustomWordsDamagedListTest {
 
@@ -30,11 +34,17 @@ class CustomWordsDamagedListTest {
 
     @Before
     fun setup() {
-        mockLog()
+        io.mockk.mockkStatic(Log::class)
+        io.mockk.every { Log.d(any(), any<String>()) } returns 0
+        io.mockk.every { Log.i(any(), any<String>()) } returns 0
+        io.mockk.every { Log.w(any(), any<String>()) } returns 0
+        io.mockk.every { Log.w(any(), any<String>(), any()) } returns 0
+        io.mockk.every { Log.e(any(), any<String>()) } returns 0
+        io.mockk.every { Log.e(any(), any<String>(), any()) } returns 0
+        io.mockk.mockkStatic(DirectBootAwarePreferences::get_shared_preferences)
+        io.mockk.every { DirectBootAwarePreferences.get_shared_preferences(any()) } answers { prefs }
         prefs = MockSharedPreferences()
         prefs.putString(key, damaged)
-        io.mockk.mockkStatic(DirectBootAwarePreferences::get_shared_preferences)
-        io.mockk.every { DirectBootAwarePreferences.get_shared_preferences(any()) } returns prefs
     }
 
     @After
@@ -46,16 +56,6 @@ class CustomWordsDamagedListTest {
 
     private fun storedWords(): Map<String, Int> =
         LanguagePreferenceKeys.readCustomWords(prefs, key).words
-
-    private fun mockLog() {
-        io.mockk.mockkStatic(Log::class)
-        io.mockk.every { Log.d(any(), any<String>()) } returns 0
-        io.mockk.every { Log.i(any(), any<String>()) } returns 0
-        io.mockk.every { Log.w(any(), any<String>()) } returns 0
-        io.mockk.every { Log.w(any(), any<String>(), any()) } returns 0
-        io.mockk.every { Log.e(any(), any<String>()) } returns 0
-        io.mockk.every { Log.e(any(), any<String>(), any()) } returns 0
-    }
 
     // ------------------------------------------------------------------ reading
 
@@ -104,14 +104,18 @@ class CustomWordsDamagedListTest {
     }
 
     @Test
-    fun editingOrDeletingInADamagedListKeepsTheDamagedList() = runBlocking {
+    fun editingAWordInADamagedListKeepsTheDamagedList() = runBlocking {
         source().updateWord("alpha", "delta", 200)
+
         assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
         assertThat(storedWords()).containsExactly("delta", 200)
+    }
 
-        val again = MockSharedPreferences().apply { putString(key, damaged) }
-        runBlocking { CustomDictionarySource(again, "en").deleteWord("alpha") }
-        assertThat(again.getString(aside, null)).isEqualTo(damaged)
+    @Test
+    fun deletingAWordFromADamagedListKeepsTheDamagedList() = runBlocking {
+        source().deleteWord("alpha")
+
+        assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
     }
 
     @Test
@@ -125,7 +129,7 @@ class CustomWordsDamagedListTest {
     fun whenTheDamagedListCannotBeCopiedNothingIsChanged() {
         prefs.failCommits = 1   // the commit that writes the copy
 
-        val failure = assertThrows("a change to a damaged list that cannot be copied aside must fail", IOException::class.java) {
+        val failure = assertThrows(IOException::class.java) {
             runBlocking { source().addWord("gamma", 255) }
         }
 

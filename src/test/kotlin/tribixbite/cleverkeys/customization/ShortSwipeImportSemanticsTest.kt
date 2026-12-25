@@ -12,6 +12,7 @@ import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import tribixbite.cleverkeys.backup.ScreenMetrics
@@ -284,8 +285,13 @@ class ShortSwipeImportSemanticsTest {
         every { context.filesDir } throws IllegalStateException("no storage")
 
         val second = freshManager()
-        runBlocking { second.setMapping(existingMapping()) }
+        val outcome = runBlocking { second.saveMapping(existingMapping()) }
 
-        assertThat(second.getAllMappings()).containsExactly(existingMapping())
+        assertWithMessage("the change is not reported as saved").that(outcome)
+            .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.FAILED)
+        assertThat(second.getAllMappings()).isEmpty()
+        assertThrows("the older call to change one mapping must throw", ShortSwipeCustomizationManager.MappingNotSavedException::class.java) {
+            runBlocking { second.setMapping(existingMapping()) }
+        }
     }
 }
