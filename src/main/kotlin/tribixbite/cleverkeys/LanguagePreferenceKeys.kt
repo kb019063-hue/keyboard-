@@ -73,6 +73,15 @@ object LanguagePreferenceKeys {
         if (read.damaged) "$key$UNREADABLE_SUFFIX" else null
 
     /**
+     * The stored custom words under [key], or null when they could not be read. A reader that
+     * only shows them can take an unreadable list for an empty one; a writer must not, and the
+     * keyboard's own paths ask here before they decide anything from "not found" (round 18):
+     * the list that could not be read may still hold every word.
+     */
+    fun readableCustomWordList(prefs: SharedPreferences, key: String): Map<String, Int>? =
+        readCustomWords(prefs, key).let { if (it.damaged) null else it.words }
+
+    /**
      * Get the disabled words preference key for a language.
      *
      * @param languageCode ISO 639-1 language code (e.g., "en", "es", "fr")
@@ -153,11 +162,14 @@ object LanguagePreferenceKeys {
 
     /**
      * Inverse of customWordsKey — given a pref key, return the language code if
-     * it matches the custom-words prefix pattern, or null otherwise.
+     * it matches the custom-words prefix pattern, or null otherwise. The copy kept beside a
+     * list that could not be read (`custom_words_<lang>_unreadable`, round 17) is not a
+     * language's list and has no language: until then it was taken for a language of its own,
+     * "en_unreadable", which backups then carried as a word list.
      */
     fun languageFromCustomWordsKey(key: String): String? =
         if (key.startsWith("custom_words_") && key.length > "custom_words_".length)
-            key.removePrefix("custom_words_") else null
+            key.removePrefix("custom_words_").takeIf { !it.endsWith(UNREADABLE_SUFFIX) } else null
 
     /**
      * Inverse of swipePriorityKey (user swipe priority, 2026-10-08).
@@ -182,7 +194,7 @@ object LanguagePreferenceKeys {
     fun getLanguagesWithCustomWords(prefs: SharedPreferences): List<String> {
         return prefs.all.keys
             .filter { it.startsWith("custom_words_") }
-            .map { it.removePrefix("custom_words_") }
+            .mapNotNull { languageFromCustomWordsKey(it) }
             .distinct()
     }
 

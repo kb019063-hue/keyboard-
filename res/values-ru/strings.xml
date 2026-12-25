@@ -159,6 +159,7 @@
     <string name="suggestion_added_to_dictionary">«%1$s» добавлено в словарь</string>
     <string name="suggestion_tap_again_to_undo">Нажмите ещё раз, чтобы отменить</string>
     <string name="suggestion_removed_from_dictionary">«%1$s» удалено из словаря</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Не удалось сохранить «%1$s» в словарь</string>
 
     <!-- Dictionary manager -->
     <string name="dict_search_hint">Поиск слов…</string>

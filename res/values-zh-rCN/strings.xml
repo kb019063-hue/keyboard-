@@ -168,6 +168,7 @@
     <string name="suggestion_added_to_dictionary">已将“%1$s”添加到词典</string>
     <string name="suggestion_tap_again_to_undo">再次点按即可撤销</string>
     <string name="suggestion_removed_from_dictionary">已将“%1$s”从词典中移除</string>
+    <string name="suggestion_word_not_saved_to_dictionary">无法将“%1$s”保存到词典</string>
 
     <!-- Dictionary management -->
     <string name="dict_search_hint">搜索单词…</string>

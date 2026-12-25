@@ -170,6 +170,7 @@
     <string name="suggestion_added_to_dictionary">\'%1$s\' toegevoegd aan woordenboek</string>
     <string name="suggestion_tap_again_to_undo">Tik nogmaals om ongedaan te maken</string>
     <string name="suggestion_removed_from_dictionary">\'%1$s\' verwijderd uit woordenboek</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Kan “%1$s” niet opslaan in het woordenboek</string>
 
     <!-- Dictionary editor -->
     <string name="dict_search_hint">Woorden zoeken…</string>

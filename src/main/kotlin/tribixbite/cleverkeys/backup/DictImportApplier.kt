@@ -85,6 +85,14 @@ object DictImportApplier {
         }
         if (prioritiesApplied > 0) Log.i(TAG, "Applied $prioritiesApplied swipe priorities")
 
+        // Word lists that could not be read where the backup was made (round 17): put back
+        // beside their keys, and only where this device keeps none of its own — an import
+        // must never overwrite the only copy of THIS device's unreadable list.
+        for ((lang, rawText) in plan.keptAsideCustomWordsByLang) {
+            val asideKey = LanguagePreferenceKeys.customWordsKey(lang) + LanguagePreferenceKeys.UNREADABLE_SUFFIX
+            if (prefs.getString(asideKey, null) == null) editor.putString(asideKey, rawText)
+        }
+
         // Disabled words: same pattern with StringSet storage.
         for ((lang, words) in plan.mergedDisabledWordsByLang) {
             val key = LanguagePreferenceKeys.disabledWordsKey(lang)
@@ -109,7 +117,13 @@ object DictImportApplier {
         return customApplied to disabledApplied
     }
 
-    /** The stored custom-word keys of [lang] (a language the plan carries no words for). */
+    /**
+     * The stored custom-word keys of [lang] (a language the plan carries no words for).
+     *
+     * The KEY is built from the language: until round 17 [lang] itself was passed where a
+     * preference key belongs, so `getString("en")` answered null and every swipe level the
+     * backup carried for a language whose words were already all there was dropped.
+     */
     private fun readCustomWordKeys(prefs: SharedPreferences, lang: String): Set<String> =
-        LanguagePreferenceKeys.readCustomWords(prefs, lang).words.keys
+        LanguagePreferenceKeys.readCustomWords(prefs, LanguagePreferenceKeys.customWordsKey(lang)).words.keys
 }

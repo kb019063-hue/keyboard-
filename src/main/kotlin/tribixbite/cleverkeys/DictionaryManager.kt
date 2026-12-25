@@ -150,6 +150,7 @@ class DictionaryManager(private val context: Context) {
     fun setLanguage(languageCode: String?) {
         val code = languageCode ?: "en"
         val languageChanged = currentLanguage != code
+        if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Active language: '$currentLanguage' -> '$code'")
         currentLanguage = code
 
         // Reload user words if language changed
@@ -168,18 +169,55 @@ class DictionaryManager(private val context: Context) {
      *   never remove a word the user already had.
      */
     fun addUserWord(word: String?): Boolean {
-        if (word.isNullOrEmpty()) return false
-
-        val inserted = word in persistUserWords(added = setOf(word))
-        if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Added '$word' to custom words for '$currentLanguage' (new=$inserted)")
-        return inserted
+        val added = addUserWordReporting(word)
+        return added == UserWordAdd.ADDED || added == UserWordAdd.ALREADY_STORED
     }
 
     /**
-     * Remove a word from the user dictionary
+     * [addUserWord], saying which it was: new to the store, already stored, or NOT stored at
+     * all because the stored list could not be read and could not be copied aside first
+     * ([UserWordAdd.NOT_SAVED], round 17). Until then the caller got a plain false for both
+     * "already there" and "not saved", and told the user "Added … to dictionary" for the
+     * second.
      */
-    fun removeUserWord(word: String) {
-        persistUserWords(removed = setOf(word))
+    fun addUserWordReporting(word: String?): UserWordAdd {
+        if (word.isNullOrEmpty()) return UserWordAdd.NOT_SAVED
+
+        val (inserted, outcome) = persistUserWords(added = setOf(word))
+        val added = when {
+            outcome != UserWordWrite.WRITTEN -> UserWordAdd.NOT_SAVED
+            word in inserted -> UserWordAdd.ADDED
+            else -> UserWordAdd.ALREADY_STORED
+        }
+        if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Add to custom words for '$currentLanguage': $added")
+        return added
+    }
+
+    /**
+     * Remove a word from the user dictionary.
+     *
+     * @return true when [word] WAS stored (exact case, against a fresh read) and is gone now.
+     *   The IME's undoable "Removed … from dictionary" confirmation offers its undo only for
+     *   a true removal, so an undo can never put back a word that was never there (round 17).
+     */
+    fun removeUserWord(word: String): Boolean = removeUserWordReporting(word) == UserWordRemove.REMOVED
+
+    /**
+     * [removeUserWord], saying which it was: the word was stored and is gone
+     * ([UserWordRemove.REMOVED]); it was not stored ([UserWordRemove.NOT_STORED]); the stored
+     * list could not be read, so whether the word was in it is not known and nothing was
+     * changed ([UserWordRemove.UNKNOWN], round 17); or the list could not be copied aside and
+     * nothing was changed ([UserWordRemove.NOT_SAVED]). Until then all four were one void
+     * call, and the undo said "Removed … from dictionary" every time.
+     */
+    fun removeUserWordReporting(word: String): UserWordRemove {
+        val stored = LanguagePreferenceKeys.readCustomWords(prefs, getCustomWordsKey())
+        val (_, outcome) = persistUserWords(removed = setOf(word))
+        return when (outcome) {
+            UserWordWrite.NOT_IN_UNREADABLE_LIST -> UserWordRemove.UNKNOWN
+            UserWordWrite.NOT_COPIED_ASIDE -> UserWordRemove.NOT_SAVED
+            UserWordWrite.WRITTEN -> if (word in stored.words) UserWordRemove.REMOVED else UserWordRemove.NOT_STORED
+        }
     }
 
     /**
@@ -197,9 +235,18 @@ class DictionaryManager(private val context: Context) {
      * is not a personal-dictionary word at all. Read fresh from the store, so a level set in
      * the Dictionary Manager is seen immediately. Used by the "Prefer … when swiping?" offer to
      * decide whether there is still a level to raise to ([SwipeCorrectionPolicy.offerLevel]).
+     * A word list that cannot be read answers [SwipePriority.NORMAL] rather than null (round 17):
+     * the word may well be in it.
      */
     fun getSwipePriority(word: String): SwipePriority? {
-        val stored = storedUserWordFor(word) ?: return null
+        // An unreadable list may hold the word without being able to say so: the answer is
+        // the default level, never null ("not the user's") for a word that may well exist.
+        val stored = storedOrUnknown(word) ?: return null
+        return swipePriorityOf(stored)
+    }
+
+    /** The level [stored] has in the freshly read priority key; NORMAL when it has none. */
+    private fun swipePriorityOf(stored: String): SwipePriority {
         val map = SwipePriority.parseMap(
             prefs.getString(LanguagePreferenceKeys.swipePriorityKey(currentLanguage), null)
         )
@@ -212,10 +259,13 @@ class DictionaryManager(private val context: Context) {
      * the entry.
      *
      * @return false (nothing written) when [word] is not a personal-dictionary word — a level
-     *   only ever applies to a word the user owns.
+     *   only ever applies to a word the user owns. When the stored list cannot be read that
+     *   cannot be told, so the level is written under [word] itself (round 17): the level lives
+     *   in a key of its own, nothing of the unreadable list is touched, and the level counts
+     *   again for the day the list can be read.
      */
     fun setSwipePriority(word: String, priority: SwipePriority): Boolean {
-        val stored = storedUserWordFor(word) ?: return false
+        val stored = storedOrUnknown(word) ?: return false
         val key = LanguagePreferenceKeys.swipePriorityKey(currentLanguage)
         val updated = SwipePriority.withLevel(SwipePriority.parseMap(prefs.getString(key, null)), stored, priority)
         val editor = prefs.edit()
@@ -223,6 +273,15 @@ class DictionaryManager(private val context: Context) {
         editor.apply()
         return true
     }
+
+    /**
+     * The stored spelling of [word] in the FRESHLY read store: exact first, then case-folded.
+     * When the stored list cannot be read, [word] itself: it may well be in that list, and the
+     * level lives in a key of its own, so nothing of the unreadable list is touched.
+     */
+    private fun storedOrUnknown(word: String): String? =
+        if (LanguagePreferenceKeys.readableCustomWordList(prefs, getCustomWordsKey()) == null) word
+        else storedUserWordFor(word)
 
     /** The stored spelling of [word] in the FRESHLY read store: exact first, then case-folded. */
     private fun storedUserWordFor(word: String): String? {
@@ -349,13 +408,14 @@ class DictionaryManager(private val context: Context) {
      *
      * @param clearStored treat the store as empty regardless of its contents — the
      *   "clear everything" semantics of [clearUserDictionary], the one whole-store scope.
-     * @return the words of [added] that were NOT in the freshly read store (the true inserts)
+     * @return the words of [added] that were NOT in the freshly read store (the true inserts),
+     *   and what became of the write ([UserWordWrite])
      */
     private fun persistUserWords(
         added: Set<String> = emptySet(),
         removed: Set<String> = emptySet(),
         clearStored: Boolean = false,
-    ): Set<String> {
+    ): Pair<Set<String>, UserWordWrite> {
         val key = getCustomWordsKey()
         val read = LanguagePreferenceKeys.readCustomWords(prefs, key)
         val stored: Map<String, Int> = if (clearStored) emptyMap() else read.words
@@ -363,15 +423,29 @@ class DictionaryManager(private val context: Context) {
         // the copy must be on disk before anything is replaced. Without it nothing changes, in
         // memory either: adding to, or removing from, "no words yet" would replace the only
         // copy of them.
-        val keepAsItIs = !clearStored && read.damaged && damagedCopyKey(key, read) == null
+        // Removing a word from a list that cannot be read changes nothing either: the list may
+        // hold that word and every other, and the only honest answer is to keep it as it is.
+        val changesNothing = read.damaged && (added.isEmpty() || damagedCopyKey(key, read) == null)
+        val keepAsItIs = !clearStored && changesNothing
         val merged: Set<String> = if (keepAsItIs) stored.keys else {
             LinkedHashSet(stored.keys).apply {
                 addAll(added)
                 removeAll(removed)
             }
         }
+        val outcome: UserWordWrite
         if (keepAsItIs) {
-            Log.e(TAG, "The custom words in $key could not be read or copied; nothing was changed")
+            // "Could not be read" and "could not be copied aside" are told apart for the log and
+            // for the caller (round 17).
+            val removing = added.isEmpty()
+            outcome = if (removing) UserWordWrite.NOT_IN_UNREADABLE_LIST else UserWordWrite.NOT_COPIED_ASIDE
+            Log.e(
+                TAG,
+                if (removing) "The custom words in $key could not be read; nothing was changed"
+                else "The custom words in $key could not be read or copied aside; nothing was changed",
+            )
+        } else {
+            outcome = UserWordWrite.WRITTEN
         }
         // In memory, the words being added count either way, so an undo offered for "added"
         // finds its word and takes it back out again.
@@ -380,21 +454,29 @@ class DictionaryManager(private val context: Context) {
             addAll(merged)
             addAll(added)
         }
-        if (keepAsItIs) return emptySet()
+        if (keepAsItIs) return emptySet<String>() to outcome
         val wordsMap = merged.associateWith { stored[it] ?: UserWordFrequency.DEFAULT }
         val editor = prefs.edit().putString(key, gson.toJson(wordsMap))
         // The copy of the unreadable list was committed above and is already on disk. Nothing
         // to keep when the user asked for the whole list to be cleared.
         // A word that leaves the store leaves its swipe priority too (same editor, so the two
         // keys can never disagree on disk): re-adding it later starts at NORMAL.
+        //
+        // The levels are left EXACTLY as they are when the word list could not be read (round 17).
+        // Which words are stored is then not known: they may be the very words the unreadable
+        // list (or the copy of it kept beside the key) holds, and pruning them to the words this
+        // write knows about would drop every level the user ever set. A level of a word that is
+        // not in the list is never consulted (getSwipePriority answers null for it), so keeping
+        // it costs nothing and loses nothing. Clearing the dictionary is the one write that
+        // drops them all, with the words.
         val priorityKey = LanguagePreferenceKeys.swipePriorityKey(currentLanguage)
         val priorities = SwipePriority.parseMap(prefs.getString(priorityKey, null))
-        val kept = priorities.filterKeys { it in merged }
+        val kept = if (read.damaged && !clearStored) priorities else priorities.filterKeys { it in merged }
         if (kept.size != priorities.size) {
             if (kept.isEmpty()) editor.remove(priorityKey) else editor.putString(priorityKey, SwipePriority.toJson(kept))
         }
         editor.apply()
-        return added.filterTo(HashSet()) { it !in stored && it !in removed }
+        return added.filterTo(HashSet<String>()) { it !in stored && it !in removed } to outcome
     }
 
     /**
@@ -418,4 +500,46 @@ class DictionaryManager(private val context: Context) {
     companion object {
         private const val TAG = "DictionaryManager"
     }
+}
+
+/** What became of the one write [DictionaryManager] makes to the stored word list. */
+internal enum class UserWordWrite {
+    /** The list was read and the change written. */
+    WRITTEN,
+
+    /** The list could not be read, and the change was not an addition: nothing was changed. */
+    NOT_IN_UNREADABLE_LIST,
+
+    /** The list could not be read and could not be copied aside first: nothing was changed. */
+    NOT_COPIED_ASIDE,
+}
+
+/** What [DictionaryManager.addUserWordReporting] did. */
+enum class UserWordAdd {
+    /** The word is new to the store and was written. */
+    ADDED,
+
+    /** The word was stored already; the store is as it was. */
+    ALREADY_STORED,
+
+    /**
+     * Nothing was stored: the stored list could not be read and could not be copied aside
+     * first (or, for an empty word, there was nothing to store).
+     */
+    NOT_SAVED,
+}
+
+/** What [DictionaryManager.removeUserWordReporting] did. */
+enum class UserWordRemove {
+    /** The word was stored and is gone. */
+    REMOVED,
+
+    /** The word was not stored; the store is as it was. */
+    NOT_STORED,
+
+    /** The stored list could not be read: whether it held the word is not known, and it was kept as it is. */
+    UNKNOWN,
+
+    /** The stored list could not be copied aside first; nothing was changed. */
+    NOT_SAVED,
 }

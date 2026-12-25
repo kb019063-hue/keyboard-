@@ -169,6 +169,7 @@
     <string name="suggestion_added_to_dictionary">「%1$s」を辞書に追加しました</string>
     <string name="suggestion_tap_again_to_undo">もう一度タップで元に戻す</string>
     <string name="suggestion_removed_from_dictionary">「%1$s」を辞書から削除しました</string>
+    <string name="suggestion_word_not_saved_to_dictionary">「%1$s」を辞書に保存できませんでした</string>
 
     <!-- Dictionary Manager -->
     <string name="dict_search_hint">単語を検索…</string>

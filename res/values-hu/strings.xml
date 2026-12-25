@@ -163,6 +163,7 @@
     <string name="suggestion_added_to_dictionary">„%1$s” hozzáadva a szótárhoz</string>
     <string name="suggestion_tap_again_to_undo">Koppintson újra a visszavonáshoz</string>
     <string name="suggestion_removed_from_dictionary">„%1$s” eltávolítva a szótárból</string>
+    <string name="suggestion_word_not_saved_to_dictionary">A(z) „%1$s” szót nem sikerült menteni a szótárba</string>
 
     <!-- Dictionary editor -->
     <string name="dict_search_hint">Szavak keresése…</string>

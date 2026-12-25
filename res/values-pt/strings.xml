@@ -170,6 +170,7 @@
     <string name="suggestion_added_to_dictionary">\'%1$s\' adicionada ao dicionário</string>
     <string name="suggestion_tap_again_to_undo">Toque novamente para desfazer</string>
     <string name="suggestion_removed_from_dictionary">\'%1$s\' removida do dicionário</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Não foi possível guardar “%1$s” no dicionário</string>
 
     <!-- Dictionary editor -->
     <string name="dict_search_hint">Buscar palavras…</string>

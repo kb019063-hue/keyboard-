@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import tribixbite.cleverkeys.CustomDictionarySource
+import tribixbite.cleverkeys.DisabledDictionarySource
 import tribixbite.cleverkeys.LanguagePreferenceKeys
 import tribixbite.cleverkeys.MockSharedPreferences
 import tribixbite.cleverkeys.SwipePriority
@@ -89,46 +90,56 @@ class CustomWordListDamagedTest {
     }
 
     @Test
-    fun openingTheListShowsNothingAndLeavesItAlone() = runBlocking {
-        val source = source()
+    fun openingTheListShowsNothingAndLeavesItAlone() {
+        runBlocking {
+            val source = source()
 
-        assertThat(source.getAllWords()).isEmpty()
-        assertThat(source.searchWords("a")).isEmpty()
-        assertThat(source.legacyFrequencyWords()).isEmpty()
-        assertThat(prefs.getString(key, null)).isEqualTo(damaged)
-        assertThat(prefs.getString(aside, null)).isNull()
+            assertThat(source.getAllWords()).isEmpty()
+            assertThat(source.searchWords("a")).isEmpty()
+            assertThat(source.legacyFrequencyWords()).isEmpty()
+            assertThat(prefs.getString(key, null)).isEqualTo(damaged)
+            assertThat(prefs.getString(aside, null)).isNull()
+        }
     }
 
     // ------------------------------------------------------ the Dictionary Manager
 
     @Test
-    fun addingAWordToADamagedListKeepsTheDamagedList() = runBlocking {
-        source().addWord("gamma", 255)
+    fun addingAWordToADamagedListKeepsTheDamagedList() {
+        runBlocking {
+            source().addWord("gamma", 255)
 
-        assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
-        assertThat(storedWords()).containsExactly("gamma", 255)
+            assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
+            assertThat(storedWords()).containsExactly("gamma", 255)
+        }
     }
 
     @Test
-    fun editingAWordInADamagedListKeepsTheDamagedList() = runBlocking {
-        source().updateWord("alpha", "delta", 200)
+    fun editingAWordInADamagedListKeepsTheDamagedList() {
+        runBlocking {
+            source().updateWord("alpha", "delta", 200)
 
-        assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
-        assertThat(storedWords()).containsExactly("delta", 200)
+            assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
+            assertThat(storedWords()).containsExactly("delta", 200)
+        }
     }
 
     @Test
-    fun deletingAWordFromADamagedListKeepsTheDamagedList() = runBlocking {
-        source().deleteWord("alpha")
+    fun deletingAWordFromADamagedListKeepsTheDamagedList() {
+        runBlocking {
+            source().deleteWord("alpha")
 
-        assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
+            assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
+        }
     }
 
     @Test
-    fun raisingTheOldFrequenciesInADamagedListKeepsTheDamagedList() = runBlocking {
-        assertThat(source().raiseLegacyFrequencies(listOf("alpha"))).isEqualTo(0)
+    fun raisingTheOldFrequenciesInADamagedListKeepsTheDamagedList() {
+        runBlocking {
+            assertThat(source().raiseLegacyFrequencies(listOf("alpha"))).isEqualTo(0)
 
-        assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
+            assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
+        }
     }
 
     @Test
@@ -155,47 +166,115 @@ class CustomWordListDamagedTest {
     }
 
     @Test
-    fun aWordAddedWithAPriorityKeepsADamagedListToo() = runBlocking {
-        val source = source()
-        source.addWord("gamma", 255, SwipePriority.HIGHEST)
+    fun aWordAddedWithAPriorityKeepsADamagedListToo() {
+        runBlocking {
+            val source = source()
+            source.addWord("gamma", 255, SwipePriority.HIGHEST)
 
-        assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
-        assertThat(storedWords()).containsExactly("gamma", 255)
-        assertThat(prefs.getString(LanguagePreferenceKeys.swipePriorityKey("en"), null)).contains("gamma")
+            assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
+            assertThat(storedWords()).containsExactly("gamma", 255)
+            assertThat(prefs.getString(LanguagePreferenceKeys.swipePriorityKey("en"), null)).contains("gamma")
+        }
     }
 
     @Test
-    fun aReadableListIsChangedAsBeforeWithNoCopy() = runBlocking {
+    fun aReadableListIsChangedAsBeforeWithNoCopy() {
+        runBlocking {
+            val store = MockSharedPreferences().apply { putString(key, """{"alpha":255}""") }
+            val words = CustomDictionarySource(store, "en")
+
+            words.addWord("gamma", 200)
+            words.updateWord("gamma", "GAMMA", 100)
+            words.deleteWord("alpha")
+
+            assertThat(LanguagePreferenceKeys.readCustomWords(store, key).words).containsExactly("GAMMA", 100)
+            assertThat(store.getString(aside, null)).isNull()
+        }
+    }
+
+    @Test
+    fun theLegacyGlobalListIsProtectedTheSameWay() {
+        runBlocking {
+            val store = MockSharedPreferences().apply { putString("custom_words", damaged) }
+
+            CustomDictionarySource(store, null).addWord("gamma", 255)
+
+            assertThat(store.getString("custom_words_unreadable", null)).isEqualTo(damaged)
+            assertThat(LanguagePreferenceKeys.readCustomWords(store, "custom_words").words).containsExactly("gamma", 255)
+        }
+    }
+
+    @Test
+    fun aChangeTheStoreDidNotTakeIsReportedToTheScreenInsteadOfPassing() {
+        // Until round 17 the Custom tab wrote with `apply()`: a full disk changed nothing on
+        // disk and the screen said nothing, so the word was gone after a restart. The screen's
+        // "…failed" dialog can only appear if it is told.
         val store = MockSharedPreferences().apply { putString(key, """{"alpha":255}""") }
         val words = CustomDictionarySource(store, "en")
+        store.failCommits = 1   // the commit that writes the words
 
-        words.addWord("gamma", 200)
-        words.updateWord("gamma", "GAMMA", 100)
-        words.deleteWord("alpha")
+        val addFailure = runCatching { runBlocking { words.addWord("gamma", 255) } }.exceptionOrNull()
 
-        assertThat(LanguagePreferenceKeys.readCustomWords(store, key).words).containsExactly("GAMMA", 100)
-        assertThat(store.getString(aside, null)).isNull()
+        assertWithMessage("an add that was not saved throws: $addFailure")
+            .that(addFailure).isInstanceOf(IOException::class.java)
+        assertWithMessage("a list that can be read gets no copy beside it")
+            .that(store.getString(aside, null)).isNull()
     }
 
     @Test
-    fun theLegacyGlobalListIsProtectedTheSameWay() = runBlocking {
-        val store = MockSharedPreferences().apply { putString("custom_words", damaged) }
+    fun aSwipeLevelTheStoreDidNotTakeIsReportedToo() {
+        val store = MockSharedPreferences().apply { putString(key, """{"alpha":255}""") }
+        val words = CustomDictionarySource(store, "en")
+        // The words are written first and their commit succeeds; the level's is the second.
+        store.failCommitNumbers = setOf(store.commitsSoFar + 2)
 
-        CustomDictionarySource(store, null).addWord("gamma", 255)
+        val failure = runCatching {
+            runBlocking { words.addWord("gamma", 255, SwipePriority.HIGHEST) }
+        }.exceptionOrNull()
 
-        assertThat(store.getString("custom_words_unreadable", null)).isEqualTo(damaged)
-        assertThat(LanguagePreferenceKeys.readCustomWords(store, "custom_words").words).containsExactly("gamma", 255)
+        assertWithMessage("a level that was not saved throws: $failure")
+            .that(failure).isInstanceOf(IOException::class.java)
+        assertWithMessage("the word itself was written before the level")
+            .that(LanguagePreferenceKeys.readCustomWords(store, key).words).containsExactly("alpha", 255, "gamma", 255)
     }
 
     @Test
-    fun theWordsAreWhatWasSavedWhenWrittenThroughTheStore() = runBlocking {
-        val words = source()
-        words.addWord("gamma", UserWordFrequency.DEFAULT)
-        words.addWord("delta", 100)
-        words.deleteWord("gamma")
+    fun aDisabledWordListStoredAsAnotherKindOfValueIsTakenForNone() {
+        val store = MockSharedPreferences()
+        store.strictTypes = true
+        // Another kind of value under the key (an older version's, a restore of one).
+        store.putRaw(LanguagePreferenceKeys.disabledWordsKey("en"), "alpha")
+        val disabled = DisabledDictionarySource(store, "en")
 
-        assertThat(storedWords()).containsExactly("delta", 100)
-        assertThat(words.getAllWords()).hasSize(1)
-        assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
+        assertWithMessage("reading the Disabled tab must not throw ClassCastException")
+            .that(disabled.getDisabledWords()).isEmpty()
+    }
+
+    @Test
+    fun switchingAWordOffThatCouldNotBeSavedIsReported() {
+        val store = MockSharedPreferences()
+        val disabled = DisabledDictionarySource(store, "en")
+        disabled.setWordEnabled("alpha", false)
+        assertThat(disabled.getDisabledWords()).containsExactly("alpha")
+
+        store.failCommits = 1
+        val failure = runCatching { disabled.setWordEnabled("beta", false) }.exceptionOrNull()
+
+        assertWithMessage("the switch must not show a state a restart takes back: $failure")
+            .that(failure).isInstanceOf(IOException::class.java)
+    }
+
+    @Test
+    fun theWordsAreWhatWasSavedWhenWrittenThroughTheStore() {
+        runBlocking {
+            val words = source()
+            words.addWord("gamma", UserWordFrequency.DEFAULT)
+            words.addWord("delta", 100)
+            words.deleteWord("gamma")
+
+            assertThat(storedWords()).containsExactly("delta", 100)
+            assertThat(words.getAllWords()).hasSize(1)
+            assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
+        }
     }
 }

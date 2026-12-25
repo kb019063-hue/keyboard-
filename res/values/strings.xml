@@ -299,6 +299,7 @@
     <string name="suggestion_added_to_dictionary">Added “%1$s” to dictionary</string>
     <string name="suggestion_tap_again_to_undo">Tap again to undo</string>
     <string name="suggestion_removed_from_dictionary">Removed “%1$s” from dictionary</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Could not save “%1$s” to the dictionary</string>
 
     <!-- Legacy UI (fallback) -->
 

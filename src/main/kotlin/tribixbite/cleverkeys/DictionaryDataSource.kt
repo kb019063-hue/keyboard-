@@ -410,10 +410,28 @@ class DisabledDictionarySource(
             PREF_DISABLED_WORDS_LEGACY
         }
 
+    /**
+     * The words the user switched off. A value of another type under the key (an older
+     * version's, or a restore of one) made `getStringSet` throw `ClassCastException`, and the
+     * whole tab of the Dictionary Manager with it (round 17): the answer is then "none", and
+     * the log says why.
+     */
     fun getDisabledWords(): Set<String> {
-        return prefs.getStringSet(disabledWordsKey, emptySet()) ?: emptySet()
+        return try {
+            prefs.getStringSet(disabledWordsKey, emptySet()) ?: emptySet()
+        } catch (e: ClassCastException) {
+            Log.e(TAG, "The disabled words in $disabledWordsKey are not a set of words", e)
+            emptySet()
+        }
     }
 
+    /**
+     * Switch [word] off or on.
+     *
+     * @throws IOException when the store did not take it (round 17): the row's switch must
+     *   not show a state that a restart would take back. `WordListFragment` shows its
+     *   "…failed" dialog and reloads the row.
+     */
     fun setWordEnabled(word: String, enabled: Boolean) {
         val disabled = getDisabledWords().toMutableSet()
         if (enabled) {
@@ -421,7 +439,9 @@ class DisabledDictionarySource(
         } else {
             disabled.add(word)
         }
-        prefs.edit().putStringSet(disabledWordsKey, disabled).apply()
+        if (!prefs.edit().putStringSet(disabledWordsKey, disabled).commit()) {
+            throw IOException("The disabled words could not be saved")
+        }
     }
 
     override suspend fun getAllWords(): List<DictionaryWord> = withContext(Dispatchers.IO) {
@@ -454,6 +474,8 @@ class DisabledDictionarySource(
     }
 
     companion object {
+        private const val TAG = "DisabledDictionarySource"
+
         // Legacy global key (pre-v1.1.86)
         private const val PREF_DISABLED_WORDS_LEGACY = "disabled_words"
     }
@@ -628,8 +650,18 @@ class CustomDictionarySource(
             Log.w(TAG, "Custom words could not be read; kept in $aside")
         }
         change(words)
-        prefs.edit().putString(customWordsKey, gson.toJson(words)).apply()
+        requireSaved(prefs.edit().putString(customWordsKey, gson.toJson(words)).commit())
         return words
+    }
+
+    /**
+     * A write the store did not take (a full disk, storage that could not be reached) is an
+     * error, not a silent success (round 17). Until then every change of the Custom tab was
+     * written with `apply()`, so the screen said nothing and the word was gone after a
+     * restart. `WordListFragment` catches this and shows its "…failed" dialog.
+     */
+    private fun requireSaved(saved: Boolean) {
+        if (!saved) throw IOException("The dictionary storage did not take the change")
     }
 
     /**
@@ -643,12 +675,17 @@ class CustomDictionarySource(
     fun getSwipePriorities(): Map<String, SwipePriority> =
         swipePriorityKey?.let { SwipePriority.parseMap(prefs.getString(it, null)) } ?: emptyMap()
 
-    /** Persist [map]; an empty map removes the key, so "nothing raised" is the absent default. */
+    /**
+     * Persist [map]; an empty map removes the key, so "nothing raised" is the absent default.
+     *
+     * @throws IOException when the store did not take it ([requireSaved]). The word itself was
+     *   written before this, so a failure here is a word that IS saved whose swipe level is not.
+     */
     private fun saveSwipePriorities(map: Map<String, SwipePriority>) {
         val key = swipePriorityKey ?: return
         val edit = prefs.edit()
         if (map.isEmpty()) edit.remove(key) else edit.putString(key, SwipePriority.toJson(map))
-        edit.apply()
+        requireSaved(edit.commit())
     }
 
     override suspend fun getAllWords(): List<DictionaryWord> = withContext(Dispatchers.IO) {

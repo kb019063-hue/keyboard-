@@ -83,6 +83,8 @@ class SuggestionTapAddAndIWordTest {
         every { Config.globalConfig() } returns config
 
         dictionary = mockk(relaxed = true)
+        // The keyboard asks which it was since round 17: new, already stored, or NOT SAVED.
+        every { dictionary.addUserWordReporting(any()) } returns UserWordAdd.ADDED
         predictor = mockk(relaxed = true)
         coordinator = mockk(relaxed = true)
         every { coordinator.getDictionaryManager() } returns dictionary
@@ -152,7 +154,7 @@ class SuggestionTapAddAndIWordTest {
             ic.deleteSurroundingText(4, 0)
             ic.commitText("kotlin ", 1)
         }
-        verify(exactly = 1) { dictionary.addUserWord("kotlin") }
+        verify(exactly = 1) { dictionary.addUserWordReporting("kotlin") }
         // Without the refresh the word is stored but invisible to predictions until restart.
         verify(exactly = 1) { coordinator.refreshCustomWords() }
     }
@@ -167,7 +169,7 @@ class SuggestionTapAddAndIWordTest {
 
         // #42 exists so a user can keep a spelling the dictionary rejects — folding its case
         // would defeat the feature for exactly the proper nouns it is used for.
-        verify(exactly = 1) { dictionary.addUserWord("McKenna") }
+        verify(exactly = 1) { dictionary.addUserWordReporting("McKenna") }
         verify(exactly = 1) { ic.commitText("McKenna ", 1) }
     }
 
@@ -180,7 +182,7 @@ class SuggestionTapAddAndIWordTest {
 
         verify(exactly = 0) { ic.deleteSurroundingText(any(), any()) }
         verify(exactly = 1) { ic.commitText("kotlin ", 1) }
-        verify(exactly = 1) { dictionary.addUserWord("kotlin") }
+        verify(exactly = 1) { dictionary.addUserWordReporting("kotlin") }
     }
 
     @Test
@@ -198,7 +200,7 @@ class SuggestionTapAddAndIWordTest {
         verify(exactly = 0) { ic.deleteSurroundingText(any(), any()) }
         verify(exactly = 0) { keyEvents.send_key_down_up(android.view.KeyEvent.KEYCODE_DEL, any()) }
         verify(exactly = 1) { ic.commitText(" ", 1) }
-        verify(exactly = 1) { dictionary.addUserWord("abcd") }
+        verify(exactly = 1) { dictionary.addUserWordReporting("abcd") }
     }
 
     @Test
@@ -208,7 +210,7 @@ class SuggestionTapAddAndIWordTest {
         )
 
         assertThat(returned).isNull()
-        verify(exactly = 1) { dictionary.addUserWord("zebrafish") }
+        verify(exactly = 1) { dictionary.addUserWordReporting("zebrafish") }
         verify(exactly = 1) { coordinator.refreshCustomWords() }
         // The prompt appears AFTER the word was already committed, so touching the text again
         // would duplicate or truncate it.
@@ -222,7 +224,7 @@ class SuggestionTapAddAndIWordTest {
         handler.onSuggestionSelected("exact_add:", ic, editorInfo("com.example.notes"), resources)
         handler.onSuggestionSelected("dict_add:", ic, editorInfo("com.example.notes"), resources)
 
-        verify(exactly = 0) { dictionary.addUserWord(any()) }
+        verify(exactly = 0) { dictionary.addUserWordReporting(any()) }
         verify(exactly = 0) { ic.commitText(any(), any()) }
     }
 
@@ -237,7 +239,7 @@ class SuggestionTapAddAndIWordTest {
             handler.onSuggestionSelected("hello", ic, editorInfo("com.example.notes"), resources)
         }
 
-        verify(exactly = 0) { dictionary.addUserWord(any()) }
+        verify(exactly = 0) { dictionary.addUserWordReporting(any()) }
     }
 
     // ---------------------------------------------------------- #72: I-word capitalization

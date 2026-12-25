@@ -54,7 +54,7 @@ class ShortSwipeMessageCopyTest {
         val mapped = english["short_swipe_toast_mapped"]
 
         assertWithMessage("the failure message must say it was not saved").that(failed).contains("not saved")
-        assertWithMessage("nothing-to-remove must not read as a removal").that(nothing).doesNotContain("%1\$s")
+        assertWithMessage("nothing-to-remove must not read as a removal").that(nothing).doesNotContain("%")
         assertThat(listOf(failed.orEmpty(), nothing.orEmpty(), removed.orEmpty(), mapped.orEmpty()).toSet().size).isEqualTo(4)
         assertWithMessage("no message of this kind takes a placeholder the others have not").that(failed).doesNotContain("%")
         assertThat(nothing).doesNotContain("%")
@@ -65,8 +65,25 @@ class ShortSwipeMessageCopyTest {
         val english = TranslationResources.strings(TranslationResources.defaultDir)
         val withArguments = listOf("short_swipe_toast_mapped", "subkey_toast_removed", "subkey_toast_restored")
         val expected = mapOf("short_swipe_toast_mapped" to 3, "subkey_toast_removed" to 2, "subkey_toast_restored" to 2)
-        val placeholder = Regex("""%\\d\$[a-z]""")
-        fun argumentsIn(text: String): List<String> = placeholder.findAll(text).map { m -> m.value }.sorted().toList()
+        // Written out by hand: a pattern for "%1$s" went through so many layers of quoting here that
+        // it matched a literal backslash, found nothing in any file, and failed in CI (round 17).
+        fun argumentsIn(text: String): List<String> {
+            val plain = TranslationResources.unescape(text)
+            val found = mutableListOf<String>()
+            var i = 0
+            while (i < plain.length) {
+                if (plain[i] != '%') { i++; continue }
+                var j = i + 1
+                while (j < plain.length && plain[j].isDigit()) j++
+                if (j > i + 1 && j + 1 < plain.length && plain[j] == '$' && (plain[j + 1] == 's' || plain[j + 1] == 'd')) {
+                    found += plain.substring(i, j + 2)
+                    i = j + 2
+                } else {
+                    i++
+                }
+            }
+            return found.sorted()
+        }
 
         val problems = mutableListOf<String>()
         for (key in withArguments) {

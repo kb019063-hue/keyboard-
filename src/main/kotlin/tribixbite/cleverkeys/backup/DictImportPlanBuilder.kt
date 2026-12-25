@@ -41,6 +41,7 @@ object DictImportPlanBuilder {
         val mergedDisabled = mergeDisabledWords(root)
         val learnedData = parseLearnedData(root)
         val swipePriorities = parseSwipePriorities(root)
+        val keptAside = parseKeptAsideCustomWords(root)
 
         // Compute deltas: subtract current state from merged.
         val perLanguage = HashMap<String, LangChanges>()
@@ -71,6 +72,7 @@ object DictImportPlanBuilder {
             mergedDisabledWordsByLang = mergedDisabled,
             learnedData = learnedData,
             mergedSwipePrioritiesByLang = swipePriorities,
+            keptAsideCustomWordsByLang = keptAside,
         )
     }
 
@@ -87,6 +89,23 @@ object DictImportPlanBuilder {
             if (!el.isJsonObject) continue
             val levels = SwipePriority.parseMap(el.toString())
             if (levels.isNotEmpty()) out[lang] = levels
+        }
+        return out
+    }
+
+    /**
+     * `custom_words_kept_aside` → lang → the raw text of the word list that could not be read
+     * where the backup was made (round 17). Anything that is not a string is left out: this
+     * text is kept for a person to look at, never parsed.
+     */
+    private fun parseKeptAsideCustomWords(root: JsonObject): Map<String, String> {
+        val section = root.get("custom_words_kept_aside")?.takeIf { it.isJsonObject }?.asJsonObject
+            ?: return emptyMap()
+        val out = LinkedHashMap<String, String>()
+        for ((lang, el) in section.entrySet()) {
+            if (!el.isJsonPrimitive || !el.asJsonPrimitive.isString) continue
+            if (lang.isBlank() || el.asString.isEmpty()) continue
+            out[lang] = el.asString
         }
         return out
     }

@@ -194,6 +194,7 @@
     <string name="suggestion_added_to_dictionary">«%1$s» به واژه‌نامه افزوده شد</string>
     <string name="suggestion_tap_again_to_undo">برای واگرد دوباره ضربه بزنید</string>
     <string name="suggestion_removed_from_dictionary">«%1$s» از واژه‌نامه حذف شد</string>
+    <string name="suggestion_word_not_saved_to_dictionary">«%1$s» در فرهنگ لغت ذخیره نشد</string>
 
     <!-- Dictionary editor -->
     <string name="dict_search_hint">جستجوی واژه‌ها…</string>

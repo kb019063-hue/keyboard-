@@ -91,6 +91,9 @@ class TranslationCoverageDriftTest {
         "provenance_note_typo_correction_of", "suggestion_tap_again_to_undo",
         "suggestion_prefer_when_swiping", "suggestion_prefer_when_swiping_decline",
         "suggestion_prefer_when_swiping_added",
+        // Round 17: the add that was NOT saved must say so in every language too.
+        "suggestion_added_to_dictionary", "suggestion_removed_from_dictionary",
+        "suggestion_word_not_saved_to_dictionary",
         // Licensing-audit follow-up: per-pack data attribution in the language-pack manager.
         "multilang_pack_attribution_toggle", "multilang_pack_license",
         "multilang_pack_source_label", "multilang_pack_attribution_missing",

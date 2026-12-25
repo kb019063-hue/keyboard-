@@ -1143,26 +1143,37 @@ open class BackupRestoreManager(
         LanguagePreferenceKeys.migrateToLanguageSpecific(prefs)
         // NOTE: Legacy user_dictionary migration is handled by DictionaryManager.migrateLegacyCustomWords()
 
-        // Export custom words per language (new format)
+        // Export custom words per language (new format). Each list is read through the ONE
+        // reader of this store: a list that cannot be read is NOT parsed into the backup and
+        // does not fail the export either. Until round 17 it went to `JsonParser.parseString`
+        // as it stood, so ONE damaged word list made the whole dictionary export throw
+        // ("Dictionary export failed") — the backup the user needed most was the one that
+        // could not be made. Such a language is named in the metadata instead, and the copy
+        // kept beside its key travels in `custom_words_kept_aside` so a restore can put it
+        // back where it was.
         val customWordsPerLang = JsonObject()
+        val unreadableLists = JsonArray()
+        val keptAside = JsonObject()
         val languages = LanguagePreferenceKeys.getLanguagesWithCustomWords(prefs)
 
         for (lang in languages) {
             val langKey = LanguagePreferenceKeys.customWordsKey(lang)
-            val wordsJson = prefs.getString(langKey, "{}")
-            if (wordsJson != null && wordsJson != "{}") {
-                customWordsPerLang.add(lang, JsonParser.parseString(wordsJson))
-                // Count words for logging + summary
-                try {
-                    val wordsMap = JsonParser.parseString(wordsJson).asJsonObject
-                    if (wordsMap.size() > 0) {
-                        totalCustomWords += wordsMap.size()
-                        languagesWithData += lang
-                    }
-                } catch (e: Exception) { /* ignore count errors */ }
+            val stored = LanguagePreferenceKeys.readCustomWords(prefs, langKey)
+            if (stored.damaged) {
+                unreadableLists.add(lang)
+            } else if (stored.words.isNotEmpty()) {
+                val wordsObject = JsonObject()
+                for ((word, frequency) in stored.words) wordsObject.addProperty(word, frequency)
+                customWordsPerLang.add(lang, wordsObject)
+                totalCustomWords += stored.words.size
+                languagesWithData += lang
             }
+            val asideText = prefs.getString(langKey + LanguagePreferenceKeys.UNREADABLE_SUFFIX, null)
+            if (asideText != null) keptAside.addProperty(lang, asideText)
         }
         root.add("custom_words_by_language", customWordsPerLang)
+        if (unreadableLists.size() > 0) metadata.add("custom_words_unreadable_languages", unreadableLists)
+        if (keptAside.size() > 0) root.add(CUSTOM_WORDS_KEPT_ASIDE, keptAside)
 
         // User swipe priority (2026-10-08): the raised levels of personal-dictionary words,
         // per language, in the stored `{word: level}` form. Older app versions ignore the
@@ -2389,6 +2400,13 @@ open class BackupRestoreManager(
          * tolerates missing entries).
          */
         const val FULL_BACKUP_FORMAT_VERSION = 1
+
+        /**
+         * Dictionaries-backup section: language → the raw text of the word list that could not
+         * be read, kept aside on this device (`custom_words_<lang>_unreadable`) and carried
+         * through a backup unchanged (round 17).
+         */
+        const val CUSTOM_WORDS_KEPT_ASIDE = "custom_words_kept_aside"
 
         // Canonical ZIP entry names — referenced by both export + import so the
         // names stay in lockstep.

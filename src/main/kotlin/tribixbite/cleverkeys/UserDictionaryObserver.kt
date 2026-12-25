@@ -9,7 +9,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.UserDictionary
 import android.util.Log
-import org.json.JSONObject
 
 /**
  * Observes changes to UserDictionary and custom words, providing incremental updates.
@@ -237,32 +236,36 @@ class UserDictionaryObserver(private val context: Context) : ContentObserver(Han
      * pinned invariant of the user's word set (see ContractionUserWordGuardTest) — while every
      * serving map downstream is lowercase-keyed. So the frequency MUST be read with the key
      * exactly as stored, and only the resulting map key is folded. Lowercasing before the
-     * `optInt` lookup misses every cased entry ({"LaTeX":200} probed as "latex") and silently
-     * substitutes the 1000 default for any word containing an uppercase letter.
+     * lookup misses every cased entry ({"LaTeX":200} probed as "latex") and silently
+     * substitutes a default for any word containing an uppercase letter. The JSON itself is
+     * parsed by [LanguagePreferenceKeys.readCustomWords], the one reader of this store since
+     * round 17: a value that is not a word list at all is DAMAGED, not "no words".
      *
      * Two stored spellings folding to the same word ("LaTeX" + "latex") collapse last-wins in
      * document order — the same semantics as WordPredictor's full-load parser.
      *
      * v1.1.92: Uses language-specific key (custom_words_${lang}) instead of legacy global key.
      *
-     * @return folded key -> stored spelling + frequency
+     * @return folded key -> stored spelling + frequency, or NULL when the stored list cannot
+     *   be read (round 17). The caller must then change nothing: the words are not gone, they
+     *   are unreadable, and "the list is empty" would tell the predictor that every word the
+     *   user added by hand had just been deleted. Until then this threw, and
+     *   [loadCustomWordsCache] had already emptied the cache before the read, so one damaged
+     *   value silently retracted the whole personal dictionary.
      */
-    private fun readCustomWords(): MutableMap<String, StoredWord> {
+    private fun readCustomWords(): MutableMap<String, StoredWord>? {
         val words = mutableMapOf<String, StoredWord>()
 
         val prefs = DirectBootAwarePreferences.get_shared_preferences(context)
         val customWordsKey = LanguagePreferenceKeys.customWordsKey(currentLanguage)
-        val customWordsJson = prefs.getString(customWordsKey, "{}") ?: "{}"
+        val stored = LanguagePreferenceKeys.readCustomWords(prefs, customWordsKey)
+        if (stored.damaged) {
+            Log.e(TAG, "The custom words in $customWordsKey could not be read; the cache is left as it is")
+            return null
+        }
 
-        if (customWordsJson != "{}") {
-            val jsonObj = JSONObject(customWordsJson)
-            val keys = jsonObj.keys()
-
-            while (keys.hasNext()) {
-                val storedWord = keys.next()
-                val frequency = jsonObj.optInt(storedWord, 1000)
-                words[storedWord.lowercase()] = StoredWord(storedWord, frequency)
-            }
+        for ((storedWord, frequency) in stored.words) {
+            words[storedWord.lowercase()] = StoredWord(storedWord, frequency)
         }
 
         return words
@@ -272,10 +275,13 @@ class UserDictionaryObserver(private val context: Context) : ContentObserver(Han
      * Load custom words from SharedPreferences into cache.
      */
     private fun loadCustomWordsCache() {
-        cachedCustomWords.clear()
-
         try {
-            for ((folded, stored) in readCustomWords()) {
+            // Read BEFORE the cache is emptied: a list that cannot be read must leave the
+            // words the cache already holds in place (round 17).
+            val current = readCustomWords() ?: return
+
+            cachedCustomWords.clear()
+            for ((folded, stored) in current) {
                 cachedCustomWords[folded] = stored.frequency
             }
             if (cachedCustomWords.isNotEmpty()) {
@@ -369,7 +375,9 @@ class UserDictionaryObserver(private val context: Context) : ContentObserver(Han
      */
     private fun checkCustomWordsChanges() {
         try {
-            val currentWords = readCustomWords()
+            // Nothing is known about a list that cannot be read, so nothing is reported about
+            // it: no word is "removed" from the predictor because its store went bad (round 17).
+            val currentWords = readCustomWords() ?: return
 
             // Compute differences
             val addedOrModified = mutableMapOf<String, Int>()

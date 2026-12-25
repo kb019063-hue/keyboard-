@@ -2484,7 +2484,8 @@ class SuggestionHandler(
         vlog { "ADD TO DICTIONARY: Adding '$wordToAdd'" }
 
         // Add to user dictionary
-        val inserted = predictionCoordinator.getDictionaryManager()?.addUserWord(wordToAdd) ?: false
+        val added = addToUserDictionary(wordToAdd)
+        val inserted = added == UserWordAdd.ADDED
 
         // Refresh dictionary so word appears in predictions immediately
         predictionCoordinator.refreshCustomWords()
@@ -2495,13 +2496,21 @@ class SuggestionHandler(
         specialPromptActive = false
 
         // Tappable confirmation (bar clears after it instead of restoring the prompt)
-        confirmDictionaryAdd(wordToAdd, inserted, R.string.suggestion_added_to_dictionary)
+        confirmDictionaryAdd(wordToAdd, inserted, R.string.suggestion_added_to_dictionary, notSaved = added == UserWordAdd.NOT_SAVED)
     }
 
     /**
+     * Add [word] to the personal dictionary and say what became of it
+     * ([DictionaryManager.addUserWordReporting]); [UserWordAdd.NOT_SAVED] when there is no
+     * dictionary manager to ask.
+     */
+    private fun addToUserDictionary(word: String): UserWordAdd =
+        predictionCoordinator.getDictionaryManager()?.addUserWordReporting(word) ?: UserWordAdd.NOT_SAVED
+
+    /**
      * The "Added “[word]” to dictionary" confirmation every IME add path shows (2026-09-26, user
-     * request). When the add actually INSERTED ([DictionaryManager.addUserWord] = true) it is
-     * the undoable bar message ([SuggestionBar.showUndoableMessage]): first tap arms "Tap again
+     * request). When the add actually INSERTED ([DictionaryManager.addUserWordReporting] =
+     * [UserWordAdd.ADDED]) it is the undoable bar message ([SuggestionBar.showUndoableMessage]): first tap arms "Tap again
      * to undo", second tap runs [undoDictionaryAdd]. A no-op add (the word was already stored)
      * gets the plain message — an undo there would delete a word the user already had.
      *
@@ -2509,12 +2518,25 @@ class SuggestionHandler(
      * be tapped; the bar is the one feedback surface the user can act on.
      *
      * @param messageRes the confirmation text, one `%1$s` for [word]
+     * @param notSaved the word was NOT stored at all — the saved word list could not be read
+     *   and could not be copied aside first ([DictionaryManager.addUserWordReporting]). The
+     *   bar then says so instead of "Added …" (round 17): until then that add looked exactly
+     *   like one that worked, and the word was gone after a restart.
      */
     private fun confirmDictionaryAdd(
         word: String,
         inserted: Boolean,
         messageRes: Int,
+        notSaved: Boolean = false,
     ) {
+        if (notSaved && word.isNotBlank()) {
+            suggestionBar?.showTemporaryMessage(
+                context.getString(R.string.suggestion_word_not_saved_to_dictionary, word),
+                UndoableBarMessage.MESSAGE_DURATION_MS,
+                clearAfter = true,
+            )
+            return
+        }
         val message = context.getString(messageRes, word)
         if (!inserted) {
             suggestionBar?.showTemporaryMessage(message, UndoableBarMessage.MESSAGE_DURATION_MS, clearAfter = true)
@@ -2787,7 +2809,8 @@ class SuggestionHandler(
             return
         }
         vlog { "SWIPE PREFER: adding '$word' to the personal dictionary" }
-        val inserted = predictionCoordinator.getDictionaryManager()?.addUserWord(word) ?: false
+        val added = addToUserDictionary(word)
+        val inserted = added == UserWordAdd.ADDED
         predictionCoordinator.refreshCustomWords()
         try {
             correctionStore()?.forgetWord(activeLanguageCode(), word)
@@ -2798,7 +2821,7 @@ class SuggestionHandler(
         // stays as accept left it — counts at 0 (forgotten above) and NOT declined. So it can be
         // offered again, but only after a fresh [SwipeCorrectionPolicy.OFFER_MIN_CORRECTIONS]
         // corrections: an undo says "not now", and re-offering on the very next slip would nag.
-        confirmDictionaryAdd(word, inserted, R.string.suggestion_prefer_when_swiping_added)
+        confirmDictionaryAdd(word, inserted, R.string.suggestion_prefer_when_swiping_added, notSaved = added == UserWordAdd.NOT_SAVED)
     }
 
     /**
@@ -2896,7 +2919,8 @@ class SuggestionHandler(
         }
 
         // Add to user dictionary
-        val inserted = predictionCoordinator.getDictionaryManager()?.addUserWord(exactWord) ?: false
+        val added = addToUserDictionary(exactWord)
+        val inserted = added == UserWordAdd.ADDED
         predictionCoordinator.refreshCustomWords()
 
         // Update context with the committed word (it replaces the typed partial, so the
@@ -2911,7 +2935,7 @@ class SuggestionHandler(
         suggestionBar?.clearSuggestions()
 
         // Tappable confirmation; its undo takes the word out of the dictionary, not the field.
-        confirmDictionaryAdd(exactWord, inserted, R.string.suggestion_added_to_dictionary)
+        confirmDictionaryAdd(exactWord, inserted, R.string.suggestion_added_to_dictionary, notSaved = added == UserWordAdd.NOT_SAVED)
     }
 
     /**
@@ -2974,8 +2998,9 @@ class SuggestionHandler(
             updateContext(tappedWord)
 
             // Add to user dictionary so it won't be autocorrected again
-            val inserted = predictionCoordinator.getDictionaryManager()?.addUserWord(tappedWord) ?: false
-            vlog { "AUTOCORRECT UNDO: Added '$tappedWord' to user dictionary" }
+            val added = addToUserDictionary(tappedWord)
+            val inserted = added == UserWordAdd.ADDED
+            vlog { "AUTOCORRECT UNDO: add to user dictionary: $added" }
 
             // Refresh dictionary so word appears in predictions immediately
             predictionCoordinator.refreshCustomWords()
@@ -2990,7 +3015,7 @@ class SuggestionHandler(
             // Tappable confirmation (bar clears after it instead of restoring the prompt). Its undo
             // only takes the word back out of the dictionary: the field keeps the original the
             // user tapped — the text revert was the point of the tap.
-            confirmDictionaryAdd(tappedWord, inserted, R.string.suggestion_added_to_dictionary)
+            confirmDictionaryAdd(tappedWord, inserted, R.string.suggestion_added_to_dictionary, notSaved = added == UserWordAdd.NOT_SAVED)
 
             // Clear suggestions after brief delay (message will auto-clear)
         }

@@ -194,12 +194,17 @@ class ShortSwipeSaveFailureTest {
 
     @Test
     fun theOlderCallsThatChangeOneMappingThrowWhenItIsNotSaved() {
-        makeSavingFail()
-
         fun thrownBy(change: suspend () -> Unit): Throwable? = runCatching { runBlocking { change() } }.exceptionOrNull()
 
-        val set = runCatching { runBlocking { manager.setMapping(added) } }.exceptionOrNull()
+        // Armed again before EACH change: the first failed save deletes what stood where the
+        // scratch file goes (`scratch?.delete()` in the manager), because an empty folder there
+        // can be deleted. The first run of this test found the other two calls succeeding for
+        // that reason (round 17).
+        makeSavingFail()
+        val set = thrownBy { manager.setMapping(added) }
+        makeSavingFail()
         val removedOne = thrownBy { manager.removeMapping("a", SwipeDirection.NE) }
+        makeSavingFail()
         val removedKey = thrownBy { manager.removeMappingsForKey("a") }
         assertWithMessage("setMapping must throw: $set")
             .that(set).isInstanceOf(ShortSwipeCustomizationManager.MappingNotSavedException::class.java)
