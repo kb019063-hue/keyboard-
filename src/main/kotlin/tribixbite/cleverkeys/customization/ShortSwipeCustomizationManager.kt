@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.util.Log
-import androidx.annotation.StringRes
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import kotlinx.coroutines.Dispatchers
@@ -257,12 +256,17 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
     class MappingNotSavedException(failure: Exception) :
         IOException("The short swipe mapping could not be saved", failure)
 
-    /** What became of a change made on its own, in words a screen can show. */
-    enum class SaveOutcome(@StringRes val messageRes: Int) {
-        SAVED(R.string.short_swipe_save_saved),
-        REMOVED(R.string.short_swipe_save_removed),
-        NOTHING_TO_REMOVE(R.string.short_swipe_save_nothing_to_remove),
-        FAILED(R.string.short_swipe_save_failed),
+    /**
+     * What became of a change made on its own. [messageName] is the string resource that says
+     * it in the user's language, `short_swipe_save_<name>`; the resource is looked up where the
+     * message is shown ([toastSaveOutcome]), because this manager is also built in the tests
+     * that have no resources.
+     */
+    enum class SaveOutcome(val messageName: String) {
+        SAVED("saved"),
+        REMOVED("removed"),
+        NOTHING_TO_REMOVE("nothing_to_remove"),
+        FAILED("failed"),
     }
 
     /**
