@@ -756,6 +756,7 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: the Settings FAQ said re-copying "won't duplicate or reorder" a clip
     // (#108 moves it to the top) and quoted an emoticon count no single source supports.
     'tribixbite.cleverkeys.SettingsFaqClaimTest',
+    'tribixbite.cleverkeys.SettingsStartAndBackgroundWorkTest',
     // 2026-12-17 audit: "Key Repeat Enabled" also gates hold-to-navigate and short-swipe-then-hold
     // selection; the switch said neither, so turning repeat off silently killed both gestures.
     'tribixbite.cleverkeys.KeyRepeatDependencyTest',
