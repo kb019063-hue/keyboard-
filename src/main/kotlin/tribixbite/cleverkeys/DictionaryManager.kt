@@ -175,7 +175,8 @@ class DictionaryManager(private val context: Context) {
     /**
      * [addUserWord], saying which it was: new to the store, already stored, or NOT stored at
      * all because the stored list could not be read and could not be copied aside first
-     * ([UserWordAdd.NOT_SAVED], round 17). Until then the caller got a plain false for both
+     * ([UserWordAdd.NOT_SAVED], round 17; see `docs/BUG-HUNT-2026-12-22-R17.md`). Until then
+     * the caller got a plain false for both
      * "already there" and "not saved", and told the user "Added … to dictionary" for the
      * second.
      */

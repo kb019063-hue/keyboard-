@@ -2521,7 +2521,8 @@ class SuggestionHandler(
      * @param notSaved the word was NOT stored at all — the saved word list could not be read
      *   and could not be copied aside first ([DictionaryManager.addUserWordReporting]). The
      *   bar then says so instead of "Added …" (round 17): until then that add looked exactly
-     *   like one that worked, and the word was gone after a restart.
+     *   like one that worked, and the word was gone after a restart
+     *   (`docs/BUG-HUNT-2026-12-22-R17.md`, fix 3).
      */
     private fun confirmDictionaryAdd(
         word: String,

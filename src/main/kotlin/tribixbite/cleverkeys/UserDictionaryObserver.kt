@@ -251,7 +251,8 @@ class UserDictionaryObserver(private val context: Context) : ContentObserver(Han
      *   are unreadable, and "the list is empty" would tell the predictor that every word the
      *   user added by hand had just been deleted. Until then this threw, and
      *   [loadCustomWordsCache] had already emptied the cache before the read, so one damaged
-     *   value silently retracted the whole personal dictionary.
+     *   value silently retracted the whole personal dictionary
+     *   (`docs/BUG-HUNT-2026-12-22-R17.md`, fix 9).
      */
     private fun readCustomWords(): MutableMap<String, StoredWord>? {
         val words = mutableMapOf<String, StoredWord>()

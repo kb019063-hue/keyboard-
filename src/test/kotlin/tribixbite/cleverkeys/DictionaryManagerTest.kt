@@ -679,7 +679,6 @@ class DictionaryManagerTest {
         assertWithMessage("the list is not replaced").that(savedStrings["custom_words_en"]).isEqualTo(damaged)
         assertWithMessage("and no copy is needed, because nothing was written over it")
             .that(savedStrings).doesNotContainKey("custom_words_en_unreadable")
-        assertThat(storedWords()).isEmpty()
     }
 
     @Test

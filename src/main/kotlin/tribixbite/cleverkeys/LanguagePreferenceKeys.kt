@@ -76,7 +76,8 @@ object LanguagePreferenceKeys {
      * The stored custom words under [key], or null when they could not be read. A reader that
      * only shows them can take an unreadable list for an empty one; a writer must not, and the
      * keyboard's own paths ask here before they decide anything from "not found" (round 17):
-     * the list that could not be read may still hold every word.
+     * the list that could not be read may still hold every word
+     * (`docs/BUG-HUNT-2026-12-22-R17.md`, fix 2).
      */
     fun readableCustomWordList(prefs: SharedPreferences, key: String): Map<String, Int>? =
         readCustomWords(prefs, key).let { if (it.damaged) null else it.words }

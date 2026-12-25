@@ -122,7 +122,8 @@ object DictImportApplier {
      *
      * The KEY is built from the language: until round 17 [lang] itself was passed where a
      * preference key belongs, so `getString("en")` answered null and every swipe level the
-     * backup carried for a language whose words were already all there was dropped.
+     * backup carried for a language whose words were already all there was dropped
+     * (`docs/BUG-HUNT-2026-12-22-R17.md`, fix 8).
      */
     private fun readCustomWordKeys(prefs: SharedPreferences, lang: String): Set<String> =
         LanguagePreferenceKeys.readCustomWords(prefs, LanguagePreferenceKeys.customWordsKey(lang)).words.keys
