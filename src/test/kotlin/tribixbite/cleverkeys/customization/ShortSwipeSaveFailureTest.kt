@@ -31,7 +31,7 @@ import org.junit.Test
  * key of every frame: the new mapping must not stay there once its save has failed.
  *
  * The last test pins which text the screen shows: the deciding code ([toastTextFor]) lives
- * beside the manager, because this package is compiled here without the app's resources.
+ * in the manager's file, because this package is compiled here without the app's resources.
  */
 class ShortSwipeSaveFailureTest {
 
@@ -194,18 +194,13 @@ class ShortSwipeSaveFailureTest {
         val failed = ShortSwipeCustomizationManager.SaveOutcome.FAILED
         val nothing = ShortSwipeCustomizationManager.SaveOutcome.NOTHING_TO_REMOVE
 
-        assertThat(ShortSwipeCustomizationManager.toastTextFor(saved)).isEqualTo(ShortSwipeCustomizationManager.ToastText.SUCCESS)
-        assertThat(ShortSwipeCustomizationManager.toastTextFor(removed)).isEqualTo(ShortSwipeCustomizationManager.ToastText.SUCCESS)
+        assertThat(toastTextFor(saved)).isEqualTo(ShortSwipeToastText.SUCCESS)
+        assertThat(toastTextFor(removed)).isEqualTo(ShortSwipeToastText.SUCCESS)
         assertWithMessage("a change that was not saved must not read like one that was")
-            .that(ShortSwipeCustomizationManager.toastTextFor(failed)).isEqualTo(ShortSwipeCustomizationManager.ToastText.FAILED)
-        assertThat(ShortSwipeCustomizationManager.toastTextFor(nothing))
-            .isEqualTo(ShortSwipeCustomizationManager.ToastText.NOTHING_TO_REMOVE)
+            .that(toastTextFor(failed)).isEqualTo(ShortSwipeToastText.FAILED)
+        assertThat(toastTextFor(nothing)).isEqualTo(ShortSwipeToastText.NOTHING_TO_REMOVE)
         assertWithMessage("the four outcomes do not all read the same")
-            .that(listOf(saved, removed, failed, nothing).map { ShortSwipeCustomizationManager.toastTextFor(it) }.toSet())
-            .containsExactly(
-                ShortSwipeCustomizationManager.ToastText.SUCCESS,
-                ShortSwipeCustomizationManager.ToastText.FAILED,
-                ShortSwipeCustomizationManager.ToastText.NOTHING_TO_REMOVE,
-            )
+            .that(listOf(saved, removed, failed, nothing).map { toastTextFor(it) }.toSet())
+            .containsExactly(ShortSwipeToastText.SUCCESS, ShortSwipeToastText.FAILED, ShortSwipeToastText.NOTHING_TO_REMOVE)
     }
 }

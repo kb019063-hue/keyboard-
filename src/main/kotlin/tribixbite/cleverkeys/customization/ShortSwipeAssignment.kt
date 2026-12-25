@@ -90,12 +90,10 @@ object ShortSwipeAssignment {
  * The toast for an [outcome]: [successText] when the change was made, otherwise what went wrong.
  */
 fun toastSaveOutcome(context: Context, outcome: ShortSwipeCustomizationManager.SaveOutcome, successText: String) {
-    val message = when (ShortSwipeCustomizationManager.toastTextFor(outcome)) {
-        ShortSwipeCustomizationManager.ToastText.SUCCESS -> successText
-        ShortSwipeCustomizationManager.ToastText.FAILED -> context.getString(R.string.short_swipe_save_failed)
-        ShortSwipeCustomizationManager.ToastText.NOTHING_TO_REMOVE ->
-            context.getString(R.string.subkey_toast_nothing_to_remove)
-        // No other text may stand in for the change having been made.
+    val message = when (toastTextFor(outcome)) {
+        ShortSwipeToastText.SUCCESS -> successText
+        ShortSwipeToastText.NOTHING_TO_REMOVE -> context.getString(R.string.subkey_toast_nothing_to_remove)
+        // FAILED, and anything that might be added: never the success text.
         else -> context.getString(R.string.short_swipe_save_failed)
     }
     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()

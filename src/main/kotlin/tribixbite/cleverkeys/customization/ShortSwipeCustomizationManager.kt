@@ -264,19 +264,6 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
     enum class SaveOutcome { SAVED, REMOVED, NOTHING_TO_REMOVE, FAILED }
 
     /**
-     * What the user is told after a change made on its own: [successText] when it was made,
-     * otherwise one of the two strings for the ways it was not. Never [successText] for a
-     * change that did not happen — until round 17 a failed save was confirmed as a success.
-     */
-    enum class ToastText { SUCCESS, FAILED, NOTHING_TO_REMOVE }
-
-    fun toastTextFor(outcome: SaveOutcome): ToastText = when (outcome) {
-        SaveOutcome.SAVED, SaveOutcome.REMOVED -> ToastText.SUCCESS
-        SaveOutcome.NOTHING_TO_REMOVE -> ToastText.NOTHING_TO_REMOVE
-        SaveOutcome.FAILED -> ToastText.FAILED
-    }
-
-    /**
      * [setMapping] for a screen that has to tell the user whether it worked. Runs on the caller's
      * dispatcher, so call it off the main thread.
      */
@@ -573,4 +560,20 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
             }
         }
     }
+}
+
+/**
+ * What the user is told after a short swipe change made on its own: the success text when it was
+ * made, otherwise one of the two strings for the ways it was not. Never the success text for a
+ * change that did not happen — until round 17 a failed save was confirmed as a success.
+ *
+ * Beside the manager rather than in the file that shows the toast, so that it can be tested in
+ * this package, which is compiled without the app's resources.
+ */
+enum class ShortSwipeToastText { SUCCESS, FAILED, NOTHING_TO_REMOVE }
+
+fun toastTextFor(outcome: ShortSwipeCustomizationManager.SaveOutcome): ShortSwipeToastText = when (outcome) {
+    ShortSwipeCustomizationManager.SaveOutcome.SAVED, ShortSwipeCustomizationManager.SaveOutcome.REMOVED -> ShortSwipeToastText.SUCCESS
+    ShortSwipeCustomizationManager.SaveOutcome.NOTHING_TO_REMOVE -> ShortSwipeToastText.NOTHING_TO_REMOVE
+    ShortSwipeCustomizationManager.SaveOutcome.FAILED -> ShortSwipeToastText.FAILED
 }
