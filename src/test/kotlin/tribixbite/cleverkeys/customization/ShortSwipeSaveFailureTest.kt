@@ -42,9 +42,6 @@ class ShortSwipeSaveFailureTest {
     private var notified = 0
     private val drawn = mutableListOf<String>()
 
-    /** Target file → what renaming onto it answers, for [makeReplacingTheFileFail]. */
-    private lateinit var renameAnswer: MutableMap<File, Boolean>
-
     private val stored get() = File(scratch, "short_swipe_customizations.json")
     private val existing = ShortSwipeMapping.textInput("a", SwipeDirection.NE, "@", "@")
     private val added = ShortSwipeMapping.textInput("b", SwipeDirection.SW, "y", "y")
@@ -61,13 +58,6 @@ class ShortSwipeSaveFailureTest {
         context = mockk()
         every { context.filesDir } returns scratch
         every { context.applicationContext } returns context
-        // The one place the file is replaced. A real rename is allowed unless a test says otherwise.
-        val renamed = mutableMapOf<File, Boolean>()
-        renameAnswer = renamed
-        every { any<File>().renameTo(any()) } answers {
-            val target = secondArg<File>()
-            renamed[target] ?: firstArg<File>().renameTo(target)
-        }
         manager = newManager().also { runBlocking { it.setMapping(existing) } }
         manager.addChangeListener { notified++ }
         // What the keyboard would draw on each key right now, as its own per-frame call answers it.
@@ -85,6 +75,10 @@ class ShortSwipeSaveFailureTest {
             .apply { isAccessible = true }
             .newInstance(context)
 
+    /** A second manager over the same folder: what a restart of the app would load. */
+    private fun whatIsOnDisk(): List<ShortSwipeMapping> =
+        newManager().also { runBlocking { it.loadMappings() } }.getAllMappings()
+
     /** From now on the file cannot be written: a folder stands where its scratch file goes. */
     private fun makeSavingFail() {
         assertThat(File(scratch, stored.name + ".tmp").mkdirs()).isTrue()
@@ -96,11 +90,9 @@ class ShortSwipeSaveFailureTest {
      * and answers true, which the first run of these tests found out (round 18).
      */
     private fun makeReplacingTheFileFail() {
-        renameAnswer[stored] = false
+        manager.replaceFile = { _, _ -> false }
     }
 
-    private fun whatIsOnDisk(): List<ShortSwipeMapping> =
-        newManager().also { runBlocking { it.loadMappings() } }.getAllMappings()
 
     @Test
     fun aNewMappingThatCannotBeSavedIsReportedAndNotKeptInMemory() {

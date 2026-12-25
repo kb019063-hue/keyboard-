@@ -90,6 +90,12 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
     private var isLoaded = false
 
     /**
+     * How the file is written. The one seam through which a test can make the disk fail between
+     * "the new file is complete" and "it has taken the old one's place"; nothing else sets it.
+     */
+    internal var replaceFile: (scratch: File, target: File) -> Boolean = { scratch, target -> scratch.renameTo(target) }
+
+    /**
      * Get the customizations file path using device-protected storage for direct boot compatibility.
      */
     private fun getCustomizationsFile(): File {
@@ -204,7 +210,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
                     writer.flush()
                     out.fd.sync()
                 }
-                if (!pending.renameTo(file)) throw IOException("could not replace ${file.name}")
+                if (!replaceFile(pending, file)) throw IOException("could not replace ${file.name}")
 
                 _mappingsFlow.value = mappingList
                 changeListeners.forEach { it() }

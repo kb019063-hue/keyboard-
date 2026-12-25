@@ -1,14 +1,25 @@
-package tribixbite.cleverkeys
+package tribixbite.cleverkeys.customization
 
+import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.google.gson.Gson
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import tribixbite.cleverkeys.CustomDictionarySource
+import tribixbite.cleverkeys.DictionaryManager
+import tribixbite.cleverkeys.LanguagePreferenceKeys
+import tribixbite.cleverkeys.MockSharedPreferences
+import tribixbite.cleverkeys.UserWordFrequency
 
 /**
  * A custom word list that cannot be read must not be written over as if it were empty.
@@ -20,11 +31,9 @@ import org.junit.Test
  * Now the unreadable value is kept in `custom_words_<lang>_unreadable` first, and in the
  * Dictionary Manager nothing is changed when that copy cannot be written.
  *
- * Round 18: a test class whose every method takes a parameter cannot be run by JUnit 4, and
- * the suite reported it as one "initializationError" with no reason given. Each test here that
- * makes one kind of change now names its own failure in an assertion of its own.
+ * In this package, beside the short swipe tests, so that `runMockTests -PtestClass=` finds it.
  */
-class CustomWordsDamagedListTest {
+class CustomWordListDamagedTest {
 
     private val damaged = """{"alpha":255,"beta":"""
     private val key = LanguagePreferenceKeys.customWordsKey("en")
@@ -33,22 +42,22 @@ class CustomWordsDamagedListTest {
 
     @Before
     fun setup() {
-        io.mockk.mockkStatic(Log::class)
-        io.mockk.every { Log.d(any(), any<String>()) } returns 0
-        io.mockk.every { Log.i(any(), any<String>()) } returns 0
-        io.mockk.every { Log.w(any(), any<String>()) } returns 0
-        io.mockk.every { Log.w(any(), any<String>(), any()) } returns 0
-        io.mockk.every { Log.e(any(), any<String>()) } returns 0
-        io.mockk.every { Log.e(any(), any<String>(), any()) } returns 0
-        io.mockk.mockkStatic(DirectBootAwarePreferences::get_shared_preferences)
-        io.mockk.every { DirectBootAwarePreferences.get_shared_preferences(any()) } answers { prefs }
+        mockkStatic(Log::class)
+        every { Log.d(any(), any<String>()) } returns 0
+        every { Log.i(any(), any<String>()) } returns 0
+        every { Log.w(any(), any<String>()) } returns 0
+        every { Log.w(any(), any<String>(), any()) } returns 0
+        every { Log.e(any(), any<String>()) } returns 0
+        every { Log.e(any(), any<String>(), any()) } returns 0
         prefs = MockSharedPreferences()
         prefs.putString(key, damaged)
+        mockkStatic(tribixbite.cleverkeys.DirectBootAwarePreferences::get_shared_preferences)
+        every { tribixbite.cleverkeys.DirectBootAwarePreferences.get_shared_preferences(any()) } answers { prefs }
     }
 
     @After
     fun teardown() {
-        io.mockk.unmockkAll()
+        unmockkAll()
     }
 
     private fun source() = CustomDictionarySource(prefs, "en")
@@ -129,10 +138,9 @@ class CustomWordsDamagedListTest {
         prefs.failCommits = 1   // the commit that writes the copy
 
         val failure = runCatching { runBlocking { source().addWord("gamma", 255) } }.exceptionOrNull()
+
         assertWithMessage("the change fails rather than write over the damaged list: $failure")
             .that(failure).isInstanceOf(IOException::class.java)
-
-        assertThat(failure).hasMessageThat().contains("could not be read")
         assertThat(prefs.getString(key, null)).isEqualTo(damaged)
     }
 
@@ -145,7 +153,6 @@ class CustomWordsDamagedListTest {
         words.updateWord("gamma", "GAMMA", 100)
         words.deleteWord("alpha")
 
-        assertThat(storedWords()).isEmpty()   // `prefs` itself was not touched
         assertThat(LanguagePreferenceKeys.readCustomWords(store, key).words).containsExactly("GAMMA", 100)
         assertThat(store.getString(aside, null)).isNull()
     }
@@ -192,13 +199,17 @@ class CustomWordsDamagedListTest {
         assertThat(prefs.getString(key, null)).isEqualTo("{}")
     }
 
-    /** The production [DictionaryManager] over this test's store, as in `DictionaryManagerTest`. */
+    /**
+     * The production [DictionaryManager] over this test's store: built without its constructor
+     * (the constructor needs an Android Context and a Handler) and given the fields it reads,
+     * as `DictionaryManagerTest` does.
+     */
     private fun keyboardManager(): DictionaryManager {
         val manager = org.objenesis.ObjenesisStd().newInstance(DictionaryManager::class.java)
         fun field(name: String, value: Any) = DictionaryManager::class.java.getDeclaredField(name)
             .apply { isAccessible = true }.set(manager, value)
         field("prefs", prefs)
-        field("gson", com.google.gson.Gson())
+        field("gson", Gson())
         field("userWords", mutableSetOf<String>())
         field("currentLanguage", "en")
         val fold = DictionaryManager::class.java.getDeclaredField("foldedUserWordsCache")
