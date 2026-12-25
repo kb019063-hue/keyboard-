@@ -182,7 +182,11 @@ class KeyEventHandler(
                     if (key.getKeyevent() == KeyEvent.KEYCODE_ENTER) {
                         learningHooks?.onEditorWordBoundary(recv.getCurrentInputConnection())
                     }
-                    send_key_down_up(key.getKeyevent())
+                    val deletedCombiningMark =
+                        key.getKeyevent() == KeyEvent.KEYCODE_DEL && deleteStyledCombiningChar()
+                    if (!deletedCombiningMark) {
+                        send_key_down_up(key.getKeyevent())
+                    }
                     // Handle backspace for word prediction
                     if (key.getKeyevent() == KeyEvent.KEYCODE_DEL) {
                         // SAS-1: backspace invalidates the pending auto-space swallow
@@ -433,6 +437,7 @@ class KeyEventHandler(
         // the period early or make the delta negative and never fire it at all.
         val currentTime = android.os.SystemClock.uptimeMillis()
         var textToCommit = text
+        val fontStyle = activeTextFontStyle()
         // SAS-1: set when sentence-ending punctuation swallows the auto-space and
         // re-adds one — the fresh space is re-marked pending AFTER the commit below.
         var reMarkAutoSpaceAfterCommit = false
@@ -450,7 +455,17 @@ class KeyEventHandler(
             val textBefore = conn.getTextBeforeCursor(2, 0)
             val spacePrecedesCursor = textBefore?.length == 2 && textBefore[1] == ' '
             val charBeforeSpace = textBefore?.getOrNull(0)
-            if (spacePrecedesCursor && charBeforeSpace != null && charBeforeSpace.isLetterOrDigit()) {
+            val prevIsAlnum = charBeforeSpace != null && when {
+                charBeforeSpace.isLetterOrDigit() -> true
+                TextFontStyle.reverseCodePointToPlain(charBeforeSpace.code)?.isLetterOrDigit() == true -> true
+                charBeforeSpace.isLowSurrogate() || TextFontStyle.isCombiningMark(charBeforeSpace) -> {
+                    val wider = conn.getTextBeforeCursor(3, 0)?.toString()
+                    wider != null && wider.length >= 2 &&
+                        TextFontStyle.reverseToPlain(wider.dropLast(1)).lastOrNull()?.isLetterOrDigit() == true
+                }
+                else -> false
+            }
+            if (spacePrecedesCursor && prevIsAlnum) {
                 // Delete the previous space and insert ". "
                 deleteBeforeCursor(conn, 1)
                 textToCommit = ". "
@@ -542,10 +557,11 @@ class KeyEventHandler(
         // below (autocap/handle_text_typed) still sees the bare char — the space is an
         // editor-text repair, not a typed character (the word context was already
         // committed at suggestion time).
-        val repairOwedSpace = owedTrailingSpaceWord != null &&
+        val expectedOwedWord = owedTrailingSpaceWord?.let { TextFontStyle.apply(it, fontStyle) }
+        val repairOwedSpace = expectedOwedWord != null &&
             text.length == 1 && text[0].isLetterOrDigit() &&
-            conn.getTextBeforeCursor(owedTrailingSpaceWord.length, 0)?.toString() ==
-            owedTrailingSpaceWord
+            conn.getTextBeforeCursor(expectedOwedWord.length, 0)?.toString() ==
+            expectedOwedWord
         if (owedTrailingSpaceWord != null && BuildConfig.ENABLE_VERBOSE_LOGGING) {
             Log.d(
                 TAG,
@@ -558,16 +574,52 @@ class KeyEventHandler(
             )
         }
 
-        conn.commitText(if (repairOwedSpace) " $textToCommit" else textToCommit, 1)
+        val plainCommit = if (repairOwedSpace) " $textToCommit" else textToCommit
+        val editorCommit = if (fontStyle == TextFontStyle.Style.NORMAL) {
+            plainCommit
+        } else {
+            TextFontStyle.apply(plainCommit.toString(), fontStyle)
+        }
+        conn.commitText(editorCommit, 1)
         if (reMarkAutoSpaceAfterCommit) {
             // SAS-1: fixes the v1.2.7 clobber where the chain flag was set BEFORE the
             // unconditional clear above and thus never survived — mark AFTER commit.
             recv.markAutoSpacePending(
-                if (preCommitPos >= 0) preCommitPos + textToCommit.length else -1
+                if (preCommitPos >= 0) preCommitPos + editorCommit.length else -1
             )
         }
+        // Keep autocap, prediction, and learning on plain ASCII even when stylized Unicode is sent.
         autocap.typed(textToCommit)
         recv.handle_text_typed(textToCommit.toString())
+    }
+
+    /** Active Unicode text font style after auto-suspending in sensitive/terminal/inline editors. */
+    private fun activeTextFontStyle(): TextFontStyle.Style {
+        val selected = TextFontStyle.parse(Config.globalConfig().text_font_style)
+        val inputType = recv.getCurrentEditorInfo()?.inputType ?: 0
+        return TextFontStyle.effectiveStyle(
+            selected = selected,
+            inputType = inputType,
+            isTerminalEditor = isTerminalStyleEditor(),
+            isInlineField = isInlineFieldActive(),
+        )
+    }
+
+    /**
+     * When a combining-mark style (strikethrough/underline) is active, remove the base character
+     * and its combining mark together in one Backspace tap instead of leaving the unstyled letter.
+     */
+    private fun deleteStyledCombiningChar(): Boolean {
+        if (!activeTextFontStyle().usesCombiningMark) return false
+        val conn = recv.getCurrentInputConnection() ?: return false
+        val before = runCatching { conn.getTextBeforeCursor(2, 0) }.getOrNull() ?: return false
+        if (before.length == 2 && TextFontStyle.isCombiningMark(before[1]) &&
+            !before[0].isWhitespace() && !before[0].isSurrogate()
+        ) {
+            deleteBeforeCursor(conn, 2)
+            return true
+        }
+        return false
     }
 
     /** Characters that should attach to the previous word (smart punctuation).
@@ -702,17 +754,18 @@ class KeyEventHandler(
         if (swipedWord.isEmpty()) return false
 
         val conn = recv.getCurrentInputConnection() ?: return false
+        val editorSwipedWord = TextFontStyle.apply(swipedWord, activeTextFontStyle())
 
         // Read text before cursor to verify the swiped word is still there
         // and check for trailing auto-space (inserted by auto_space_after_suggestion)
-        val beforeCursor = conn.getTextBeforeCursor(swipedWord.length + 1, 0)?.toString() ?: ""
+        val beforeCursor = conn.getTextBeforeCursor(editorSwipedWord.length + 1, 0)?.toString() ?: ""
         val charsToDelete = when {
-            // Word + trailing auto-space: "hello " → delete 6 chars
-            beforeCursor.length > swipedWord.length &&
+            // Word + trailing auto-space: "hello " → delete 6 chars (or full styled UTF-16 length + 1)
+            beforeCursor.length > editorSwipedWord.length &&
                 beforeCursor.endsWith(" ") &&
-                beforeCursor.dropLast(1).endsWith(swipedWord) -> swipedWord.length + 1
-            // Word without trailing space: "hello" → delete 5 chars
-            beforeCursor.endsWith(swipedWord) -> swipedWord.length
+                beforeCursor.dropLast(1).endsWith(editorSwipedWord) -> editorSwipedWord.length + 1
+            // Word without trailing space: "hello" → delete 5 chars (or full styled UTF-16 length)
+            beforeCursor.endsWith(editorSwipedWord) -> editorSwipedWord.length
             // Text changed since swipe (cursor moved, user typed) — don't undo
             else -> return false
         }
@@ -745,23 +798,27 @@ class KeyEventHandler(
         if (correctedWord.isEmpty()) return false
 
         val conn = recv.getCurrentInputConnection() ?: return false
+        val fontStyle = activeTextFontStyle()
+        val editorCorrectedWord = TextFontStyle.apply(correctedWord, fontStyle)
+        val editorOriginalWord = TextFontStyle.apply(originalWord, fontStyle)
 
         // Verify the corrected word is still at cursor position (handles cursor-move edge case)
-        val beforeCursor = conn.getTextBeforeCursor(correctedWord.length + 1, 0)?.toString() ?: ""
+        val beforeCursor = conn.getTextBeforeCursor(editorCorrectedWord.length + 1, 0)?.toString() ?: ""
         val charsToDelete = when {
-            // Word + trailing auto-space: "the " → delete 4 chars
-            beforeCursor.length > correctedWord.length &&
+            // Word + trailing auto-space: "the " → delete 4 chars (or full styled UTF-16 length + 1)
+            beforeCursor.length > editorCorrectedWord.length &&
                 beforeCursor.endsWith(" ") &&
-                beforeCursor.dropLast(1).endsWith(correctedWord) -> correctedWord.length + 1
-            // Word without trailing space: "the" → delete 3 chars
-            beforeCursor.endsWith(correctedWord) -> correctedWord.length
+                beforeCursor.dropLast(1).endsWith(editorCorrectedWord) -> editorCorrectedWord.length + 1
+            // Word without trailing space: "the" → delete 3 chars (or full styled UTF-16 length)
+            beforeCursor.endsWith(editorCorrectedWord) -> editorCorrectedWord.length
             // Text changed since autocorrect (cursor moved, user typed more) — don't undo
             else -> return false
         }
 
         // Replace corrected word with original, preserving trailing space if present
         deleteBeforeCursor(conn, charsToDelete)
-        val replacement = if (charsToDelete > correctedWord.length) "$originalWord " else originalWord
+        val keepSpace = charsToDelete > editorCorrectedWord.length
+        val replacement = if (keepSpace) "$editorOriginalWord " else editorOriginalWord
         conn.commitText(replacement, 1)
 
         // Clear all undo state to prevent double-undo
@@ -771,7 +828,7 @@ class KeyEventHandler(
         // W2: the correction was rejected. Roll it back and — when the restored word is complete
         // (trailing space kept) — learn the original instead, as the bar-tap undo does.
         learningHooks?.onAutocorrectUndone(
-            correctedWord, originalWord, originalCompleted = charsToDelete > correctedWord.length
+            correctedWord, originalWord, originalCompleted = keepSpace
         )
         recv.handle_backspace()
         return true

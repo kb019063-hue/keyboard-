@@ -1399,8 +1399,17 @@ class CleverKeysService : InputMethodService(),
             MoreToolsPanel.Key.EMOJI,
             MoreToolsPanel.Key.CLIPBOARD,
             MoreToolsPanel.Key.THEME,
-            MoreToolsPanel.Key.SETTINGS -> Unit
+            MoreToolsPanel.Key.SETTINGS,
+            MoreToolsPanel.Key.FONTS -> Unit
         }
+    }
+
+    /** Persist the selected Unicode text font and update the live Config snapshot immediately. */
+    fun setTextFontStyle(style: TextFontStyle.Style) {
+        DirectBootAwarePreferences.get_shared_preferences(this).edit()
+            .putString(TextFontStyle.PREF_KEY, style.id)
+            .apply()
+        _config?.text_font_style = style.id
     }
 
     /** Move the shrunken keyboard to the other edge (`one_handed_side` command). */

@@ -121,6 +121,8 @@ class KeyboardReceiver(
     private var emojiPane: ViewGroup? = null
     /** The tools panel (2026-11-09), reused across opens like the panes above. */
     private var toolsPanel: View? = null
+    /** The Unicode fonts picker opened from the tools panel (2026-12-24). */
+    private var fontsPanel: View? = null
     private var contentPaneContainer: android.widget.FrameLayout? = null
     private var topPane: android.widget.FrameLayout? = null
     private var scrollView: android.widget.HorizontalScrollView? = null
@@ -133,7 +135,7 @@ class KeyboardReceiver(
     // Track which pane is currently visible for toggle behavior
     private var currentPaneType: PaneType = PaneType.NONE
 
-    private enum class PaneType { NONE, EMOJI, CLIPBOARD, GIF, TOOLS }
+    private enum class PaneType { NONE, EMOJI, CLIPBOARD, GIF, TOOLS, FONTS }
 
     // #41: Emoji search manager (uses suggestion bar for status display)
     private var emojiSearchManager: EmojiSearchManager? = null
@@ -281,6 +283,7 @@ class KeyboardReceiver(
         PaneType.CLIPBOARD -> ClipboardPanePolicy.PaneKind.CLIPBOARD
         PaneType.GIF -> ClipboardPanePolicy.PaneKind.GIF
         PaneType.TOOLS -> ClipboardPanePolicy.PaneKind.TOOLS
+        PaneType.FONTS -> ClipboardPanePolicy.PaneKind.FONTS
     }
 
     /**
@@ -475,6 +478,38 @@ class KeyboardReceiver(
                 context.startActivity(Intent(context, SettingsActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
+            MoreToolsPanel.Key.FONTS -> {
+                val container = contentPaneContainer ?: return
+                showFontsPanel(container)
+            }
+        }
+    }
+
+    /** Host the Unicode fonts picker in the content-pane slot, opened from Tools. */
+    private fun showFontsPanel(container: android.widget.FrameLayout) {
+        val theme = keyboardView.getTheme()
+        val panel = (fontsPanel as? FontsPanelView)?.takeIf { it.isBuiltFor(theme) }
+            ?: FontsPanelView(context, theme).also {
+                fontsPanel = it
+                it.setOnBack {
+                    val host = contentPaneContainer ?: return@setOnBack
+                    showToolsPanel(host)
+                }
+                it.setOnClose { handle_event_key(KeyValue.Event.SWITCH_BACK_TOOLS) }
+            }
+
+        container.removeAllViews()
+        (panel.parent as? ViewGroup)?.removeView(panel)
+        panel.layoutParams = paneLayoutParams(clipboardHeight())
+        container.addView(panel)
+        showContentPane(height = clipboardHeight(), hideKeys = true)
+        currentPaneType = PaneType.FONTS
+
+        val active = TextFontStyle.parse(Config.globalConfig().text_font_style)
+        panel.bind(active) { chosen ->
+            keyboard2.setTextFontStyle(chosen)
+            // Owner choice (2026-12-24): select and jump straight back to typing.
+            handle_event_key(KeyValue.Event.SWITCH_BACK_TOOLS)
         }
     }
 

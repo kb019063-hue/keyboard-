@@ -55,18 +55,19 @@ object MoreToolsPanel {
         CLIPBOARD,
         THEME,
         SETTINGS,
+        FONTS,
     }
 
     /** Keys that carry an on/off state. Everything else is a launcher. */
     val SWITCHES: List<Key> = listOf(Key.INCOGNITO, Key.FLOATING, Key.SPLIT, Key.ONE_HANDED, Key.SOUND)
 
     /** Keys that open something and close the panel behind them. */
-    val LAUNCHERS: List<Key> = listOf(Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS)
+    val LAUNCHERS: List<Key> = listOf(Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS, Key.FONTS)
 
     /**
      * The panel's contents, in display order: [SWITCHES] then [LAUNCHERS].
      *
-     * Nine cells on a 4-column grid is 3 rows, the last holding one cell — deliberately the same
+     * Ten cells on a 4-column grid is 3 rows, the last holding two cells — deliberately the same
      * ragged tail Gboard's panel has, rather than padding the grid to twelve with tools that do
      * not exist. [gridRows] supplies the empty cells the view needs.
      */
@@ -99,7 +100,7 @@ object MoreToolsPanel {
             Key.SPLIT -> split
             Key.ONE_HANDED -> oneHanded
             Key.SOUND -> sound
-            Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS -> false
+            Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS, Key.FONTS -> false
         }
 
         /**
@@ -118,7 +119,7 @@ object MoreToolsPanel {
             Key.SPLIT -> copy(split = value)
             Key.ONE_HANDED -> copy(oneHanded = value)
             Key.SOUND -> copy(sound = value)
-            Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS -> this
+            Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS, Key.FONTS -> this
         }
     }
 
