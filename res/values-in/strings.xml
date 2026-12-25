@@ -1539,6 +1539,7 @@
     <string name="extra_keys_group_combining_characters">Karakter Gabungan</string>
     <string name="extra_keys_group_functions">Fungsi</string>
     <string name="short_swipe_toast_all_reset">Semua kustomisasi disetel ulang</string>
+    <string name="short_swipe_save_failed">Gesekan singkat tidak disimpan: file tidak dapat ditulis</string>
     <string name="short_swipe_toast_mapped">%1$s dipetakan → \"%2$s\" (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Menampilkan pemetaan tata letak yang ada + pemetaan kustom</string>
     <string name="short_swipe_dialog_hint_no_layout">Ketuk arah untuk menambah atau mengedit gestur geser pendek</string>

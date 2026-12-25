@@ -546,6 +546,20 @@ class DictionaryManagerTest {
     }
 
     @Test
+    fun `a damaged stored list is kept beside the key when the keyboard adds a word`() {
+        val damaged = """{"alpha":255,"beta":"""
+        savedStrings["custom_words_en"] = damaged
+        val manager = buildManager(existingWords = damaged)
+        assertThat(manager.isUserWord("alpha")).isFalse()
+
+        manager.addUserWord("zeb")
+
+        assertWithMessage("the list that could not be read is kept")
+            .that(savedStrings["custom_words_en_unreadable"]).isEqualTo(damaged)
+        assertThat(storedWords()).containsExactly("zeb", 255)
+    }
+
+    @Test
     fun `dictionary manager custom source carries the level through add, rename and delete`() {
         kotlinx.coroutines.runBlocking {
             val source = CustomDictionarySource(mockPrefs, "en")

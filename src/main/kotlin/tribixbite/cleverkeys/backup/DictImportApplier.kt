@@ -3,7 +3,6 @@ package tribixbite.cleverkeys.backup
 import android.content.SharedPreferences
 import android.util.Log
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import tribixbite.cleverkeys.LanguagePreferenceKeys
 import tribixbite.cleverkeys.SwipePriority
 import java.io.IOException
@@ -21,7 +20,6 @@ object DictImportApplier {
 
     private const val TAG = "DictImportApplier"
     private val gson = Gson()
-    private val mapType = object : TypeToken<MutableMap<String, Int>>() {}.type
 
     /**
      * Returns count summary as `Pair<customApplied, disabledApplied>`.
@@ -48,9 +46,13 @@ object DictImportApplier {
         // the SAME editor so commit() is atomic across all languages.
         for ((lang, words) in plan.mergedCustomWordsByLang) {
             val key = LanguagePreferenceKeys.customWordsKey(lang)
-            val existing: MutableMap<String, Int> = try {
-                gson.fromJson(prefs.getString(key, "{}"), mapType) ?: mutableMapOf()
-            } catch (_: Exception) { mutableMapOf() }
+            val stored = LanguagePreferenceKeys.readCustomWords(prefs, key)
+            val existing: MutableMap<String, Int> = stored.words
+            // A list that cannot be read is kept beside the key before it is replaced. Until
+            // round 17 the import took it for an empty list and wrote over it.
+            LanguagePreferenceKeys.damagedCustomWordsKey(key, stored)?.let { aside ->
+                editor.putString(aside, stored.json)
+            }
 
             for ((word, freq) in words) {
                 val lw = LangWord(lang, word)
@@ -108,11 +110,6 @@ object DictImportApplier {
     }
 
     /** The stored custom-word keys of [lang] (a language the plan carries no words for). */
-    private fun readCustomWordKeys(prefs: SharedPreferences, lang: String): Set<String> = try {
-        gson.fromJson<MutableMap<String, Int>>(
-            prefs.getString(LanguagePreferenceKeys.customWordsKey(lang), "{}"), mapType
-        )?.keys ?: emptySet()
-    } catch (_: Exception) {
-        emptySet()
-    }
+    private fun readCustomWordKeys(prefs: SharedPreferences, lang: String): Set<String> =
+        LanguagePreferenceKeys.readCustomWords(prefs, lang).words.keys
 }

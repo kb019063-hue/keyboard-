@@ -1768,6 +1768,7 @@ tasks.register('runMockTests', JavaExec) {
     // normalization end-to-end + the 0-mapping-REPLACE-must-not-clear guard.
     'tribixbite.cleverkeys.customization.ShortSwipeImportSemanticsTest',
     'tribixbite.cleverkeys.customization.ShortSwipeChangeListenerTest',
+    'tribixbite.cleverkeys.customization.ShortSwipeSaveFailureTest',
     'tribixbite.cleverkeys.TestKeyboardSectionTest',
     // B-2 (2026-09-06 audit): SwipePrunerTest deleted with the ADR-011-orphan SwipePruner.
     'tribixbite.cleverkeys.PrivacyManagerTest',

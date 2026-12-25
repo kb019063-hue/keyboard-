@@ -42,7 +42,9 @@ import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tribixbite.cleverkeys.customization.*
 import tribixbite.cleverkeys.theme.CleverKeysTheme
 import android.graphics.Typeface
@@ -190,8 +192,10 @@ fun ShortSwipeCustomizationScreenV4(onBack: () -> Unit) {
                     IconButton(
                         onClick = {
                             scope.launch {
-                                manager.resetAll()
-                                Toast.makeText(context, R.string.short_swipe_toast_all_reset, Toast.LENGTH_SHORT).show()
+                                val outcome = withContext(Dispatchers.IO) { manager.deleteAllMappings() }
+                                toastSaveOutcome(
+                                    context, outcome, context.getString(R.string.short_swipe_toast_all_reset)
+                                )
                             }
                         }
                     ) {
@@ -327,7 +331,10 @@ fun ShortSwipeCustomizationScreenV4(onBack: () -> Unit) {
                 },
                 onDeleteMapping = { direction ->
                     scope.launch {
-                        manager.removeMapping(keyCode, direction)
+                        val outcome = withContext(Dispatchers.IO) { manager.deleteMapping(keyCode, direction) }
+                        if (outcome == ShortSwipeCustomizationManager.SaveOutcome.FAILED) {
+                            toastSaveOutcome(context, outcome, "")
+                        }
                     }
                 }
             )

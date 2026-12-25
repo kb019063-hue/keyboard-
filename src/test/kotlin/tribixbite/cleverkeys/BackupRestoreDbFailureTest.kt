@@ -432,6 +432,24 @@ class BackupRestoreDbFailureTest {
     }
 
     @Test
+    fun dictionaryImport_overADamagedStoredList_keepsTheDamagedList() {
+        // Until round 17 an unreadable list was taken for an empty one and written over.
+        val damaged = """{"old":255,"more":"""
+        prefs.edit().putString("custom_words_en", damaged).commit()
+        val plan = DictImportPlanBuilder.fromJson(
+            String(dictionariesBytes(), Charsets.UTF_8), emptyMap(), emptyMap()
+        )
+
+        val result = newManager().applyDictImportPlan(plan, emptySet(), emptySet(), prefs)
+
+        assertEquals(1, result.userWordsImported)
+        assertEquals("the list that could not be read is kept", damaged, prefs.getString("custom_words_en_unreadable", null))
+        val saved = com.google.gson.JsonParser.parseString(prefs.getString("custom_words_en", null)).asJsonObject
+        assertTrue(saved.has("gamma"))
+        assertFalse(saved.has("old"))
+    }
+
+    @Test
     fun fullBackupImport_allSectionsSucceed_appliesSettingsSection() {
         // Control for the two rollback tests: without a failure the SAME config really does
         // write the pref, so "restored to the snapshot" is a rollback and not a no-op.

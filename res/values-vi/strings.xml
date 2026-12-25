@@ -1555,6 +1555,7 @@
     <string name="extra_keys_group_combining_characters">Ký tự kết hợp</string>
     <string name="extra_keys_group_functions">Phím chức năng</string>
     <string name="short_swipe_toast_all_reset">Đã đặt lại mọi tùy chỉnh</string>
+    <string name="short_swipe_save_failed">Đã không lưu vuốt ngắn: không thể ghi tệp</string>
     <string name="short_swipe_toast_mapped">Đã gán %1$s → \"%2$s\" (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Hiển thị ánh xạ sẵn có của bố cục + ánh xạ tùy chỉnh</string>
     <string name="short_swipe_dialog_hint_no_layout">Chạm vào một hướng để thêm hoặc sửa cử chỉ vuốt ngắn</string>

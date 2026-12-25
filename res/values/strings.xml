@@ -2095,6 +2095,7 @@
     <string name="extra_keys_group_combining_characters">Combining Characters</string>
     <string name="extra_keys_group_functions">Functions</string>
     <string name="short_swipe_toast_all_reset">All customizations reset</string>
+    <string name="short_swipe_save_failed">Short swipe not saved: the file could not be written</string>
     <string name="short_swipe_toast_mapped">Mapped %1$s → \"%2$s\" (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Shows existing layout mappings + custom mappings</string>
     <string name="short_swipe_dialog_hint_no_layout">Tap a direction to add or edit a short swipe gesture</string>

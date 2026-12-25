@@ -62,6 +62,14 @@ class ShortSwipeChangeListenerTest {
     private fun mapping(key: String, dir: SwipeDirection) = ShortSwipeMapping.textInput(key, dir, "@", "@")
 
     @Test
+    fun aResetThatIsSavedStillNotifies() = runBlocking {
+        manager.setMapping(mapping("a", SwipeDirection.NE))
+        assertWithMessage("the reset was saved").that(manager.resetAll()).isTrue()
+        assertWithMessage("setMapping, then resetAll").that(calls).isEqualTo(2)
+        assertThat(manager.getAllMappings()).isEmpty()
+    }
+
+    @Test
     fun everyPersistedMutationNotifies() = runBlocking {
         manager.setMapping(mapping("a", SwipeDirection.NE))
         assertWithMessage("setMapping").that(calls).isEqualTo(1)

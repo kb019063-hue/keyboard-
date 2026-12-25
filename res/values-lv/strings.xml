@@ -1610,6 +1610,7 @@
     <string name="extra_keys_group_combining_characters">Kombinējamās rakstzīmes</string>
     <string name="extra_keys_group_functions">Funkcijas</string>
     <string name="short_swipe_toast_all_reset">Visi pielāgojumi atiestatīti</string>
+    <string name="short_swipe_save_failed">Īsā vilkšana netika saglabāta: failu neizdevās ierakstīt</string>
     <string name="short_swipe_toast_mapped">Piešķirts: %1$s → “%2$s” (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Rāda esošos izkārtojuma piešķīrumus + pielāgotos piešķīrumus</string>
     <string name="short_swipe_dialog_hint_no_layout">Pieskarieties virzienam, lai pievienotu vai rediģētu īsā vilkuma žestu</string>

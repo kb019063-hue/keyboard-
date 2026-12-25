@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import java.util.Locale
 
 /**
@@ -101,17 +100,10 @@ class DictionaryManager(private val context: Context) {
             val targetKey = LanguagePreferenceKeys.customWordsKey(migrationLang)
 
             // Load any existing words in the new format
-            val existingJson = prefs.getString(targetKey, null)
-            val existingWords: MutableMap<String, Int> = if (existingJson != null) {
-                try {
-                    val type = object : TypeToken<MutableMap<String, Int>>() {}.type
-                    gson.fromJson(existingJson, type) ?: mutableMapOf()
-                } catch (e: Exception) {
-                    mutableMapOf()
-                }
-            } else {
-                mutableMapOf()
-            }
+            val stored = LanguagePreferenceKeys.readCustomWords(prefs, targetKey)
+            val existingWords: MutableMap<String, Int> = stored.words
+            // A list that cannot be read is kept beside the key before it is replaced (round 17).
+            val damagedKey = LanguagePreferenceKeys.damagedCustomWordsKey(targetKey, stored)
 
             // Merge legacy words (don't overwrite existing words with same key)
             var migratedCount = 0
@@ -126,9 +118,10 @@ class DictionaryManager(private val context: Context) {
             }
 
             // Save merged words to new format
-            prefs.edit()
-                .putString(targetKey, gson.toJson(existingWords))
-                .apply()
+            prefs.edit().apply {
+                damagedKey?.let { putString(it, stored.json) }
+                putString(targetKey, gson.toJson(existingWords))
+            }.apply()
 
             // Clear legacy data after successful migration
             legacyPrefs.edit()
@@ -320,14 +313,9 @@ class DictionaryManager(private val context: Context) {
 
     /** The stored word→frequency map for [key], freshly read; empty on absence or parse failure. */
     private fun readStoredWordMap(key: String): Map<String, Int> {
-        val jsonString = prefs.getString(key, null) ?: return emptyMap()
-        return try {
-            val type = object : TypeToken<MutableMap<String, Int>>() {}.type
-            gson.fromJson<MutableMap<String, Int>>(jsonString, type) ?: emptyMap()
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to parse custom words JSON", e)
-            emptyMap()
-        }
+        val stored = LanguagePreferenceKeys.readCustomWords(prefs, key)
+        if (stored.damaged) Log.e(TAG, "The custom words in $key could not be read")
+        return stored.words
     }
 
     /**
@@ -359,7 +347,8 @@ class DictionaryManager(private val context: Context) {
         clearStored: Boolean = false,
     ): Set<String> {
         val key = getCustomWordsKey()
-        val stored: Map<String, Int> = if (clearStored) emptyMap() else readStoredWordMap(key)
+        val read = LanguagePreferenceKeys.readCustomWords(prefs, key)
+        val stored: Map<String, Int> = if (clearStored) emptyMap() else read.words
         val merged = LinkedHashSet(stored.keys).apply {
             addAll(added)
             removeAll(removed)
@@ -370,6 +359,11 @@ class DictionaryManager(private val context: Context) {
         }
         val wordsMap = merged.associateWith { stored[it] ?: UserWordFrequency.DEFAULT }
         val editor = prefs.edit().putString(key, gson.toJson(wordsMap))
+        // A list that cannot be read is kept beside the key before it is replaced (round 17).
+        // Nothing to replace when the user asked for the whole list to be cleared.
+        if (!clearStored) {
+            LanguagePreferenceKeys.damagedCustomWordsKey(key, read)?.let { editor.putString(it, read.json) }
+        }
         // A word that leaves the store leaves its swipe priority too (same editor, so the two
         // keys can never disagree on disk): re-adding it later starts at NORMAL.
         val priorityKey = LanguagePreferenceKeys.swipePriorityKey(currentLanguage)

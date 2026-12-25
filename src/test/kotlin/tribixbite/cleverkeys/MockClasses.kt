@@ -13,8 +13,14 @@ import android.content.res.Resources
  * Mock SharedPreferences for testing
  */
 class MockSharedPreferences : SharedPreferences {
-    
+
     private val data = mutableMapOf<String, Any?>()
+
+    /**
+     * How many of the next commits change the values but report that the write failed, as
+     * SharedPreferences does when the disk is full. For testing the failure paths.
+     */
+    var failCommits = 0
     private val listeners = mutableSetOf<SharedPreferences.OnSharedPreferenceChangeListener>()
     
     override fun getAll(): Map<String, *> = data.toMap()
@@ -88,9 +94,14 @@ class MockSharedPreferences : SharedPreferences {
         }
         
         override fun commit(): Boolean {
+            val changed = pending.keys.toList()
             data.putAll(pending)
             pending.clear()
-            notifyListeners()
+            notifyListeners(changed)
+            if (failCommits > 0) {
+                failCommits--
+                return false
+            }
             return true
         }
         
@@ -98,9 +109,9 @@ class MockSharedPreferences : SharedPreferences {
             commit()
         }
         
-        private fun notifyListeners() {
+        private fun notifyListeners(changed: List<String>) {
             listeners.forEach { listener ->
-                pending.keys.forEach { key ->
+                changed.forEach { key ->
                     listener.onSharedPreferenceChanged(this@MockSharedPreferences, key)
                 }
             }

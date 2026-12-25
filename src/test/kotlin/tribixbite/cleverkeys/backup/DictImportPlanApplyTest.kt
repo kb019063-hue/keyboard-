@@ -3,6 +3,7 @@ package tribixbite.cleverkeys.backup
 import android.content.SharedPreferences
 import android.util.Log
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import io.mockk.*
 import org.junit.After
 import org.junit.Before
@@ -139,6 +140,26 @@ class DictImportPlanApplyTest {
         val failure = runCatching { DictImportApplier.apply(plan, emptySet(), emptySet(), prefs) }.exceptionOrNull()
 
         assertThat(failure).isInstanceOf(java.io.IOException::class.java)
+    }
+
+    @Test
+    fun apply_damagedStoredList_isKeptBesideTheKeyBeforeItIsReplaced() {
+        // Until round 17 an unreadable list was taken for an empty one and written over.
+        every { prefs.getString("custom_words_en", any()) } returns """{"alpha":255,"beta":"""
+        val plan = DictImportPlan(
+            sourceVersion = "2.0.0",
+            perLanguage = mapOf("en" to LangChanges(mapOf("foo" to 1), emptyList())),
+            mergedCustomWordsByLang = mapOf("en" to mapOf("foo" to 1)),
+            mergedDisabledWordsByLang = emptyMap(),
+        )
+        val writes = captureWrites()
+
+        DictImportApplier.apply(plan, emptySet(), emptySet(), prefs)
+
+        assertThat(writes["custom_words_en_unreadable"]).isEqualTo("""{"alpha":255,"beta":""")
+        val saved = com.google.gson.JsonParser.parseString(writes.getValue("custom_words_en")).asJsonObject
+        assertThat(saved.keySet()).containsExactly("foo")
+        verify(exactly = 1) { editor.commit() }
     }
 
     // ── user swipe priority (2026-10-08) ─────────────────────────────────────────

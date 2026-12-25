@@ -151,8 +151,9 @@ private fun SubkeyAssignScreen(request: SubkeyAssignRequest, onDone: () -> Unit)
             onDismiss = { if (startWithPalette) onDone() else palette = null },
             onMappingSelected = { selection ->
                 scope.launch {
-                    ShortSwipeAssignment.apply(context, manager, request.keyCode, request.direction, selection)
-                    onDone()
+                    val saved = ShortSwipeAssignment.apply(context, manager, request.keyCode, request.direction, selection)
+                    // A change that could not be saved keeps its editor open, with the message.
+                    if (saved != ShortSwipeCustomizationManager.SaveOutcome.FAILED) onDone()
                 }
             },
             subtitle = title,
@@ -196,8 +197,8 @@ private fun SubkeyAssignScreen(request: SubkeyAssignRequest, onDone: () -> Unit)
                     OutlinedButton(
                         onClick = {
                             scope.launch {
-                                ShortSwipeAssignment.restoreDefault(context, manager, request.keyCode, request.direction)
-                                onDone()
+                                val saved = ShortSwipeAssignment.restoreDefault(context, manager, request.keyCode, request.direction)
+                                if (saved != ShortSwipeCustomizationManager.SaveOutcome.FAILED) onDone()
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -207,10 +208,10 @@ private fun SubkeyAssignScreen(request: SubkeyAssignRequest, onDone: () -> Unit)
                     OutlinedButton(
                         onClick = {
                             scope.launch {
-                                ShortSwipeAssignment.remove(
+                                val saved = ShortSwipeAssignment.remove(
                                     context, manager, request.keyCode, request.direction, request.hasDefault
                                 )
-                                onDone()
+                                if (saved != ShortSwipeCustomizationManager.SaveOutcome.FAILED) onDone()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),

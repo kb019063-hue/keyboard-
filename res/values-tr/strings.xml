@@ -1574,6 +1574,7 @@
     <string name="extra_keys_group_combining_characters">Birleştirici Karakterler</string>
     <string name="extra_keys_group_functions">İşlevler</string>
     <string name="short_swipe_toast_all_reset">Tüm özelleştirmeler sıfırlandı</string>
+    <string name="short_swipe_save_failed">Kısa kaydırma kaydedilmedi: dosya yazılamadı</string>
     <string name="short_swipe_toast_mapped">%1$s → \"%2$s\" atandı (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Mevcut düzen atamalarını + özel atamaları gösterir</string>
     <string name="short_swipe_dialog_hint_no_layout">Kısa kaydırma hareketi eklemek veya düzenlemek için bir yöne dokunun</string>

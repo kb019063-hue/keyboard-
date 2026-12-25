@@ -1525,6 +1525,7 @@
     <string name="extra_keys_group_combining_characters">组合字符</string>
     <string name="extra_keys_group_functions">功能键</string>
     <string name="short_swipe_toast_all_reset">已重置所有自定义</string>
+    <string name="short_swipe_save_failed">短滑未保存：无法写入该文件</string>
     <string name="short_swipe_toast_mapped">已映射：%1$s → “%2$s”（%3$s）</string>
     <string name="short_swipe_dialog_hint_with_layout">显示布局已有映射 + 自定义映射</string>
     <string name="short_swipe_dialog_hint_no_layout">点按一个方向以添加或编辑短滑动手势</string>

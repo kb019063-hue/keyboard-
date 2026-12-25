@@ -1645,6 +1645,7 @@
     <string name="extra_keys_group_combining_characters">Znaki łączące</string>
     <string name="extra_keys_group_functions">Funkcje</string>
     <string name="short_swipe_toast_all_reset">Zresetowano wszystkie dostosowania</string>
+    <string name="short_swipe_save_failed">Krótkie przeciągnięcie nie zostało zapisane: nie udało się zapisać pliku</string>
     <string name="short_swipe_toast_mapped">Przypisano %1$s → „%2$s” (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Pokazuje przypisania z układu + własne przypisania</string>
     <string name="short_swipe_dialog_hint_no_layout">Dotknij kierunku, aby dodać lub edytować krótki gest</string>

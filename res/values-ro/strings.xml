@@ -1626,6 +1626,7 @@
     <string name="extra_keys_group_combining_characters">Caractere combinate</string>
     <string name="extra_keys_group_functions">Funcții</string>
     <string name="short_swipe_toast_all_reset">Toate personalizările au fost resetate</string>
+    <string name="short_swipe_save_failed">Glisarea scurtă nu a fost salvată: fișierul nu a putut fi scris</string>
     <string name="short_swipe_toast_mapped">Asociat %1$s → „%2$s” (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Afișează asocierile existente ale aranjamentului + asocierile personalizate</string>
     <string name="short_swipe_dialog_hint_no_layout">Atingeți o direcție pentru a adăuga sau edita un gest de glisare scurtă</string>

@@ -1563,6 +1563,7 @@
     <string name="extra_keys_group_combining_characters">Combinerende tekens</string>
     <string name="extra_keys_group_functions">Functies</string>
     <string name="short_swipe_toast_all_reset">Alle aanpassingen gereset</string>
+    <string name="short_swipe_save_failed">Korte veeg niet opgeslagen: het bestand kon niet worden geschreven</string>
     <string name="short_swipe_toast_mapped">%1$s → \'%2$s\' gekoppeld (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Toont bestaande lay-outkoppelingen + aangepaste koppelingen</string>
     <string name="short_swipe_dialog_hint_no_layout">Tik op een richting om een korte veeg toe te voegen of te bewerken</string>

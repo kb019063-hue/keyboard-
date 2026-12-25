@@ -1583,6 +1583,7 @@
     <string name="extra_keys_group_combining_characters">Kombinierende Zeichen</string>
     <string name="extra_keys_group_functions">Funktionen</string>
     <string name="short_swipe_toast_all_reset">Alle Anpassungen zurückgesetzt</string>
+    <string name="short_swipe_save_failed">Kurzswipe nicht gespeichert: Die Datei konnte nicht geschrieben werden</string>
     <string name="short_swipe_toast_mapped">%1$s → „%2$s“ zugewiesen (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Zeigt vorhandene Layout-Zuordnungen + eigene Zuordnungen</string>
     <string name="short_swipe_dialog_hint_no_layout">Auf eine Richtung tippen, um eine kurze Wischgeste hinzuzufügen oder zu bearbeiten</string>

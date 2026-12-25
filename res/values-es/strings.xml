@@ -1617,6 +1617,7 @@
     <string name="extra_keys_group_combining_characters">Caracteres combinables</string>
     <string name="extra_keys_group_functions">Funciones</string>
     <string name="short_swipe_toast_all_reset">Se restablecieron todas las personalizaciones</string>
+    <string name="short_swipe_save_failed">No se guardó el deslizamiento corto: no se pudo escribir el archivo</string>
     <string name="short_swipe_toast_mapped">Asignado: %1$s → «%2$s» (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Muestra las asignaciones de la distribución + las personalizadas</string>
     <string name="short_swipe_dialog_hint_no_layout">Toca una dirección para añadir o editar un deslizamiento corto</string>

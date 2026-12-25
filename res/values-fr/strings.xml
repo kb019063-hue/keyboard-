@@ -1609,6 +1609,7 @@
     <string name="extra_keys_group_combining_characters">Caractères combinants</string>
     <string name="extra_keys_group_functions">Fonctions</string>
     <string name="short_swipe_toast_all_reset">Toutes les personnalisations réinitialisées</string>
+    <string name="short_swipe_save_failed">Glissement court non enregistré : le fichier n\'a pas pu être écrit</string>
     <string name="short_swipe_toast_mapped">Associé : %1$s → « %2$s » (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Affiche les associations de la disposition + les associations personnalisées</string>
     <string name="short_swipe_dialog_hint_no_layout">Appuyez sur une direction pour ajouter ou modifier un glissé court</string>

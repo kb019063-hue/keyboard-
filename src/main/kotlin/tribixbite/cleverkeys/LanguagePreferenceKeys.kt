@@ -2,6 +2,10 @@ package tribixbite.cleverkeys
 
 import android.content.SharedPreferences
 import android.util.Log
+import com.google.gson.Gson
+import com.google.gson.JsonParser
+import com.google.gson.reflect.TypeToken
+import java.io.IOException
 
 /**
  * Helper for language-specific preference keys.
@@ -13,6 +17,12 @@ import android.util.Log
  */
 object LanguagePreferenceKeys {
     private const val TAG = "LanguagePreferenceKeys"
+
+    private val gson = Gson()
+    private val wordMapType = object : TypeToken<MutableMap<String, Int>>() {}.type
+
+    /** Added to a custom-words key to name the copy a damaged value is kept in. */
+    const val UNREADABLE_SUFFIX = "_unreadable"
 
     // Legacy global keys (pre-v1.1.86)
     private const val LEGACY_CUSTOM_WORDS = "custom_words"
@@ -29,6 +39,38 @@ object LanguagePreferenceKeys {
      * @return Preference key like "custom_words_en"
      */
     fun customWordsKey(languageCode: String): String = "custom_words_${languageCode.lowercase()}"
+
+    /**
+     * What a custom-words key holds, and whether it could be read. [json] is null for a key
+     * that was never written, and for one that holds something unreadable: only [damaged]
+     * tells those apart, and a damaged one must never be treated as "no words yet" — the next
+     * change would replace it and lose every word in it.
+     *
+     * Every writer of that key reads it through here first: the Dictionary Manager, the
+     * keyboard's own add-word path, the importer and the legacy migration (round 17).
+     */
+    class StoredCustomWords(val json: String?, val words: MutableMap<String, Int>, val damaged: Boolean)
+
+    fun readCustomWords(prefs: SharedPreferences, key: String): StoredCustomWords {
+        val stored = prefs.getString(key, null)
+            ?: return StoredCustomWords(null, LinkedHashMap(), false)
+        val words: MutableMap<String, Int>? = try {
+            val json = JsonParser.parseString(stored)
+            if (!json.isJsonObject) null else gson.fromJson<MutableMap<String, Int>>(json, wordMapType)
+        } catch (_: Exception) {
+            null
+        }
+        return if (words == null) StoredCustomWords(stored, LinkedHashMap(), true)
+        else StoredCustomWords(stored, words, false)
+    }
+
+    /**
+     * The key to keep a damaged custom-words value in, or null when [readCustomWords] found
+     * nothing damaged. [StoredCustomWords.json] is moved there before the key itself is
+     * replaced, so a person can still get their words back out of it.
+     */
+    fun damagedCustomWordsKey(key: String, read: StoredCustomWords): String? =
+        if (read.damaged) "$key$UNREADABLE_SUFFIX" else null
 
     /**
      * Get the disabled words preference key for a language.

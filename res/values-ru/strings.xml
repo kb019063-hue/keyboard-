@@ -1640,6 +1640,7 @@
     <string name="extra_keys_group_combining_characters">Комбинируемые символы</string>
     <string name="extra_keys_group_functions">Функции</string>
     <string name="short_swipe_toast_all_reset">Все настройки сброшены</string>
+    <string name="short_swipe_save_failed">Короткий свайп не сохранён: не удалось записать файл</string>
     <string name="short_swipe_toast_mapped">Назначено: %1$s → «%2$s» (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Показаны назначения раскладки + пользовательские назначения</string>
     <string name="short_swipe_dialog_hint_no_layout">Коснитесь направления, чтобы добавить или изменить короткий свайп</string>

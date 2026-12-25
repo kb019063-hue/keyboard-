@@ -1526,6 +1526,7 @@
     <string name="extra_keys_group_combining_characters">結合文字</string>
     <string name="extra_keys_group_functions">ファンクション</string>
     <string name="short_swipe_toast_all_reset">すべてのカスタマイズをリセットしました</string>
+    <string name="short_swipe_save_failed">短いスワイプは保存されませんでした: ファイルを書き込めませんでした</string>
     <string name="short_swipe_toast_mapped">%1$s → 「%2$s」を割り当てました(%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">既存のレイアウトの割り当て + カスタムの割り当てを表示</string>
     <string name="short_swipe_dialog_hint_no_layout">方向をタップしてショートスワイプジェスチャーを追加・編集</string>

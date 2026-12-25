@@ -1527,6 +1527,7 @@
     <string name="extra_keys_group_combining_characters">결합 문자</string>
     <string name="extra_keys_group_functions">기능 키</string>
     <string name="short_swipe_toast_all_reset">모든 사용자 지정을 초기화했습니다</string>
+    <string name="short_swipe_save_failed">짧은 스와이프가 저장되지 않았습니다: 파일을 쓸 수 없습니다</string>
     <string name="short_swipe_toast_mapped">%1$s → “%2$s” 할당됨(%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">기존 레이아웃 할당 + 사용자 정의 할당 표시</string>
     <string name="short_swipe_dialog_hint_no_layout">방향을 탭하여 짧은 스와이프 제스처 추가 또는 편집</string>

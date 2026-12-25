@@ -1,6 +1,8 @@
 package tribixbite.cleverkeys.customization
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.widget.Toast
 import tribixbite.cleverkeys.R
 import tribixbite.cleverkeys.shortSwipeActionDescription
@@ -20,7 +22,7 @@ object ShortSwipeAssignment {
         keyCode: String,
         direction: SwipeDirection,
         selection: MappingSelection,
-    ): ShortSwipeMapping {
+    ): ShortSwipeCustomizationManager.SaveOutcome {
         val mapping = ShortSwipeMapping(
             keyCode = keyCode,
             direction = direction,
@@ -29,19 +31,19 @@ object ShortSwipeAssignment {
             actionValue = selection.actionValue,   // Actual action/command
             useKeyFont = selection.useKeyFont      // Use icon font if applicable
         )
-        manager.setMapping(mapping)
+        val outcome = withContext(Dispatchers.IO) { manager.saveMapping(mapping) }
         val actionDesc = shortSwipeActionDescription(context, selection.actionType, selection.actionValue)
-        Toast.makeText(
+        toastSaveOutcome(
             context,
+            outcome,
             context.getString(
                 R.string.short_swipe_toast_mapped,
                 context.getString(direction.displayNameRes),
                 selection.displayLabel,
                 actionDesc
-            ),
-            Toast.LENGTH_SHORT
-        ).show()
-        return mapping
+            )
+        )
+        return outcome
     }
 
     /**
@@ -54,14 +56,17 @@ object ShortSwipeAssignment {
         keyCode: String,
         direction: SwipeDirection,
         hasDefault: Boolean,
-    ) {
-        if (hasDefault) manager.setMapping(ShortSwipeMapping.removal(keyCode, direction))
-        else manager.removeMapping(keyCode, direction)
-        Toast.makeText(
+    ): ShortSwipeCustomizationManager.SaveOutcome {
+        val outcome = withContext(Dispatchers.IO) {
+            if (hasDefault) manager.saveMapping(ShortSwipeMapping.removal(keyCode, direction))
+            else manager.deleteMapping(keyCode, direction)
+        }
+        toastSaveOutcome(
             context,
-            context.getString(R.string.subkey_toast_removed, context.getString(direction.displayNameRes), keyCode.uppercase()),
-            Toast.LENGTH_SHORT
-        ).show()
+            outcome,
+            context.getString(R.string.subkey_toast_removed, context.getString(direction.displayNameRes), keyCode.uppercase())
+        )
+        return outcome
     }
 
     /** Drop the custom mapping so the layout's own subkey shows again. */
@@ -70,12 +75,25 @@ object ShortSwipeAssignment {
         manager: ShortSwipeCustomizationManager,
         keyCode: String,
         direction: SwipeDirection,
-    ) {
-        manager.removeMapping(keyCode, direction)
-        Toast.makeText(
+    ): ShortSwipeCustomizationManager.SaveOutcome {
+        val outcome = withContext(Dispatchers.IO) { manager.deleteMapping(keyCode, direction) }
+        toastSaveOutcome(
             context,
-            context.getString(R.string.subkey_toast_restored, context.getString(direction.displayNameRes), keyCode.uppercase()),
-            Toast.LENGTH_SHORT
-        ).show()
+            outcome,
+            context.getString(R.string.subkey_toast_restored, context.getString(direction.displayNameRes), keyCode.uppercase())
+        )
+        return outcome
     }
+}
+
+/** The toast for an [outcome]: [successText] when the change was made, otherwise what went wrong. */
+fun toastSaveOutcome(context: Context, outcome: ShortSwipeCustomizationManager.SaveOutcome, successText: String) {
+    val message = if (outcome == ShortSwipeCustomizationManager.SaveOutcome.SAVED ||
+        outcome == ShortSwipeCustomizationManager.SaveOutcome.REMOVED
+    ) {
+        successText
+    } else {
+        context.getString(outcome.messageRes)
+    }
+    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }

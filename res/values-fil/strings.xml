@@ -1575,6 +1575,7 @@
     <string name="extra_keys_group_combining_characters">Mga Combining Character</string>
     <string name="extra_keys_group_functions">Mga Function</string>
     <string name="short_swipe_toast_all_reset">Na-reset ang lahat ng customization</string>
+    <string name="short_swipe_save_failed">Hindi na-save ang maikling swipe: hindi maisulat ang file</string>
     <string name="short_swipe_toast_mapped">Na-map ang %1$s → \"%2$s\" (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Ipinapakita ang mga kasalukuyang layout mapping + custom na mapping</string>
     <string name="short_swipe_dialog_hint_no_layout">I-tap ang isang direksyon para magdagdag o mag-edit ng maikling swipe gesture</string>

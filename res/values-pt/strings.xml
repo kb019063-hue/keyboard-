@@ -1599,6 +1599,7 @@
     <string name="extra_keys_group_combining_characters">Caracteres combinantes</string>
     <string name="extra_keys_group_functions">Funções</string>
     <string name="short_swipe_toast_all_reset">Todas as personalizações redefinidas</string>
+    <string name="short_swipe_save_failed">Deslize curto não salvo: não foi possível gravar o arquivo</string>
     <string name="short_swipe_toast_mapped">Atribuído: %1$s → “%2$s” (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Mostra os mapeamentos do layout + os personalizados</string>
     <string name="short_swipe_dialog_hint_no_layout">Toque em uma direção para adicionar ou editar um gesto de deslize curto</string>

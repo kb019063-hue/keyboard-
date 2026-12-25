@@ -1646,6 +1646,7 @@
     <string name="extra_keys_group_combining_characters">Комбіновані символи</string>
     <string name="extra_keys_group_functions">Функції</string>
     <string name="short_swipe_toast_all_reset">Усі налаштування скинуто</string>
+    <string name="short_swipe_save_failed">Короткий свайп не збережено: не вдалося записати файл</string>
     <string name="short_swipe_toast_mapped">Призначено: %1$s → «%2$s» (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Показано призначення макета + власні призначення</string>
     <string name="short_swipe_dialog_hint_no_layout">Торкніться напрямку, щоб додати або змінити короткий свайп</string>
