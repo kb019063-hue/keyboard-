@@ -2,6 +2,7 @@ package tribixbite.cleverkeys.customization
 
 import android.content.Context
 import android.util.Log
+import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import io.mockk.every
 import io.mockk.mockk
