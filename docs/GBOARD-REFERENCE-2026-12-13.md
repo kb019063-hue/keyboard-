@@ -691,7 +691,7 @@ Every item below was checked against this repository (`AndroidManifest.xml`, `Co
 **D. Typing, editing and suggestion conveniences**
 - **Keyboard-managed Undo / Redo history** (Gboard 15.0+; the fork's `undo`/`redo` commands emit `Ctrl+Z`/`Ctrl+Y` and therefore depend on the host app implementing undo)
 - **Sentence-level tap-to-undo auto-corrections** (Gboard Oct 2025 highlights every autocorrected word for later reversion; the fork supports immediate backspace-to-undo and reverting the *most recent* autocorrection only)
-- **Dedicated Text Editing D-pad pane** (arrow pad + central Select + Home/End + Cut/Copy/Paste in one panel; the fork has all those *individual* commands in `CommandRegistry` for keys/swipes/toolbar, not a dedicated pane)
+- **Dedicated Text Editing D-pad pane** — *implemented 2026-12-25*: opened from the Tools panel (`TextEditPanel.kt` / `TextEditPanelView.kt`); 3×3 directional pad (`Undo` / `▲` / `Select All`, `◄` / `Select` toggle / `►`, `Home` / `▼` / `End`) plus a bottom `Cut` / `Copy` / `Paste` / `Backspace` strip with hold-to-repeat on arrows and backspace.
 - **Personal dictionary text-expansion shortcuts** (`UserDictionary.Words.SHORTCUT`, e.g. `@@` → email; `UserDictionaryObserver.kt` queries only `WORD` and `FREQUENCY`)
 - **Smart Compose** (whole-phrase/sentence grey inline completion) & **Grammar check**
 - **Don't suggest offensive words** / voice **Block offensive words** toggles
@@ -1090,7 +1090,7 @@ not that the feature is necessarily better or worse.
 | Typing | Auto-space after punctuation | Yes | Partial (`SmartAutoSpace` handles suggestions & closers only) | Divergent |
 | Typing | Auto-switch to letters after apostrophe | Yes (16.7, Feb 2026) | No | Gboard-only |
 | Typing | Flick down on top row for numbers | Optional (16.2, Oct 2025) | No (uses 8-way short swipes & hold popovers) | Divergent |
-| Editing | Dedicated Text Editing D-pad pane | Yes | No (individual arrow/select/cut/copy/paste commands only) | Gboard-only pane |
+| Editing | Dedicated Text Editing D-pad pane | Yes | Yes, since 2026-12-25 (`TextEditPanelView`, opened from Tools) | Shared |
 | Editing | Keyboard-managed Undo / Redo history | Yes (15.0+, Mar 2025) | No (`undo`/`redo` emit host-app `Ctrl+Z`/`Ctrl+Y`) | Divergent mechanism |
 | Editing | Case cycling (lower → Title → UPPER) | Tap Shift on selected text | `case_cycle` command (`CaseCycle.kt`) | Shared capability; different trigger |
 | Autofill | Inline autofill chips (API 30+) | Yes | Yes (`InlineAutofillUtils`) | Shared |

@@ -60,6 +60,7 @@ class ClipboardPanePolicyTest {
         }
         assertFalse(ClipboardPanePolicy.keysDrawnFor(ClipboardPanePolicy.PaneKind.TOOLS, typingInPane = true))
         assertFalse(ClipboardPanePolicy.keysDrawnFor(ClipboardPanePolicy.PaneKind.FONTS, typingInPane = true))
+        assertFalse(ClipboardPanePolicy.keysDrawnFor(ClipboardPanePolicy.PaneKind.TEXT_EDIT, typingInPane = true))
     }
 
     @Test

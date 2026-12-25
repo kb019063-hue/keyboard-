@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original geometric vector icon representing text selection / cursor editing (I-beam flanked
+     by left/right carets). Matches the 24dp / 960-unit viewport and white tint convention of the
+     other ic_tool_*.xml glyphs so it adapts cleanly to every keyboard theme. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- Center I-beam -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M380,200H580V268H514V692H580V760H380V692H446V268H380V200Z" />
+    <!-- Left caret -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M280,320L120,480L280,640L328,592L216,480L328,368L280,320Z" />
+    <!-- Right caret -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M680,320L632,368L744,480L632,592L680,640L840,480L680,320Z" />
+</vector>

@@ -56,20 +56,23 @@ object MoreToolsPanel {
         THEME,
         SETTINGS,
         FONTS,
+        TEXT_EDIT,
     }
 
     /** Keys that carry an on/off state. Everything else is a launcher. */
     val SWITCHES: List<Key> = listOf(Key.INCOGNITO, Key.FLOATING, Key.SPLIT, Key.ONE_HANDED, Key.SOUND)
 
     /** Keys that open something and close the panel behind them. */
-    val LAUNCHERS: List<Key> = listOf(Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS, Key.FONTS)
+    val LAUNCHERS: List<Key> = listOf(
+        Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS, Key.FONTS, Key.TEXT_EDIT
+    )
 
     /**
      * The panel's contents, in display order: [SWITCHES] then [LAUNCHERS].
      *
-     * Ten cells on a 4-column grid is 3 rows, the last holding two cells — deliberately the same
-     * ragged tail Gboard's panel has, rather than padding the grid to twelve with tools that do
-     * not exist. [gridRows] supplies the empty cells the view needs.
+     * Eleven cells on a 4-column grid is 3 rows, the last holding three cells — deliberately the
+     * same ragged tail Gboard's panel has, rather than padding the grid to twelve with tools that
+     * do not exist. [gridRows] supplies the empty cell the view needs.
      */
     val ALL: List<Key> = SWITCHES + LAUNCHERS
 
@@ -100,7 +103,7 @@ object MoreToolsPanel {
             Key.SPLIT -> split
             Key.ONE_HANDED -> oneHanded
             Key.SOUND -> sound
-            Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS, Key.FONTS -> false
+            Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS, Key.FONTS, Key.TEXT_EDIT -> false
         }
 
         /**
@@ -119,7 +122,7 @@ object MoreToolsPanel {
             Key.SPLIT -> copy(split = value)
             Key.ONE_HANDED -> copy(oneHanded = value)
             Key.SOUND -> copy(sound = value)
-            Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS, Key.FONTS -> this
+            Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS, Key.FONTS, Key.TEXT_EDIT -> this
         }
     }
 

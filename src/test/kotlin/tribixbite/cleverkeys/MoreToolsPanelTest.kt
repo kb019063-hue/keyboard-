@@ -48,6 +48,7 @@ class MoreToolsPanelTest {
                 MoreToolsPanel.Key.THEME,
                 MoreToolsPanel.Key.SETTINGS,
                 MoreToolsPanel.Key.FONTS,
+                MoreToolsPanel.Key.TEXT_EDIT,
             ),
             keys
         )
@@ -55,9 +56,9 @@ class MoreToolsPanelTest {
     }
 
     @Test
-    fun `five switches and five launchers, and the two lists partition the panel`() {
+    fun `five switches and six launchers, and the two lists partition the panel`() {
         assertEquals(5, MoreToolsPanel.SWITCHES.size)
-        assertEquals(5, MoreToolsPanel.LAUNCHERS.size)
+        assertEquals(6, MoreToolsPanel.LAUNCHERS.size)
         assertEquals(MoreToolsPanel.ALL.size, MoreToolsPanel.SWITCHES.size + MoreToolsPanel.LAUNCHERS.size)
         assertTrue(MoreToolsPanel.SWITCHES.none { MoreToolsPanel.LAUNCHERS.contains(it) })
 
@@ -80,7 +81,7 @@ class MoreToolsPanelTest {
     @Test
     fun `launchers are never lit, even when every switch is on`() {
         val launcherCells = MoreToolsPanel.cells(allOn).filter { !MoreToolsPanel.isSwitch(it.key) }
-        assertEquals(5, launcherCells.size)
+        assertEquals(6, launcherCells.size)
         assertTrue("a launcher tile must not draw a lit state", launcherCells.none { it.checked })
 
         // Same answer from the direct accessor the view uses for a single cell.
@@ -93,15 +94,15 @@ class MoreToolsPanelTest {
     fun `grid is four wide and the short last row is padded, not narrowed`() {
         val rows = MoreToolsPanel.gridRows(allOff)
 
-        assertEquals("ten cells over four columns is three rows", 3, rows.size)
+        assertEquals("eleven cells over four columns is three rows", 3, rows.size)
         assertTrue("every row is exactly COLUMNS wide", rows.all { it.size == MoreToolsPanel.COLUMNS })
 
-        // First two rows are full; the third holds the ninth and tenth tools then two blanks.
+        // First two rows are full; the third holds the ninth through eleventh tools then one blank.
         assertTrue(rows[0].none { it == null })
         assertTrue(rows[1].none { it == null })
         assertEquals(MoreToolsPanel.Key.SETTINGS, rows[2][0]?.key)
         assertEquals(MoreToolsPanel.Key.FONTS, rows[2][1]?.key)
-        assertNull(rows[2][2])
+        assertEquals(MoreToolsPanel.Key.TEXT_EDIT, rows[2][2]?.key)
         assertNull(rows[2][3])
 
         assertEquals(3, MoreToolsPanel.rowCount(allOff))
