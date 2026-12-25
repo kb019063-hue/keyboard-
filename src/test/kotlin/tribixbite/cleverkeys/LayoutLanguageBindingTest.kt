@@ -131,4 +131,68 @@ class LayoutLanguageBindingTest {
         assertThat(LanguageToggle.alternatePrimary(current = "es", stored = "es")).isEqualTo("en")
         assertThat(LanguageToggle.alternatePrimary(current = "en", stored = "en")).isEqualTo("es")
     }
+
+    // ── round 15, fix 5: a language whose pack was deleted is not left selected ──────────
+
+    private fun deselect(
+        code: String,
+        primary: String = "fr",
+        primaryAlt: String = "es",
+        secondary: String = "de",
+        secondaryAlt: String = "it",
+        available: List<String> = emptyList(),
+    ) = LanguageToggle.deselect(code, primary, primaryAlt, secondary, secondaryAlt, none = "none", available = available)
+
+    @Test
+    fun deletingThePackOfThePrimaryLanguageSelectsTheDefault() {
+        val after = deselect("fr")
+
+        assertWithMessage("a keyboard whose primary dictionary is gone must not stay on it")
+            .that(after.primary).isEqualTo("en")
+        assertWithMessage("the alternate keeps its own value when it is not the deleted one")
+            .that(after.primaryAlt).isEqualTo("es")
+        assertWithMessage("the second language is untouched").that(after.secondary).isEqualTo("de")
+        assertThat(after.secondaryAlt).isEqualTo("it")
+    }
+
+    @Test
+    fun deletingThePackOfASecondLanguageLeavesNoneThere() {
+        val after = deselect("de")
+
+        assertThat(after.primary).isEqualTo("fr")
+        assertWithMessage("a second language with no dictionary is no second language")
+            .that(after.secondary).isEqualTo("none")
+        assertThat(after.secondaryAlt).isEqualTo("it")
+    }
+
+    @Test
+    fun theAlternatesOfTheDeletedLanguageAreReplacedToo() {
+        // Spanish was the primary AND its own alternate, and its pack was just deleted.
+        val after = deselect(
+            "es", primary = "es", primaryAlt = "es", secondary = "de", secondaryAlt = "es",
+            available = listOf("en", "fr", "de"),
+        )
+
+        assertThat(after.primary).isEqualTo("en")
+        assertWithMessage("the toggle must not be left on the language that was deleted")
+            .that(after.primaryAlt).isEqualTo("fr")
+        assertThat(after.secondary).isEqualTo("de")
+        assertThat(after.secondaryAlt).isEqualTo("none")
+    }
+
+    @Test
+    fun withoutAListOfWhatIsLeftTheDefaultIsUsed() {
+        val after = deselect("es", primary = "es", primaryAlt = "es")
+
+        assertThat(after.primary).isEqualTo("en")
+        assertWithMessage("never the deleted language, whatever is known")
+            .that(after.primaryAlt).isNotEqualTo("es")
+    }
+
+    @Test
+    fun deletingAPackThatIsNotSelectedChangesNothing() {
+        val after = deselect("ja")
+
+        assertThat(after).isEqualTo(LanguageToggle.Deselected("fr", "es", "de", "it"))
+    }
 }

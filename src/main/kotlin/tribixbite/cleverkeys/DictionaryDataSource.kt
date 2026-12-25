@@ -7,8 +7,10 @@ import android.provider.UserDictionary
 import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
 
 /**
  * Interface for dictionary data sources
@@ -408,10 +410,28 @@ class DisabledDictionarySource(
             PREF_DISABLED_WORDS_LEGACY
         }
 
+    /**
+     * The words the user switched off. A value of another type under the key (an older
+     * version's, or a restore of one) made `getStringSet` throw `ClassCastException`, and the
+     * whole tab of the Dictionary Manager with it (round 17): the answer is then "none", and
+     * the log says why.
+     */
     fun getDisabledWords(): Set<String> {
-        return prefs.getStringSet(disabledWordsKey, emptySet()) ?: emptySet()
+        return try {
+            prefs.getStringSet(disabledWordsKey, emptySet()) ?: emptySet()
+        } catch (e: ClassCastException) {
+            Log.e(TAG, "The disabled words in $disabledWordsKey are not a set of words", e)
+            emptySet()
+        }
     }
 
+    /**
+     * Switch [word] off or on.
+     *
+     * @throws IOException when the store did not take it (round 17): the row's switch must
+     *   not show a state that a restart would take back. `WordListFragment` shows its
+     *   "…failed" dialog and reloads the row.
+     */
     fun setWordEnabled(word: String, enabled: Boolean) {
         val disabled = getDisabledWords().toMutableSet()
         if (enabled) {
@@ -419,7 +439,9 @@ class DisabledDictionarySource(
         } else {
             disabled.add(word)
         }
-        prefs.edit().putStringSet(disabledWordsKey, disabled).apply()
+        if (!prefs.edit().putStringSet(disabledWordsKey, disabled).commit()) {
+            throw IOException("The disabled words could not be saved")
+        }
     }
 
     override suspend fun getAllWords(): List<DictionaryWord> = withContext(Dispatchers.IO) {
@@ -452,6 +474,8 @@ class DisabledDictionarySource(
     }
 
     companion object {
+        private const val TAG = "DisabledDictionarySource"
+
         // Legacy global key (pre-v1.1.86)
         private const val PREF_DISABLED_WORDS_LEGACY = "disabled_words"
     }
@@ -592,22 +616,52 @@ class CustomDictionarySource(
         PREF_CUSTOM_WORDS_LEGACY
     }
 
+    /** The stored words, and whether the stored list could not be read. */
+    private fun storedCustomWords() = LanguagePreferenceKeys.readCustomWords(prefs, customWordsKey)
+
+    /**
+     * The stored words. A list that cannot be read is shown as none; it is not touched here,
+     * so opening the tab never writes over it ([writeCustomWords] deals with that).
+     */
     private fun getCustomWords(): MutableMap<String, Int> {
-        // Try JSON format first (used by OptimizedVocabulary)
-        val jsonString = prefs.getString(customWordsKey, null)
-        if (jsonString != null) {
-            return try {
-                val type = object : com.google.gson.reflect.TypeToken<MutableMap<String, Int>>() {}.type
-                gson.fromJson(jsonString, type) ?: mutableMapOf()
-            } catch (e: Exception) {
-                mutableMapOf()
-            }
-        }
-        return mutableMapOf()
+        val stored = storedCustomWords()
+        if (stored.damaged) Log.e(TAG, "The custom words in $customWordsKey could not be read")
+        return stored.words
     }
 
-    private fun saveCustomWords(words: Map<String, Int>) {
-        prefs.edit().putString(customWordsKey, gson.toJson(words)).apply()
+    /**
+     * Apply [change] to the stored words and save them.
+     *
+     * A stored list that cannot be read is first copied to `custom_words_<lang>_unreadable`.
+     * Until round 17 it was taken for an empty list, so adding, editing or deleting one word
+     * from a damaged list replaced the whole of it.
+     *
+     * @throws IOException when the list is damaged and the copy could not be written: the
+     *   stored list is then left as it is.
+     */
+    private fun writeCustomWords(change: (MutableMap<String, Int>) -> Unit): MutableMap<String, Int> {
+        val stored = storedCustomWords()
+        val words = stored.words
+        if (stored.damaged) {
+            val aside = LanguagePreferenceKeys.damagedCustomWordsKey(customWordsKey, stored)
+            if (aside == null || !prefs.edit().putString(aside, stored.json).commit()) {
+                throw IOException("The saved custom words could not be read, and could not be copied aside")
+            }
+            Log.w(TAG, "Custom words could not be read; kept in $aside")
+        }
+        change(words)
+        requireSaved(prefs.edit().putString(customWordsKey, gson.toJson(words)).commit())
+        return words
+    }
+
+    /**
+     * A write the store did not take (a full disk, storage that could not be reached) is an
+     * error, not a silent success (round 17). Until then every change of the Custom tab was
+     * written with `apply()`, so the screen said nothing and the word was gone after a
+     * restart. `WordListFragment` catches this and shows its "…failed" dialog.
+     */
+    private fun requireSaved(saved: Boolean) {
+        if (!saved) throw IOException("The dictionary storage did not take the change")
     }
 
     /**
@@ -621,12 +675,17 @@ class CustomDictionarySource(
     fun getSwipePriorities(): Map<String, SwipePriority> =
         swipePriorityKey?.let { SwipePriority.parseMap(prefs.getString(it, null)) } ?: emptyMap()
 
-    /** Persist [map]; an empty map removes the key, so "nothing raised" is the absent default. */
+    /**
+     * Persist [map]; an empty map removes the key, so "nothing raised" is the absent default.
+     *
+     * @throws IOException when the store did not take it ([requireSaved]). The word itself was
+     *   written before this, so a failure here is a word that IS saved whose swipe level is not.
+     */
     private fun saveSwipePriorities(map: Map<String, SwipePriority>) {
         val key = swipePriorityKey ?: return
         val edit = prefs.edit()
         if (map.isEmpty()) edit.remove(key) else edit.putString(key, SwipePriority.toJson(map))
-        edit.apply()
+        requireSaved(edit.commit())
     }
 
     override suspend fun getAllWords(): List<DictionaryWord> = withContext(Dispatchers.IO) {
@@ -651,46 +710,50 @@ class CustomDictionarySource(
     }
 
     override suspend fun addWord(word: String, frequency: Int) {
-        val words = getCustomWords()
-        words[word] = frequency
-        saveCustomWords(words)
+        withContext(Dispatchers.IO) { writeCustomWords { it[word] = frequency } }
     }
 
     /** Add [word] with an explicit swipe [priority] (Dictionary Manager "Add word" dialog). */
     suspend fun addWord(word: String, frequency: Int, priority: SwipePriority) {
-        addWord(word, frequency)
-        saveSwipePriorities(SwipePriority.withLevel(getSwipePriorities(), word, priority))
+        withContext(Dispatchers.IO) {
+            writeCustomWords { it[word] = frequency }
+            saveSwipePriorities(SwipePriority.withLevel(getSwipePriorities(), word, priority))
+        }
     }
 
     override suspend fun deleteWord(word: String) {
-        val words = getCustomWords()
-        words.remove(word)
-        saveCustomWords(words)
-        // A removed word keeps no level: re-adding it later starts at NORMAL.
-        val priorities = getSwipePriorities()
-        if (word in priorities) saveSwipePriorities(SwipePriority.without(priorities, listOf(word)))
+        withContext(Dispatchers.IO) {
+            writeCustomWords { it.remove(word) }
+            // A removed word keeps no level: re-adding it later starts at NORMAL.
+            val priorities = getSwipePriorities()
+            if (word in priorities) saveSwipePriorities(SwipePriority.without(priorities, listOf(word)))
+        }
     }
 
     override suspend fun updateWord(oldWord: String, newWord: String, frequency: Int) {
-        val words = getCustomWords()
-        words.remove(oldWord)
-        words[newWord] = frequency
-        saveCustomWords(words)
-        // A rename carries the word's swipe priority with it.
-        val priorities = getSwipePriorities()
-        if (oldWord != newWord && oldWord in priorities) {
-            saveSwipePriorities(SwipePriority.renamed(priorities, oldWord, newWord))
+        withContext(Dispatchers.IO) {
+            writeCustomWords {
+                it.remove(oldWord)
+                it[newWord] = frequency
+            }
+            // A rename carries the word's swipe priority with it.
+            val priorities = getSwipePriorities()
+            if (oldWord != newWord && oldWord in priorities) {
+                saveSwipePriorities(SwipePriority.renamed(priorities, oldWord, newWord))
+            }
         }
     }
 
     /** Edit [oldWord] into [newWord] at [frequency] and set its swipe [priority] (Edit dialog). */
     suspend fun updateWord(oldWord: String, newWord: String, frequency: Int, priority: SwipePriority) {
-        val words = getCustomWords()
-        words.remove(oldWord)
-        words[newWord] = frequency
-        saveCustomWords(words)
-        val priorities = SwipePriority.without(getSwipePriorities(), listOf(oldWord))
-        saveSwipePriorities(SwipePriority.withLevel(priorities, newWord, priority))
+        withContext(Dispatchers.IO) {
+            writeCustomWords {
+                it.remove(oldWord)
+                it[newWord] = frequency
+            }
+            val priorities = SwipePriority.without(getSwipePriorities(), listOf(oldWord))
+            saveSwipePriorities(SwipePriority.withLevel(priorities, newWord, priority))
+        }
     }
 
     // ── Legacy default-frequency offer (maintainer decision A, 2026-10-10) ──────────────────
@@ -720,11 +783,17 @@ class CustomDictionarySource(
      *
      * @return how many words were raised
      */
-    suspend fun raiseLegacyFrequencies(words: Collection<String>): Int {
+    suspend fun raiseLegacyFrequencies(words: Collection<String>): Int = withContext(Dispatchers.IO) {
         val stored = getCustomWords()
         val count = LegacyCustomWordFrequency.raisableCount(stored, words)
-        if (count > 0) saveCustomWords(LegacyCustomWordFrequency.raise(stored, words))
-        return count
+        if (count > 0) {
+            writeCustomWords { raised ->
+                LegacyCustomWordFrequency.raise(stored, words).forEach { (word, frequency) ->
+                    if (raised[word] == LegacyCustomWordFrequency.LEGACY_DEFAULT) raised[word] = frequency
+                }
+            }
+        }
+        count
     }
 
     /**
@@ -734,14 +803,22 @@ class CustomDictionarySource(
     fun dismissLegacyFrequencyOffer() {
         val lang = languageCode ?: return
         val key = LegacyCustomWordFrequency.DISMISSED_PREF_KEY
-        prefs.edit().putString(
+        // Round 17: `apply()` here meant a dismissal that the store did not take came back as a
+        // notice on the next start, with nothing said. `commit()` at least tells the log.
+        val saved = prefs.edit().putString(
             key,
             LegacyCustomWordFrequency.withDismissed(prefs.getString(key, null), lang, legacyFrequencyWords()),
-        ).apply()
+        ).commit()
+        if (!saved) Log.w(TAG, "The dismissed legacy-frequency notice for '$lang' could not be stored")
     }
 
     companion object {
+        private const val TAG = "CustomDictionarySource"
+
         // Legacy key for backwards compatibility (used when languageCode is null)
         private const val PREF_CUSTOM_WORDS_LEGACY = "custom_words"
+
+        /** Added to the key a word list that could not be read is copied to. */
+        const val UNREADABLE_SUFFIX = "_unreadable"
     }
 }

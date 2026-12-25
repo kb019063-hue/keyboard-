@@ -194,6 +194,7 @@
     <string name="suggestion_added_to_dictionary">«%1$s» به واژه‌نامه افزوده شد</string>
     <string name="suggestion_tap_again_to_undo">برای واگرد دوباره ضربه بزنید</string>
     <string name="suggestion_removed_from_dictionary">«%1$s» از واژه‌نامه حذف شد</string>
+    <string name="suggestion_word_not_saved_to_dictionary">«%1$s» در فرهنگ لغت ذخیره نشد</string>
 
     <!-- Dictionary editor -->
     <string name="dict_search_hint">جستجوی واژه‌ها…</string>
@@ -898,6 +899,7 @@
     <string name="subkey_edit_remove">برداشتن</string>
     <string name="subkey_toast_removed">زیرکلید %1$s از کلید %2$s برداشته شد</string>
     <string name="subkey_toast_restored">زیرکلید پیش‌فرض %1$s روی کلید %2$s بازگردانده شد</string>
+    <string name="subkey_toast_nothing_to_remove">چیزی برای حذف نیست: آنجا کشیدن کوتاه سفارشی نبود</string>
     <string name="gesture_selection_delete_header">حالت انتخاب و حذف</string>
     <string name="gesture_selection_delete_desc">کشیدن کوتاه + نگه داشتن روی پس‌بر برای انتخاب متن؛ سپس رها کنید تا حذف شود.</string>
     <string name="gesture_tap_typing_header">ضربه و تایپ</string>
@@ -1601,6 +1603,7 @@
     <string name="extra_keys_group_combining_characters">نویسه‌های ترکیبی</string>
     <string name="extra_keys_group_functions">کلیدهای تابعی</string>
     <string name="short_swipe_toast_all_reset">همهٔ سفارشی‌سازی‌ها بازنشانی شد</string>
+    <string name="short_swipe_save_failed">کشیدن کوتاه ذخیره نشد: نوشتن فایل ممکن نشد</string>
     <string name="short_swipe_toast_mapped">%1$s ← «%2$s» اختصاص یافت (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">نگاشت‌های موجود چیدمان + نگاشت‌های سفارشی را نشان می‌دهد</string>
     <string name="short_swipe_dialog_hint_no_layout">برای افزودن یا ویرایش اشارهٔ کشیدن کوتاه، روی یک جهت ضربه بزنید</string>

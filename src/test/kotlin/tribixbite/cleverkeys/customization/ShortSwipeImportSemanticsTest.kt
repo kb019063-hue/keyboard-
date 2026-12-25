@@ -250,13 +250,23 @@ class ShortSwipeImportSemanticsTest {
 
     @Test
     fun anUnreadableFileIsSetAsideNotOverwritten() {
-        stored.writeText("{ this is not the file it used to be")
+        val original = "{ this is not the file it used to be"
+        stored.writeText(original)
 
         val second = freshManager()
         runBlocking {
             second.loadMappings()
             second.setMapping(existingMapping())
         }
+        val written = stored.readText()
+        assertWithMessage("the file is readable again").that(written).contains("\"a\"")
+        File(scratch, stored.name + ".unreadable").delete()
+        stored.writeText(original)
+        // The same file, damaged again, changed through the call the settings screen uses.
+        val third = freshManager()
+        assertWithMessage("the change is saved").that(runBlocking { third.saveMapping(existingMapping()) })
+            .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.SAVED)
+        assertThat(third.getAllMappings()).containsExactly(existingMapping())
 
         assertThat(File(scratch, stored.name + ".unreadable").readText())
             .isEqualTo("{ this is not the file it used to be")
@@ -284,8 +294,13 @@ class ShortSwipeImportSemanticsTest {
         every { context.filesDir } throws IllegalStateException("no storage")
 
         val second = freshManager()
-        runBlocking { second.setMapping(existingMapping()) }
+        val outcome = runBlocking { second.saveMapping(existingMapping()) }
 
-        assertThat(second.getAllMappings()).containsExactly(existingMapping())
+        assertWithMessage("the change is not reported as saved").that(outcome)
+            .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.FAILED)
+        assertThat(second.getAllMappings()).isEmpty()
+        val thrown = runCatching { runBlocking { second.setMapping(existingMapping()) } }.exceptionOrNull()
+        assertWithMessage("the older call that changes one mapping must throw: $thrown")
+            .that(thrown).isInstanceOf(ShortSwipeCustomizationManager.MappingNotSavedException::class.java)
     }
 }

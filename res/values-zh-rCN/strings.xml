@@ -168,6 +168,7 @@
     <string name="suggestion_added_to_dictionary">已将“%1$s”添加到词典</string>
     <string name="suggestion_tap_again_to_undo">再次点按即可撤销</string>
     <string name="suggestion_removed_from_dictionary">已将“%1$s”从词典中移除</string>
+    <string name="suggestion_word_not_saved_to_dictionary">无法将“%1$s”保存到词典</string>
 
     <!-- Dictionary management -->
     <string name="dict_search_hint">搜索单词…</string>
@@ -833,6 +834,7 @@
     <string name="subkey_edit_remove">移除</string>
     <string name="subkey_toast_removed">已移除 %2$s 键的%1$s子键</string>
     <string name="subkey_toast_restored">已恢复 %2$s 键的默认%1$s子键</string>
+    <string name="subkey_toast_nothing_to_remove">没有可移除的内容：那里没有自定义短滑</string>
     <string name="gesture_selection_delete_header">选择删除模式</string>
     <string name="gesture_short_gestures_header">短手势</string>
     <string name="gesture_slider_key_header">滑块键行为</string>
@@ -1525,6 +1527,7 @@
     <string name="extra_keys_group_combining_characters">组合字符</string>
     <string name="extra_keys_group_functions">功能键</string>
     <string name="short_swipe_toast_all_reset">已重置所有自定义</string>
+    <string name="short_swipe_save_failed">短滑未保存：无法写入该文件</string>
     <string name="short_swipe_toast_mapped">已映射：%1$s → “%2$s”（%3$s）</string>
     <string name="short_swipe_dialog_hint_with_layout">显示布局已有映射 + 自定义映射</string>
     <string name="short_swipe_dialog_hint_no_layout">点按一个方向以添加或编辑短滑动手势</string>

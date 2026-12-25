@@ -94,6 +94,26 @@ class VerboseLogRatchetTest {
     }
 
     /**
+     * Round 15, fix 13: every settings change was logged WITH ITS VALUE, and a value can name an
+     * app (the custom terminal list) or a file. The line now carries the key only, and is
+     * written only in a verbose build. Pinned at the source: the log call is inside a
+     * `lifecycleScope.launch` on an activity, which no unit test can run.
+     */
+    @Test
+    fun aSavedSettingIsLoggedByKeyOnlyAndOnlyInAVerboseBuild() {
+        val text = read("tribixbite/cleverkeys/ui/settings/SettingsPersistence.kt")
+        val save = text.substringAfter("internal fun SettingsActivity.saveSetting(").substringBefore("\n}\n")
+        assertWithMessage("saveSetting must be found in SettingsPersistence.kt (run from project root)")
+            .that(save).contains("Setting saved:")
+        assertWithMessage("the saved VALUE must not appear in the log line: it can name an app")
+            .that(save).doesNotContain("\$value")
+        assertWithMessage("the line must be behind the verbose gate and carry the key only")
+            .that(save).contains(
+                "if (BuildConfig.ENABLE_VERBOSE_LOGGING) android.util.Log.d(SettingsActivity.TAG, \"Setting saved: \$key\")"
+            )
+    }
+
+    /**
      * 2026-11-11 hunt, part 2 (F2). `R.bool.debug_logs` switches on
      * `Logs.debug_startup_input_view`, which writes the focused field's `EditorInfo` to logcat
      * on every `onStartInputView`: the app's package name, the field's hint, label and id, and

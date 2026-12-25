@@ -198,6 +198,7 @@
     <string name="suggestion_added_to_dictionary">Đã thêm \'%1$s\' vào từ điển</string>
     <string name="suggestion_tap_again_to_undo">Nhấn lần nữa để hoàn tác</string>
     <string name="suggestion_removed_from_dictionary">Đã xóa \'%1$s\' khỏi từ điển</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Không thể lưu “%1$s” vào từ điển</string>
 
     <!-- Dictionary management -->
     <string name="dict_search_hint">Tìm từ…</string>
@@ -863,6 +864,7 @@
     <string name="subkey_edit_remove">Xóa</string>
     <string name="subkey_toast_removed">Đã xóa phím phụ %1$s khỏi phím %2$s</string>
     <string name="subkey_toast_restored">Đã khôi phục phím phụ %1$s mặc định trên phím %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Không có gì để xóa: không có vuốt ngắn tùy chỉnh nào ở đó</string>
     <string name="gesture_selection_delete_header">Chế độ chọn-xóa</string>
     <string name="gesture_short_gestures_header">Cử chỉ ngắn</string>
     <string name="gesture_slider_key_header">Hành vi phím trượt</string>
@@ -1555,6 +1557,7 @@
     <string name="extra_keys_group_combining_characters">Ký tự kết hợp</string>
     <string name="extra_keys_group_functions">Phím chức năng</string>
     <string name="short_swipe_toast_all_reset">Đã đặt lại mọi tùy chỉnh</string>
+    <string name="short_swipe_save_failed">Đã không lưu vuốt ngắn: không thể ghi tệp</string>
     <string name="short_swipe_toast_mapped">Đã gán %1$s → \"%2$s\" (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Hiển thị ánh xạ sẵn có của bố cục + ánh xạ tùy chỉnh</string>
     <string name="short_swipe_dialog_hint_no_layout">Chạm vào một hướng để thêm hoặc sửa cử chỉ vuốt ngắn</string>

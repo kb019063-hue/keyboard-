@@ -163,6 +163,7 @@
     <string name="suggestion_added_to_dictionary">„%1$s” hozzáadva a szótárhoz</string>
     <string name="suggestion_tap_again_to_undo">Koppintson újra a visszavonáshoz</string>
     <string name="suggestion_removed_from_dictionary">„%1$s” eltávolítva a szótárból</string>
+    <string name="suggestion_word_not_saved_to_dictionary">A(z) „%1$s” szót nem sikerült menteni a szótárba</string>
 
     <!-- Dictionary editor -->
     <string name="dict_search_hint">Szavak keresése…</string>
@@ -869,6 +870,7 @@
     <string name="subkey_edit_remove">Eltávolítás</string>
     <string name="subkey_toast_removed">%2$s billentyű: %1$s albillentyű eltávolítva</string>
     <string name="subkey_toast_restored">%2$s billentyű: alapértelmezett %1$s albillentyű visszaállítva</string>
+    <string name="subkey_toast_nothing_to_remove">Nincs mit eltávolítani: ott nem volt egyéni rövid húzás</string>
     <string name="gesture_selection_delete_header">Kijelölés-törlés mód</string>
     <string name="gesture_selection_delete_desc">Rövid csúsztatás + nyomva tartás a törlőbillentyűn a szöveg kijelöléséhez, majd elengedés a törléshez.</string>
     <string name="gesture_tap_typing_header">Érintés és gépelés</string>
@@ -1569,6 +1571,7 @@
     <string name="extra_keys_group_combining_characters">Kombináló karakterek</string>
     <string name="extra_keys_group_functions">Funkciók</string>
     <string name="short_swipe_toast_all_reset">Minden testreszabás visszaállítva</string>
+    <string name="short_swipe_save_failed">A rövid húzás nem lett mentve: a fájl nem írható</string>
     <string name="short_swipe_toast_mapped">%1$s hozzárendelve → „%2$s” (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">A kiosztás meglévő hozzárendeléseit és az egyéni hozzárendeléseket mutatja</string>
     <string name="short_swipe_dialog_hint_no_layout">Koppintson egy irányra rövid csúsztatási gesztus hozzáadásához vagy szerkesztéséhez</string>

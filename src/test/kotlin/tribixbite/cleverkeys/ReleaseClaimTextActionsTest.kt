@@ -46,6 +46,47 @@ class ReleaseClaimTextActionsTest {
     private val getEnglish: (Int, Array<out Any>) -> String =
         { id, args -> String.format(java.util.Locale.ROOT, en(id), *args) }
 
+    // ---------------------------------------------- v1.2.0 "selects word at cursor" (round 15, fix 12)
+
+    @Test
+    fun `the word at the cursor is selected in DOCUMENT positions, not excerpt positions`() {
+        // An app may hand over only part of its text. ExtractedText.selectionStart counts from
+        // startOffset; until the hunt of round 15 the offset was left out, so in a long document
+        // "select the word at the cursor" selected a different word entirely.
+        val span = TextActionPolicy.wordAtCursor("hello wor", "ld and more")
+
+        val selection = TextActionPolicy.wordSelectionAround(
+            startOffset = 4000,
+            selectionStart = "hello wor".length,
+            span = span,
+        )
+
+        assertWithMessage("the word 'world' begins at 4000+6 and ends at 4000+11 in the document")
+            .that(selection).isEqualTo(4006 to 4011)
+    }
+
+    @Test
+    fun `an excerpt that starts at the beginning of the document selects the same word`() {
+        val span = TextActionPolicy.wordAtCursor("hello wor", "ld")
+
+        assertThat(TextActionPolicy.wordSelectionAround(0, 9, span)).isEqualTo(6 to 11)
+    }
+
+    @Test
+    fun `positions that cannot be trusted select nothing instead of a guessed range`() {
+        val span = TextActionPolicy.wordAtCursor("wor", "ld")
+
+        assertWithMessage("a negative startOffset").that(TextActionPolicy.wordSelectionAround(-1, 3, span)).isNull()
+        assertWithMessage("a negative selectionStart").that(TextActionPolicy.wordSelectionAround(10, -1, span)).isNull()
+        assertWithMessage("no word at the cursor")
+            .that(TextActionPolicy.wordSelectionAround(10, 3, TextActionPolicy.WordSpan(0, 0))).isNull()
+        assertWithMessage("a selection that would start before the document")
+            .that(TextActionPolicy.wordSelectionAround(0, 1, TextActionPolicy.WordSpan(5, 1))).isNull()
+        assertWithMessage("offsets that overflow").that(
+            TextActionPolicy.wordSelectionAround(Int.MAX_VALUE, 1, span)
+        ).isNull()
+    }
+
     // ------------------------------------------------- v1.1.99 ACTION_PROCESS_TEXT + chooser
 
     @Test

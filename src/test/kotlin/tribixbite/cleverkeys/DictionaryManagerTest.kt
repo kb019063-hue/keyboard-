@@ -79,6 +79,8 @@ class DictionaryManagerTest {
         every { mockPrefs.getString(any(), any()) } answers {
             savedStrings[firstArg()] ?: secondArg()
         }
+        // A commit writes too (the copy kept aside of a list that could not be read).
+        every { mockEditor.commit() } returns true
 
         // Create mock legacy prefs + editor
         mockLegacyPrefs = mockk(relaxed = true)
@@ -538,11 +540,204 @@ class DictionaryManagerTest {
     }
 
     @Test
+    fun `an unreadable word list still answers about levels, and clearing drops them`() {
+        val damaged = """{"alpha":255,"beta":"""
+        savedStrings["custom_words_en"] = damaged
+        savedStrings["swipe_priority_en"] = """{"alpha":2,"gone":1}"""
+        val manager = buildManager(existingWords = damaged)
+
+        assertWithMessage("never 'not the user's' for a word the list may hold")
+            .that(manager.getSwipePriority("alpha")).isEqualTo(SwipePriority.HIGHEST)
+        assertWithMessage("a level can be set beside a list that cannot be read")
+            .that(manager.setSwipePriority("beta", SwipePriority.HIGH)).isTrue()
+        assertThat(storedPriorities()).containsExactly("alpha", SwipePriority.HIGHEST, "gone", SwipePriority.HIGH, "beta", SwipePriority.HIGH)
+        assertWithMessage("the unreadable list is not touched by a level")
+            .that(savedStrings["custom_words_en"]).isEqualTo(damaged)
+
+        manager.clearUserDictionary()
+        assertThat(savedStrings["custom_words_en"]).isEqualTo("{}")
+        assertWithMessage("clearing the dictionary drops the levels with the words")
+            .that(savedStrings).doesNotContainKey("swipe_priority_en")
+    }
+
+    @Test
+    fun `adding a word to an unreadable list keeps the levels of the words it may hold`() {
+        val damaged = """{"alpha":255,"beta":"""
+        savedStrings["custom_words_en"] = damaged
+        savedStrings["swipe_priority_en"] = """{"alpha":2,"zeb":1}"""
+        val manager = buildManager(existingWords = damaged)
+
+        assertThat(manager.addUserWordReporting("zeb")).isEqualTo(UserWordAdd.ADDED)
+
+        assertThat(savedStrings["custom_words_en_unreadable"]).isEqualTo(damaged)
+        assertThat(storedWords()).containsExactly("zeb", 255)
+        assertWithMessage("a level is not dropped because the word list could not be read")
+            .that(storedPriorities()).containsExactly("alpha", SwipePriority.HIGHEST, "zeb", SwipePriority.HIGH)
+        assertWithMessage("the level of a word the readable list no longer holds is not consulted")
+            .that(manager.getSwipePriority("alpha")).isNull()
+    }
+
+    @Test
+    fun `removing a word from an unreadable list changes nothing and says it is not known`() {
+        val damaged = """{"alpha":255,"beta":"""
+        savedStrings["custom_words_en"] = damaged
+        savedStrings["swipe_priority_en"] = """{"alpha":2}"""
+        val manager = buildManager(existingWords = damaged)
+
+        assertThat(manager.removeUserWordReporting("alpha")).isEqualTo(UserWordRemove.UNKNOWN)
+        assertWithMessage("the unreadable list stays exactly as it is")
+            .that(savedStrings).containsExactly(
+                "custom_words_en", damaged,
+                "swipe_priority_en", """{"alpha":2}""",
+            )
+    }
+
+    @Test
+    fun `adding and removing say which it was`() {
+        val manager = buildManager(existingWords = """{"adb":255}""")
+
+        assertThat(manager.addUserWordReporting("wet")).isEqualTo(UserWordAdd.ADDED)
+        assertThat(manager.addUserWordReporting("wet")).isEqualTo(UserWordAdd.ALREADY_STORED)
+        assertWithMessage("addUserWord keeps its old meaning: true only for a NEW word")
+            .that(manager.addUserWord("wet")).isFalse()
+        assertThat(manager.addUserWordReporting("")).isEqualTo(UserWordAdd.NOT_SAVED)
+        assertThat(manager.addUserWord(null)).isFalse()
+
+        assertThat(manager.removeUserWordReporting("adb")).isEqualTo(UserWordRemove.REMOVED)
+        assertThat(manager.removeUserWordReporting("adb")).isEqualTo(UserWordRemove.NOT_STORED)
+        assertThat(manager.removeUserWord("adb")).isFalse()
+        assertThat(manager.removeUserWord("wet")).isTrue()
+    }
+
+    @Test
+    fun `an unreadable list that cannot be copied aside says the word was not saved`() {
+        val damaged = """{"alpha":255,"beta":"""
+        savedStrings["custom_words_en"] = damaged
+        val manager = buildManager(existingWords = damaged)
+        // The store takes nothing at all from here on: not the copy, not the list.
+        every { mockEditor.putString(any(), any()) } returns mockEditor
+        every { mockEditor.commit() } returns false
+
+        assertThat(manager.addUserWordReporting("zeb")).isEqualTo(UserWordAdd.NOT_SAVED)
+        assertWithMessage("the plain add reports false for it, as it always did for a failure")
+            .that(manager.addUserWord("zeb")).isFalse()
+        assertWithMessage("a removal from a list that cannot be read is 'not known', whatever the store takes")
+            .that(manager.removeUserWordReporting("alpha")).isEqualTo(UserWordRemove.UNKNOWN)
+        assertThat(savedStrings).containsExactly("custom_words_en", damaged)
+    }
+
+    @Test
+    fun `a word added again after the dictionary was cleared starts at the default level`() {
+        val manager = buildManager(existingWords = """{"adb":255}""")
+        manager.setSwipePriority("adb", SwipePriority.HIGHEST)
+
+        manager.clearUserDictionary()
+        assertThat(savedStrings).doesNotContainKey("swipe_priority_en")
+        manager.addUserWord("adb")
+
+        assertWithMessage("the level of the word that was cleared does not come back with it")
+            .that(storedPriorities()).isEmpty()
+        assertThat(manager.getSwipePriority("adb")).isEqualTo(SwipePriority.NORMAL)
+    }
+
+    @Test
     fun `adding a word keeps the other words' levels untouched`() {
         val manager = buildManager(existingWords = """{"adb":255}""")
         manager.setSwipePriority("adb", SwipePriority.HIGH)
         manager.addUserWord("wet")
         assertThat(storedPriorities()).containsExactly("adb", SwipePriority.HIGH)
+    }
+
+    @Test
+    fun `a damaged stored list is kept beside the key when the keyboard adds a word`() {
+        val damaged = """{"alpha":255,"beta":"""
+        savedStrings["custom_words_en"] = damaged
+        val manager = buildManager(existingWords = damaged)
+        assertThat(manager.isUserWord("alpha")).isFalse()
+
+        assertThat(manager.addUserWord("zeb")).isTrue()
+
+        assertWithMessage("the list that could not be read is kept")
+            .that(savedStrings["custom_words_en_unreadable"]).isEqualTo(damaged)
+        assertThat(storedWords()).containsExactly("zeb", 255)
+        assertThat(manager.isUserWord("zeb")).isTrue()
+    }
+
+    @Test
+    fun `removing a word from a list that cannot be read leaves the whole list alone`() {
+        // Changed in round 17. Until then this copied the list aside and then wrote "{}" over
+        // the key, because "remove one word" was applied to a list that read as empty: an undo
+        // of an add emptied the user's whole dictionary. Nothing is written now — the list may
+        // hold that word and every other, and it stays exactly as it is.
+        val damaged = """{"alpha":255,"beta":"""
+        savedStrings["custom_words_en"] = damaged
+        val manager = buildManager(existingWords = damaged)
+
+        val removed = manager.removeUserWord("alpha")
+
+        assertWithMessage("whether the word was in it is not known").that(removed).isFalse()
+        assertWithMessage("the list is not replaced").that(savedStrings["custom_words_en"]).isEqualTo(damaged)
+        assertWithMessage("and no copy is needed, because nothing was written over it")
+            .that(savedStrings).doesNotContainKey("custom_words_en_unreadable")
+    }
+
+    @Test
+    fun `a damaged stored list that cannot be copied is left alone`() {
+        val damaged = """{"alpha":255,"beta":"""
+        savedStrings["custom_words_en"] = damaged
+        val manager = buildManager(existingWords = damaged)
+        // The store takes nothing at all from here on: not the copy, not the list.
+        every { mockEditor.putString(any(), any()) } returns mockEditor
+        every { mockEditor.commit() } returns false
+
+        assertThat(manager.addUserWord("zeb")).isFalse()
+        manager.removeUserWord("alpha")
+        manager.removeUserWord("zeb")
+        assertWithMessage("the words in memory are the words the keyboard had").that(manager.isUserWordIgnoringCase("zeb")).isFalse()
+
+        assertWithMessage("nothing was written over the list")
+            .that(savedStrings).containsExactly("custom_words_en", damaged)
+    }
+
+    @Test
+    fun `a word the store does not take is reported as not saved`() {
+        // Round 17: this wrote with `apply()`, so a full disk left the keyboard saying
+        // "Added … to dictionary" for a word that was gone after a restart.
+        val manager = buildManager(existingWords = """{"adb":255}""")
+        every { mockEditor.commit() } returns false
+
+        assertThat(manager.addUserWordReporting("zeb")).isEqualTo(UserWordAdd.NOT_SAVED)
+        assertWithMessage("the plain add reports false too").that(manager.addUserWord("zeb")).isFalse()
+        assertThat(manager.removeUserWordReporting("adb")).isEqualTo(UserWordRemove.NOT_SAVED)
+        assertWithMessage("and a removal the store did not take is not a removal")
+            .that(manager.removeUserWord("adb")).isFalse()
+    }
+
+    @Test
+    fun `a migration the store does not take keeps the legacy set`() {
+        // The legacy set is the only copy of those words until the merged list is on disk.
+        // With `apply()` the set was removed whatever the store did, and the words were lost.
+        every { mockLegacyPrefs.getStringSet("user_words", null) } returns setOf("hello", "world")
+        every { mockPrefs.getString("custom_words_en", null) } returns null
+        every { mockEditor.commit() } returns false
+
+        val manager = buildManager()
+        val migrateMethod = DictionaryManager::class.java.getDeclaredMethod("migrateLegacyCustomWords")
+        migrateMethod.isAccessible = true
+        migrateMethod.invoke(manager)
+
+        verify(exactly = 0) { mockLegacyEditor.remove(any()) }
+    }
+
+    @Test
+    fun `clearing the user dictionary may replace a damaged list`() {
+        val damaged = """{"alpha":255,"beta":"""
+        savedStrings["custom_words_en"] = damaged
+        val manager = buildManager(existingWords = damaged)
+
+        manager.clearUserDictionary()
+
+        assertThat(savedStrings["custom_words_en"]).isEqualTo("{}")
     }
 
     @Test

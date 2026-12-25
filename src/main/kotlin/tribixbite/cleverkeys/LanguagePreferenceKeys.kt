@@ -2,6 +2,10 @@ package tribixbite.cleverkeys
 
 import android.content.SharedPreferences
 import android.util.Log
+import com.google.gson.Gson
+import com.google.gson.JsonParser
+import com.google.gson.reflect.TypeToken
+import java.io.IOException
 
 /**
  * Helper for language-specific preference keys.
@@ -13,6 +17,12 @@ import android.util.Log
  */
 object LanguagePreferenceKeys {
     private const val TAG = "LanguagePreferenceKeys"
+
+    private val gson = Gson()
+    private val wordMapType = object : TypeToken<MutableMap<String, Int>>() {}.type
+
+    /** Added to a custom-words key to name the copy a damaged value is kept in. */
+    const val UNREADABLE_SUFFIX = "_unreadable"
 
     // Legacy global keys (pre-v1.1.86)
     private const val LEGACY_CUSTOM_WORDS = "custom_words"
@@ -29,6 +39,48 @@ object LanguagePreferenceKeys {
      * @return Preference key like "custom_words_en"
      */
     fun customWordsKey(languageCode: String): String = "custom_words_${languageCode.lowercase()}"
+
+    /**
+     * What a custom-words key holds, and whether it could be read. [json] is null for a key
+     * that was never written, and for one that holds something unreadable: only [damaged]
+     * tells those apart, and a damaged one must never be treated as "no words yet" — the next
+     * change would replace it and lose every word in it.
+     *
+     * Every writer of that key reads it through here first: the Dictionary Manager, the
+     * keyboard's own add-word path, the importer and the legacy migration (round 17).
+     */
+    class StoredCustomWords(val json: String?, val words: MutableMap<String, Int>, val damaged: Boolean)
+
+    fun readCustomWords(prefs: SharedPreferences, key: String): StoredCustomWords {
+        val stored = prefs.getString(key, null)
+            ?: return StoredCustomWords(null, LinkedHashMap(), false)
+        val words: MutableMap<String, Int>? = try {
+            val json = JsonParser.parseString(stored)
+            if (!json.isJsonObject) null else gson.fromJson<MutableMap<String, Int>>(json, wordMapType)
+        } catch (_: Exception) {
+            null
+        }
+        return if (words == null) StoredCustomWords(stored, LinkedHashMap(), true)
+        else StoredCustomWords(stored, words, false)
+    }
+
+    /**
+     * The key to keep a damaged custom-words value in, or null when [readCustomWords] found
+     * nothing damaged. [StoredCustomWords.json] is moved there before the key itself is
+     * replaced, so a person can still get their words back out of it.
+     */
+    fun damagedCustomWordsKey(key: String, read: StoredCustomWords): String? =
+        if (read.damaged) "$key$UNREADABLE_SUFFIX" else null
+
+    /**
+     * The stored custom words under [key], or null when they could not be read. A reader that
+     * only shows them can take an unreadable list for an empty one; a writer must not, and the
+     * keyboard's own paths ask here before they decide anything from "not found" (round 17):
+     * the list that could not be read may still hold every word
+     * (`docs/BUG-HUNT-2026-12-22-R17.md`, fix 2).
+     */
+    fun readableCustomWordList(prefs: SharedPreferences, key: String): Map<String, Int>? =
+        readCustomWords(prefs, key).let { if (it.damaged) null else it.words }
 
     /**
      * Get the disabled words preference key for a language.
@@ -111,11 +163,18 @@ object LanguagePreferenceKeys {
 
     /**
      * Inverse of customWordsKey — given a pref key, return the language code if
-     * it matches the custom-words prefix pattern, or null otherwise.
+     * it matches the custom-words prefix pattern, or null otherwise. The copy kept beside a
+     * list that could not be read (`custom_words_<lang>_unreadable`, round 17) is not a
+     * language's list and has no language: until then it was taken for a language of its own,
+     * "en_unreadable", which backups then carried as a word list.
      */
-    fun languageFromCustomWordsKey(key: String): String? =
-        if (key.startsWith("custom_words_") && key.length > "custom_words_".length)
-            key.removePrefix("custom_words_") else null
+    fun languageFromCustomWordsKey(key: String): String? {
+        // The legacy global list's own aside copy is `custom_words_unreadable`: without this
+        // line it read back as the language "unreadable" (round 17, found by the test below).
+        if (key == LEGACY_CUSTOM_WORDS + UNREADABLE_SUFFIX) return null
+        if (!key.startsWith("custom_words_") || key.length <= "custom_words_".length) return null
+        return key.removePrefix("custom_words_").takeIf { !it.endsWith(UNREADABLE_SUFFIX) }
+    }
 
     /**
      * Inverse of swipePriorityKey (user swipe priority, 2026-10-08).
@@ -140,7 +199,7 @@ object LanguagePreferenceKeys {
     fun getLanguagesWithCustomWords(prefs: SharedPreferences): List<String> {
         return prefs.all.keys
             .filter { it.startsWith("custom_words_") }
-            .map { it.removePrefix("custom_words_") }
+            .mapNotNull { languageFromCustomWordsKey(it) }
             .distinct()
     }
 

@@ -137,6 +137,9 @@ class SwipeCorrectionOfferTest {
         dictionary = mockk(relaxed = true)
         every { dictionary.getCurrentLanguage() } returns "en"
         every { dictionary.isUserWordIgnoringCase(any()) } returns false
+        // Since round 17 the keyboard asks which it was. The relaxed default (null) would read
+        // as NOT_SAVED and every add here would say "not saved", so the default is "new".
+        every { dictionary.addUserWordReporting(any()) } returns UserWordAdd.ADDED
         // Not a personal-dictionary word unless a test says so (user swipe priority, 2026-10-08).
         every { dictionary.getSwipePriority(any()) } returns null
         mlStore = mockk(relaxed = true)
@@ -409,12 +412,14 @@ class SwipeCorrectionOfferTest {
 
         tap(offer)
 
-        verify(exactly = 1) { dictionary.addUserWord("git") }
+        verify(exactly = 1) { dictionary.addUserWordReporting("git") }
         verify { coordinator.refreshCustomWords() }
         assertWithMessage("accepting does not touch the text").that(editor.toString()).isEqualTo(before)
         assertWithMessage("the counts are superseded by the dictionary entry")
             .that(store.correctionCount("en", "git")).isEqualTo(0)
-        verify { bar.showTemporaryMessage(any(), any(), clearAfter = true) }
+        assertWithMessage("an add that INSERTED is confirmed with the undoable message")
+            .that(undoConfirmation.isCaptured).isTrue()
+        verify(exactly = 0) { bar.showTemporaryMessage(any(), any(), any()) }
     }
 
     @Test
@@ -425,7 +430,7 @@ class SwipeCorrectionOfferTest {
 
         tap(decline)
         assertThat(store.isDeclined("en", "git")).isTrue()
-        verify(exactly = 0) { dictionary.addUserWord(any()) }
+        verify(exactly = 0) { dictionary.addUserWordReporting(any()) }
 
         type("so ")
         correctGotToGitFromTheBar()
@@ -462,7 +467,7 @@ class SwipeCorrectionOfferTest {
         tap(offer)
 
         verify(exactly = 1) { dictionary.setSwipePriority("git", SwipePriority.HIGH) }
-        verify(exactly = 0) { dictionary.addUserWord(any()) }
+        verify(exactly = 0) { dictionary.addUserWordReporting(any()) }
         assertWithMessage("the counts restart, as on an add")
             .that(store.correctionCount("en", "git")).isEqualTo(0)
 
@@ -500,7 +505,7 @@ class SwipeCorrectionOfferTest {
 
     @Test
     fun theAcceptConfirmationUndoesTheAddAndTheWordCanBeOfferedAgain() {
-        every { dictionary.addUserWord("git") } returns true
+        every { dictionary.addUserWordReporting("git") } returns UserWordAdd.ADDED
         correctGotToGitFromTheBar()
         type("and ")
         correctGotToGitFromTheBar()
@@ -526,7 +531,8 @@ class SwipeCorrectionOfferTest {
 
     @Test
     fun anAcceptThatInsertedNothingIsNotUndoable() {
-        // Relaxed mock default: addUserWord → false (the word was already stored).
+        // The word was already stored: an undo would delete the user's own entry.
+        every { dictionary.addUserWordReporting(any()) } returns UserWordAdd.ALREADY_STORED
         correctGotToGitFromTheBar()
         type("and ")
         correctGotToGitFromTheBar()
@@ -682,13 +688,13 @@ class SwipeCorrectionOfferTest {
 
     @Test
     fun acceptingAndUndoingAnApostropheWordAddsThenRemovesExactlyIt() {
-        every { dictionary.addUserWord("she'd") } returns true
+        every { dictionary.addUserWordReporting("she'd") } returns UserWordAdd.ADDED
         correctShedToSheD()
         type("and ")
         correctShedToSheD()
         tap(preferShed)
 
-        verify(exactly = 1) { dictionary.addUserWord("she'd") }
+        verify(exactly = 1) { dictionary.addUserWordReporting("she'd") }
         undoConfirmation.captured.invoke()
         verify(exactly = 1) { dictionary.removeUserWord("she'd") }
         verify(exactly = 0) { dictionary.removeUserWord("shed") }

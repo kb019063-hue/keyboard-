@@ -475,6 +475,51 @@ class UserDictionaryLocaleFilterTest {
         assertThat(obs.getCachedCustomWords()).isEmpty()
     }
 
+    // ------------------- (6) a custom word list that cannot be read (round 17)
+    //
+    // A damaged `custom_words_<lang>` value used to throw out of the JSON parse, and the cache
+    // had already been emptied before that read — so the next successful diff would tell the
+    // predictor that every word the user had added by hand was just removed.
+
+    @Test
+    fun aCustomWordListThatCannotBeReadLeavesTheCacheAsItIs() {
+        customWordsJson("en", """{"alpha":255,"beta":100}""")
+        val obs = observer(language = "en")
+        obs.loadCustomWords()
+        assertThat(obs.getCachedCustomWords()).containsExactly("alpha", 255, "beta", 100)
+
+        customWordsJson("en", """{"alpha":255,"beta":""")
+
+        obs.loadCustomWords()
+
+        assertWithMessage("the words are unreadable, not gone")
+            .that(obs.getCachedCustomWords()).containsExactly("alpha", 255, "beta", 100)
+    }
+
+    @Test
+    fun aCustomWordListThatCannotBeReadRetractsNothingFromThePredictor() {
+        customWordsJson("en", """{"alpha":255,"beta":100}""")
+        val obs = observer(language = "en")
+        obs.loadCustomWords()
+        val listener = CustomWordsRecorder()
+        obs.setChangeListener(listener)
+
+        customWordsJson("en", """not a word list at all""")
+        obs.checkCustomChanges()
+
+        assertWithMessage("no word is reported removed because its store went bad")
+            .that(listener.retracted).isEmpty()
+        assertThat(listener.delivered).isEmpty()
+
+        // Readable again: the diff picks up where it left off.
+        customWordsJson("en", """{"alpha":255}""")
+        obs.checkCustomChanges()
+
+        assertThat(listener.retracted).containsExactly(setOf("beta"))
+        assertWithMessage("a retraction carries no additions: ${listener.delivered}")
+            .that(listener.delivered).containsExactly(emptyMap<String, Int>())
+    }
+
     // ------------------------------------------------------------------ reflection
 
     private fun Any.setField(name: String, value: Any?) {

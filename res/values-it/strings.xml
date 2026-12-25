@@ -193,6 +193,7 @@
     <string name="suggestion_added_to_dictionary">«%1$s» aggiunta al dizionario</string>
     <string name="suggestion_tap_again_to_undo">Tocca di nuovo per annullare</string>
     <string name="suggestion_removed_from_dictionary">«%1$s» rimossa dal dizionario</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Impossibile salvare «%1$s» nel dizionario</string>
 
     <!-- Dictionary editor -->
     <string name="dict_search_hint">Cerca parole…</string>
@@ -905,6 +906,7 @@
     <string name="subkey_edit_remove">Rimuovi</string>
     <string name="subkey_toast_removed">Sottotasto %1$s rimosso dal tasto %2$s</string>
     <string name="subkey_toast_restored">Sottotasto %1$s predefinito ripristinato sul tasto %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Niente da rimuovere: non c\'era uno scorrimento breve personalizzato</string>
     <string name="gesture_selection_delete_header">Modalità selezione-eliminazione</string>
     <string name="gesture_selection_delete_desc">Scorrimento breve + tieni premuto su Backspace per selezionare il testo, poi rilascia per eliminare.</string>
     <string name="gesture_tap_typing_header">Tocco e digitazione</string>
@@ -1639,6 +1641,7 @@
     <string name="extra_keys_group_combining_characters">Caratteri combinanti</string>
     <string name="extra_keys_group_functions">Funzioni</string>
     <string name="short_swipe_toast_all_reset">Tutte le personalizzazioni reimpostate</string>
+    <string name="short_swipe_save_failed">Scorrimento breve non salvato: impossibile scrivere il file</string>
     <string name="short_swipe_toast_mapped">Assegnato: %1$s → \"%2$s\" (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Mostra le associazioni del layout + quelle personalizzate</string>
     <string name="short_swipe_dialog_hint_no_layout">Tocca una direzione per aggiungere o modificare uno scorrimento breve</string>

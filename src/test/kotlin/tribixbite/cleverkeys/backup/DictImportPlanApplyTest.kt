@@ -3,6 +3,7 @@ package tribixbite.cleverkeys.backup
 import android.content.SharedPreferences
 import android.util.Log
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import io.mockk.*
 import org.junit.After
 import org.junit.Before
@@ -141,6 +142,26 @@ class DictImportPlanApplyTest {
         assertThat(failure).isInstanceOf(java.io.IOException::class.java)
     }
 
+    @Test
+    fun apply_damagedStoredList_isKeptBesideTheKeyBeforeItIsReplaced() {
+        // Until round 17 an unreadable list was taken for an empty one and written over.
+        every { prefs.getString("custom_words_en", any()) } returns """{"alpha":255,"beta":"""
+        val plan = DictImportPlan(
+            sourceVersion = "2.0.0",
+            perLanguage = mapOf("en" to LangChanges(mapOf("foo" to 1), emptyList())),
+            mergedCustomWordsByLang = mapOf("en" to mapOf("foo" to 1)),
+            mergedDisabledWordsByLang = emptyMap(),
+        )
+        val writes = captureWrites()
+
+        DictImportApplier.apply(plan, emptySet(), emptySet(), prefs)
+
+        assertThat(writes["custom_words_en_unreadable"]).isEqualTo("""{"alpha":255,"beta":""")
+        val saved = com.google.gson.JsonParser.parseString(writes.getValue("custom_words_en")).asJsonObject
+        assertThat(saved.keySet()).containsExactly("foo")
+        verify(exactly = 1) { editor.commit() }
+    }
+
     // ── user swipe priority (2026-10-08) ─────────────────────────────────────────
 
     /** Capture what the applier writes per key. */
@@ -205,6 +226,68 @@ class DictImportPlanApplyTest {
             "wet", tribixbite.cleverkeys.SwipePriority.HIGH,
             "adb", tribixbite.cleverkeys.SwipePriority.HIGHEST,
         )
+    }
+
+    @Test
+    fun swipePriorities_applyToWordsAlreadyStoredWhenThePlanCarriesNoWordsForThatLanguage() {
+        // This device already has every word the backup names, so the plan carries no custom
+        // words for "en". Until round 17 the language code was passed where a preference key
+        // belongs (`readCustomWords(prefs, "en")`), the stored words read as none, and the
+        // level the backup carried was silently dropped.
+        every { prefs.getString("custom_words_en", any()) } returns """{"adb":255}"""
+        val plan = DictImportPlan(
+            sourceVersion = "2.0.0",
+            perLanguage = emptyMap(),
+            mergedCustomWordsByLang = emptyMap(),
+            mergedDisabledWordsByLang = emptyMap(),
+            mergedSwipePrioritiesByLang = mapOf(
+                "en" to mapOf("adb" to tribixbite.cleverkeys.SwipePriority.HIGHEST),
+            ),
+        )
+        val writes = captureWrites()
+
+        DictImportApplier.apply(plan, emptySet(), emptySet(), prefs)
+
+        assertThat(tribixbite.cleverkeys.SwipePriority.parseMap(writes["swipe_priority_en"]))
+            .containsExactly("adb", tribixbite.cleverkeys.SwipePriority.HIGHEST)
+    }
+
+    // ── a word list that could not be read (round 17) ────────────────────────────
+
+    @Test
+    fun anUnreadableListKeptAsideInTheBackupIsPutBackBesideItsKey() {
+        val damaged = """{"alpha":255,"beta":"""
+        val asideSection = com.google.gson.JsonObject()
+        asideSection.addProperty("en", damaged)
+        val root = com.google.gson.JsonObject()
+        root.add("custom_words_by_language", com.google.gson.JsonObject())
+        root.add("custom_words_kept_aside", asideSection)
+
+        val plan = DictImportPlanBuilder.fromJson(root.toString(), emptyMap(), emptyMap())
+        assertThat(plan.keptAsideCustomWordsByLang).containsExactly("en", damaged)
+
+        every { prefs.getString(any(), any()) } returns null   // nothing stored here
+        val writes = captureWrites()
+        DictImportApplier.apply(plan, emptySet(), emptySet(), prefs)
+
+        assertThat(writes["custom_words_en_unreadable"]).isEqualTo(damaged)
+    }
+
+    @Test
+    fun anUnreadableListKeptHereIsNeverOverwrittenByAnImport() {
+        val asideSection = com.google.gson.JsonObject()
+        asideSection.addProperty("en", "from the backup")
+        val root = com.google.gson.JsonObject()
+        root.add("custom_words_by_language", com.google.gson.JsonObject())
+        root.add("custom_words_kept_aside", asideSection)
+        val plan = DictImportPlanBuilder.fromJson(root.toString(), emptyMap(), emptyMap())
+        every { prefs.getString("custom_words_en_unreadable", any()) } returns "the one kept here"
+        val writes = captureWrites()
+
+        DictImportApplier.apply(plan, emptySet(), emptySet(), prefs)
+
+        assertWithMessage("the only copy of THIS device's unreadable list must survive an import")
+            .that(writes).doesNotContainKey("custom_words_en_unreadable")
     }
 
     @Test

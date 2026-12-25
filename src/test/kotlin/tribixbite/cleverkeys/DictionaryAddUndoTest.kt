@@ -28,7 +28,9 @@ import org.objenesis.ObjenesisStd
  *
  * Pinned here, through the REAL [SuggestionHandler.onSuggestionSelected] entry the bar calls:
  *  - the confirmation is undoable only when the add actually INSERTED
- *    ([DictionaryManager.addUserWord] = true) — undo must never delete a word the user had;
+ *    ([DictionaryManager.addUserWordReporting] = [UserWordAdd.ADDED]) — undo must never delete
+ *    a word the user had;
+ *  - an add that was NOT saved says so instead of "Added …" (round 17);
  *  - the undo removes the word and refreshes the predictors (so the swipe lexicon memo, keyed on
  *    `custom_words_<lang>` content, follows), and touches no text;
  *  - an undo after the dictionary language changed does nothing (the store is per language);
@@ -71,7 +73,8 @@ class DictionaryAddUndoTest {
 
         dictionary = mockk(relaxed = true)
         every { dictionary.getCurrentLanguage() } returns "en"
-        every { dictionary.addUserWord(any()) } returns true
+        // The keyboard asks which it was since round 17: new, already stored, or NOT SAVED.
+        every { dictionary.addUserWordReporting(any()) } returns UserWordAdd.ADDED
         predictor = mockk(relaxed = true)
         coordinator = mockk(relaxed = true)
         every { coordinator.getDictionaryManager() } returns dictionary
@@ -93,6 +96,7 @@ class DictionaryAddUndoTest {
                 R.string.suggestion_added_to_dictionary -> "added:$word"
                 R.string.suggestion_removed_from_dictionary -> "removed:$word"
                 R.string.suggestion_prefer_when_swiping_added -> "prefers:$word"
+                R.string.suggestion_word_not_saved_to_dictionary -> "notsaved:$word"
                 else -> "string:$id"
             }
         }
@@ -154,12 +158,25 @@ class DictionaryAddUndoTest {
     fun anAddThatInsertedNothingIsNotUndoable() {
         // The user already had the word (another casing check passed the prompt, or another
         // writer stored it meanwhile): an undo would delete THEIR word.
-        every { dictionary.addUserWord("zebrafish") } returns false
+        every { dictionary.addUserWordReporting("zebrafish") } returns UserWordAdd.ALREADY_STORED
 
         handler().tap(Suggestion.AddToDictionary("zebrafish").wire)
 
         verify(exactly = 0) { bar.showUndoableMessage(any(), any(), any()) }
         verify(exactly = 1) { bar.showTemporaryMessage("added:zebrafish", any(), clearAfter = true) }
+        verify(exactly = 0) { dictionary.removeUserWord(any()) }
+    }
+
+    @Test
+    fun anAddThatWasNotSavedSaysSoAndOffersNoUndo() {
+        // The saved word list could not be read and could not be copied aside first: the word
+        // is not stored, and "Added … to dictionary" would be a lie (round 17).
+        every { dictionary.addUserWordReporting("zebrafish") } returns UserWordAdd.NOT_SAVED
+
+        handler().tap(Suggestion.AddToDictionary("zebrafish").wire)
+
+        verify(exactly = 1) { bar.showTemporaryMessage("notsaved:zebrafish", any(), clearAfter = true) }
+        verify(exactly = 0) { bar.showUndoableMessage(any(), any(), any()) }
         verify(exactly = 0) { dictionary.removeUserWord(any()) }
     }
 
@@ -198,7 +215,7 @@ class DictionaryAddUndoTest {
 
         handler().tap(Suggestion.ExactAdd("kotlin").wire)
 
-        verify(exactly = 1) { dictionary.addUserWord("kotlin") }
+        verify(exactly = 1) { dictionary.addUserWordReporting("kotlin") }
         verify(exactly = 0) { ic.commitText(any(), any()) }
         verify(exactly = 0) { ic.deleteSurroundingText(any(), any()) }
     }
@@ -212,7 +229,7 @@ class DictionaryAddUndoTest {
         every { contextTracker.getLastAutoInsertedWord() } returns "the"
 
         handler().tap("teh")
-        verify(exactly = 1) { dictionary.addUserWord("teh") }
+        verify(exactly = 1) { dictionary.addUserWordReporting("teh") }
         assertThat(shownMessage.captured).isEqualTo("added:teh")
 
         undo.captured.invoke()
@@ -230,7 +247,7 @@ class DictionaryAddUndoTest {
 
         verify(exactly = 0) { ic.commitText(any(), any()) }
         verify(exactly = 0) { ic.deleteSurroundingText(any(), any()) }
-        verify(exactly = 0) { dictionary.addUserWord(any()) }
+        verify(exactly = 0) { dictionary.addUserWordReporting(any()) }
         verify { bar.clearSuggestions() }
     }
 

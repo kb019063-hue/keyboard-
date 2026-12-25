@@ -168,6 +168,7 @@
     <string name="suggestion_added_to_dictionary">Dodano „%1$s” do słownika</string>
     <string name="suggestion_tap_again_to_undo">Dotknij ponownie, aby cofnąć</string>
     <string name="suggestion_removed_from_dictionary">Usunięto „%1$s” ze słownika</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Nie udało się zapisać „%1$s” w słowniku</string>
 
     <!-- Dictionary editor -->
     <string name="dict_search_hint">Szukaj słów…</string>
@@ -877,6 +878,7 @@
     <string name="subkey_edit_remove">Usuń</string>
     <string name="subkey_toast_removed">Klawisz %2$s: usunięto podklawisz %1$s</string>
     <string name="subkey_toast_restored">Klawisz %2$s: przywrócono domyślny podklawisz %1$s</string>
+    <string name="subkey_toast_nothing_to_remove">Nie ma czego usunąć: nie było tam własnego krótkiego przeciągnięcia</string>
     <string name="gesture_selection_delete_header">Tryb zaznacz i usuń</string>
     <string name="gesture_selection_delete_desc">Krótki gest + przytrzymanie na Backspace zaznacza tekst; puszczenie usuwa.</string>
     <string name="gesture_tap_typing_header">Dotknięcia i pisanie</string>
@@ -1645,6 +1647,7 @@
     <string name="extra_keys_group_combining_characters">Znaki łączące</string>
     <string name="extra_keys_group_functions">Funkcje</string>
     <string name="short_swipe_toast_all_reset">Zresetowano wszystkie dostosowania</string>
+    <string name="short_swipe_save_failed">Krótkie przeciągnięcie nie zostało zapisane: nie udało się zapisać pliku</string>
     <string name="short_swipe_toast_mapped">Przypisano %1$s → „%2$s” (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Pokazuje przypisania z układu + własne przypisania</string>
     <string name="short_swipe_dialog_hint_no_layout">Dotknij kierunku, aby dodać lub edytować krótki gest</string>

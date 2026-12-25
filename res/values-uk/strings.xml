@@ -168,6 +168,7 @@
     <string name="suggestion_added_to_dictionary">«%1$s» додано до словника</string>
     <string name="suggestion_tap_again_to_undo">Торкніться ще раз, щоб скасувати</string>
     <string name="suggestion_removed_from_dictionary">«%1$s» видалено зі словника</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Не вдалося зберегти «%1$s» у словнику</string>
 
     <!-- Dictionary management -->
     <string name="dict_search_hint">Пошук слів…</string>
@@ -852,6 +853,7 @@
     <string name="subkey_edit_remove">Видалити</string>
     <string name="subkey_toast_removed">Клавіша %2$s: підклавішу «%1$s» видалено</string>
     <string name="subkey_toast_restored">Клавіша %2$s: відновлено типову підклавішу «%1$s»</string>
+    <string name="subkey_toast_nothing_to_remove">Нічого видаляти: там не було власного короткого свайпу</string>
     <string name="gesture_selection_delete_header">Режим виділення-видалення</string>
     <string name="gesture_short_gestures_header">Короткі жести</string>
     <string name="gesture_slider_key_header">Поведінка клавіші-повзунка</string>
@@ -1646,6 +1648,7 @@
     <string name="extra_keys_group_combining_characters">Комбіновані символи</string>
     <string name="extra_keys_group_functions">Функції</string>
     <string name="short_swipe_toast_all_reset">Усі налаштування скинуто</string>
+    <string name="short_swipe_save_failed">Короткий свайп не збережено: не вдалося записати файл</string>
     <string name="short_swipe_toast_mapped">Призначено: %1$s → «%2$s» (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Показано призначення макета + власні призначення</string>
     <string name="short_swipe_dialog_hint_no_layout">Торкніться напрямку, щоб додати або змінити короткий свайп</string>

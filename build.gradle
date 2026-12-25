@@ -756,6 +756,8 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17 audit: the Settings FAQ said re-copying "won't duplicate or reorder" a clip
     // (#108 moves it to the top) and quoted an emoticon count no single source supports.
     'tribixbite.cleverkeys.SettingsFaqClaimTest',
+    'tribixbite.cleverkeys.SettingsFollowsChangesElsewhereTest',
+    'tribixbite.cleverkeys.SettingsStartAndBackgroundWorkTest',
     // 2026-12-17 audit: "Key Repeat Enabled" also gates hold-to-navigate and short-swipe-then-hold
     // selection; the switch said neither, so turning repeat off silently killed both gestures.
     'tribixbite.cleverkeys.KeyRepeatDependencyTest',
@@ -1361,6 +1363,7 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.ReleaseClaimTextActionsTest',
     'tribixbite.cleverkeys.ReleaseClaimNavBarTest',
     'tribixbite.cleverkeys.LayoutCatalogueTest',
+    'tribixbite.cleverkeys.SecondaryLanguageLoadFailureTest',
     'tribixbite.cleverkeys.SecondaryPredictionWeightTest',
     'tribixbite.cleverkeys.CustomSubLabelRenderingTest',
     'tribixbite.cleverkeys.SubLabelSizingTest',
@@ -1497,6 +1500,7 @@ tasks.register('runPureTests', JavaExec) {
     // setPrimaryClip in main fails until its author records why it cannot carry private content.
     'tribixbite.cleverkeys.clipboard.PrivateClipboardExposureGateTest',
     // 2026-12-17: sticky-private lookup can't be shadowed; backup exports can't drop the gate.
+    'tribixbite.cleverkeys.clipboard.ClipboardLegacyImportCopyTest',
     'tribixbite.cleverkeys.clipboard.ClipboardPrivacyInvariantTest',
     // 2026-12-17 audit: the size-based history limit deleted the NEWEST clips (inverted
     // running total); the eviction direction is now a pure policy with its survivors pinned.
@@ -1786,7 +1790,10 @@ tasks.register('runMockTests', JavaExec) {
     // W6 G-2: short-swipe preview/apply agreement through the REAL manager — flat-section
     // normalization end-to-end + the 0-mapping-REPLACE-must-not-clear guard.
     'tribixbite.cleverkeys.customization.ShortSwipeImportSemanticsTest',
+    'tribixbite.cleverkeys.customization.CustomWordListDamagedTest',
+    'tribixbite.cleverkeys.customization.ShortSwipeMessageCopyTest',
     'tribixbite.cleverkeys.customization.ShortSwipeChangeListenerTest',
+    'tribixbite.cleverkeys.customization.ShortSwipeSaveFailureTest',
     'tribixbite.cleverkeys.TestKeyboardSectionTest',
     // B-2 (2026-09-06 audit): SwipePrunerTest deleted with the ADR-011-orphan SwipePruner.
     'tribixbite.cleverkeys.PrivacyManagerTest',

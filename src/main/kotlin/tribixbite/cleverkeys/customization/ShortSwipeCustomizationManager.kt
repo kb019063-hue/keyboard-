@@ -90,6 +90,12 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
     private var isLoaded = false
 
     /**
+     * How the file is written. The one seam through which a test can make the disk fail between
+     * "the new file is complete" and "it has taken the old one's place"; nothing else sets it.
+     */
+    internal var replaceFile: (scratch: File, target: File) -> Boolean = { scratch, target -> scratch.renameTo(target) }
+
+    /**
      * Get the customizations file path using device-protected storage for direct boot compatibility.
      */
     private fun getCustomizationsFile(): File {
@@ -179,7 +185,8 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      * beatsWordCandidate under full-suite IO load.
      *
      * Written to a scratch file that then takes the real one's place, so a full disk or a killed
-     * process leaves the previous mappings instead of half a file.
+     * process leaves the previous mappings instead of half a file. A save that fails also puts
+     * the previous mappings back in the per-key index the keyboard draws from.
      *
      * @return what went wrong, or null when the mappings are on disk
      */
@@ -203,7 +210,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
                     writer.flush()
                     out.fd.sync()
                 }
-                if (!pending.renameTo(file)) throw IOException("could not replace ${file.name}")
+                if (!replaceFile(pending, file)) throw IOException("could not replace ${file.name}")
 
                 _mappingsFlow.value = mappingList
                 changeListeners.forEach { it() }
@@ -223,18 +230,78 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      * not report mappings that would be gone after a restart. Caller MUST hold [fileMutex].
      */
     private suspend fun applyAndSaveLocked(mappings: List<ShortSwipeMapping>, merge: Boolean) {
+        if (!changeLocked({ cache ->
+            if (!merge) cache.clear()
+            // G-3 (decided 2026-09-08): unconditional put — in merge mode an imported mapping WINS a
+            // key+direction collision with a local one.
+            mappings.forEach { cache[it.toStorageKey()] = it }
+        })) throw IOException("The short swipe mappings could not be saved")
+    }
+
+    /**
+     * Load, let [change] alter the mappings, and save. When the save fails the mappings in memory
+     * are put back as they were and false is returned. Caller MUST hold [fileMutex].
+     *
+     * Until round 17 a failed save was only logged: the key drew its new mapping until the app
+     * closed, the screen said it was saved, and after a restart it was gone.
+     */
+    private suspend fun changeLocked(change: (MutableMap<String, ShortSwipeMapping>) -> Unit): Boolean {
         loadLocked()
         val before = HashMap(mappingCache)
-        if (!merge) mappingCache.clear()
-        // G-3 (decided 2026-09-08): unconditional put — in merge mode an imported mapping WINS a
-        // key+direction collision with a local one.
-        mappings.forEach { mappingCache[it.toStorageKey()] = it }
-        val failure = saveMappingsLocked() ?: return
-        mappingCache.clear()
-        mappingCache.putAll(before)
-        rebuildByKeyIndex()
-        throw IOException("The short swipe mappings could not be saved", failure)
+        change(mappingCache)
+        return if (saveMappingsLocked() == null) {
+            true
+        } else {
+            mappingCache.clear()
+            mappingCache.putAll(before)
+            rebuildByKeyIndex()   // the keyboard draws from this index, not from the cache
+            false
+        }
     }
+
+    /** A [setMapping] that could not be saved: the previous mappings are kept. */
+    class MappingNotSavedException(failure: Exception) :
+        IOException("The short swipe mapping could not be saved", failure)
+
+    /** What became of a change made on its own. The words for each are in `toastSaveOutcome`. */
+    enum class SaveOutcome { SAVED, REMOVED, NOTHING_TO_REMOVE, FAILED }
+
+    /**
+     * [setMapping] for a screen that has to tell the user whether it worked. Runs on the caller's
+     * dispatcher, so call it off the main thread.
+     */
+    suspend fun saveMapping(mapping: ShortSwipeMapping): SaveOutcome {
+        fileMutex.withLock {
+            loadLocked()
+            val key = mapping.toStorageKey()
+            if (mappingCache[key] == mapping) return SaveOutcome.SAVED
+            val previous = mappingCache[key]
+            mappingCache[key] = mapping
+            val failure = saveMappingsLocked() ?: return SaveOutcome.SAVED
+            if (previous == null) mappingCache.remove(key) else mappingCache[key] = previous
+            rebuildByKeyIndex()
+            Log.e(TAG, "Failed to save the mapping for $key", failure)
+            return SaveOutcome.FAILED
+        }
+    }
+
+    /** [removeMapping] for a screen that has to tell the user whether it worked. */
+    suspend fun deleteMapping(keyCode: String, direction: SwipeDirection): SaveOutcome {
+        fileMutex.withLock {
+            loadLocked()
+            val key = "${keyCode.lowercase()}:${direction.name}"
+            val removed = mappingCache.remove(key) ?: return SaveOutcome.NOTHING_TO_REMOVE
+            val failure = saveMappingsLocked() ?: return SaveOutcome.REMOVED
+            mappingCache[key] = removed
+            rebuildByKeyIndex()   // the keyboard draws from this index, not from the cache
+            Log.e(TAG, "Failed to remove the mapping for $key", failure)
+            return SaveOutcome.FAILED
+        }
+    }
+
+    /** [resetAll] for a screen that has to tell the user whether it worked. */
+    suspend fun deleteAllMappings(): SaveOutcome =
+        if (resetAll()) SaveOutcome.REMOVED else SaveOutcome.FAILED
 
     // ========== CRUD Operations ==========
 
@@ -281,8 +348,13 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
     suspend fun setMapping(mapping: ShortSwipeMapping) {
         fileMutex.withLock {
             loadLocked()
-            mappingCache[mapping.toStorageKey()] = mapping
-            saveMappingsLocked()
+            val key = mapping.toStorageKey()
+            val previous = mappingCache[key]
+            mappingCache[key] = mapping
+            val failure = saveMappingsLocked() ?: return
+            if (previous == null) mappingCache.remove(key) else mappingCache[key] = previous
+            rebuildByKeyIndex()   // the keyboard draws from this index, not from the cache
+            throw MappingNotSavedException(failure)
         }
     }
 
@@ -297,11 +369,11 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
         fileMutex.withLock {
             loadLocked()
             val key = "${keyCode.lowercase()}:${direction.name}"
-            val removed = mappingCache.remove(key) != null
-            if (removed) {
-                saveMappingsLocked()
-            }
-            return removed
+            val previous = mappingCache.remove(key) ?: return false
+            val failure = saveMappingsLocked() ?: return true
+            mappingCache[key] = previous
+            rebuildByKeyIndex()
+            throw MappingNotSavedException(failure)
         }
     }
 
@@ -315,26 +387,25 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
         fileMutex.withLock {
             loadLocked()
             val normalizedKey = keyCode.lowercase()
-            val toRemove = mappingCache.keys.filter { it.startsWith("$normalizedKey:") }
-            toRemove.forEach { mappingCache.remove(it) }
-
-            if (toRemove.isNotEmpty()) {
-                saveMappingsLocked()
-            }
-            return toRemove.size
+            val toRemove = mappingCache.filterKeys { it.startsWith("$normalizedKey:") }
+            if (toRemove.isEmpty()) return 0
+            toRemove.keys.forEach { mappingCache.remove(it) }
+            val failure = saveMappingsLocked() ?: return toRemove.size
+            mappingCache.putAll(toRemove)
+            rebuildByKeyIndex()   // the keyboard draws from this index, not from the cache
+            throw MappingNotSavedException(failure)
         }
     }
 
     /**
      * Reset all custom mappings.
+     *
+     * @return false when the reset could not be saved, in which case nothing was changed
      */
-    suspend fun resetAll() {
-        fileMutex.withLock {
-            loadLocked()
-            mappingCache.clear()
-            saveMappingsLocked()
-        }
-        Log.i(TAG, "Reset all custom short swipe mappings")
+    suspend fun resetAll(): Boolean {
+        val saved = fileMutex.withLock { changeLocked { it.clear() } }
+        if (saved) Log.i(TAG, "Reset all custom short swipe mappings")
+        return saved
     }
 
     // ========== Export/Import ==========
@@ -492,4 +563,20 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
             }
         }
     }
+}
+
+/**
+ * What the user is told after a short swipe change made on its own: the success text when it was
+ * made, otherwise one of the two strings for the ways it was not. Never the success text for a
+ * change that did not happen — until round 17 a failed save was confirmed as a success.
+ *
+ * Beside the manager rather than in the file that shows the toast, so that it can be tested in
+ * this package, which is compiled without the app's resources.
+ */
+enum class ShortSwipeToastText { SUCCESS, FAILED, NOTHING_TO_REMOVE }
+
+fun toastTextFor(outcome: ShortSwipeCustomizationManager.SaveOutcome): ShortSwipeToastText = when (outcome) {
+    ShortSwipeCustomizationManager.SaveOutcome.SAVED, ShortSwipeCustomizationManager.SaveOutcome.REMOVED -> ShortSwipeToastText.SUCCESS
+    ShortSwipeCustomizationManager.SaveOutcome.NOTHING_TO_REMOVE -> ShortSwipeToastText.NOTHING_TO_REMOVE
+    ShortSwipeCustomizationManager.SaveOutcome.FAILED -> ShortSwipeToastText.FAILED
 }

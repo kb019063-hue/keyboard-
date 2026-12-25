@@ -308,6 +308,7 @@
     <string name="suggestion_added_to_dictionary">Added “%1$s” to dictionary</string>
     <string name="suggestion_tap_again_to_undo">Tap again to undo</string>
     <string name="suggestion_removed_from_dictionary">Removed “%1$s” from dictionary</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Could not save “%1$s” to the dictionary</string>
 
     <!-- Legacy UI (fallback) -->
 
@@ -1320,6 +1321,7 @@
     <string name="subkey_edit_remove">Remove</string>
     <string name="subkey_toast_removed">Removed the %1$s subkey from %2$s</string>
     <string name="subkey_toast_restored">Restored the default %1$s subkey on %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Nothing to remove: there was no custom short swipe there</string>
     <string name="gesture_selection_delete_header">Selection-Delete Mode</string>
     <string name="gesture_selection_delete_desc">Short swipe + hold on backspace to select text, then release to delete.</string>
     <string name="gesture_tap_typing_header">Tap and Typing</string>
@@ -2104,6 +2106,7 @@
     <string name="extra_keys_group_combining_characters">Combining Characters</string>
     <string name="extra_keys_group_functions">Functions</string>
     <string name="short_swipe_toast_all_reset">All customizations reset</string>
+    <string name="short_swipe_save_failed">Short swipe not saved: the file could not be written</string>
     <string name="short_swipe_toast_mapped">Mapped %1$s → \"%2$s\" (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Shows existing layout mappings + custom mappings</string>
     <string name="short_swipe_dialog_hint_no_layout">Tap a direction to add or edit a short swipe gesture</string>

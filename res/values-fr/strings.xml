@@ -161,6 +161,7 @@
     <string name="suggestion_added_to_dictionary">« %1$s » ajouté au dictionnaire</string>
     <string name="suggestion_tap_again_to_undo">Touchez à nouveau pour annuler</string>
     <string name="suggestion_removed_from_dictionary">« %1$s » retiré du dictionnaire</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Impossible d\'enregistrer « %1$s » dans le dictionnaire</string>
 
     <!-- Dictionary editor -->
     <string name="dict_search_hint">Rechercher des mots…</string>
@@ -871,6 +872,7 @@
     <string name="subkey_edit_remove">Retirer</string>
     <string name="subkey_toast_removed">Sous-touche %1$s retirée de la touche %2$s</string>
     <string name="subkey_toast_restored">Sous-touche %1$s par défaut rétablie sur la touche %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Rien à supprimer : il n\'y avait pas de glissement court personnalisé ici</string>
     <string name="gesture_selection_delete_header">Mode sélection-suppression</string>
     <string name="gesture_selection_delete_desc">Glissé court + maintien sur Retour arrière pour sélectionner du texte, puis relâchez pour supprimer.</string>
     <string name="gesture_tap_typing_header">Appui et frappe</string>
@@ -1609,6 +1611,7 @@
     <string name="extra_keys_group_combining_characters">Caractères combinants</string>
     <string name="extra_keys_group_functions">Fonctions</string>
     <string name="short_swipe_toast_all_reset">Toutes les personnalisations réinitialisées</string>
+    <string name="short_swipe_save_failed">Glissement court non enregistré : le fichier n\'a pas pu être écrit</string>
     <string name="short_swipe_toast_mapped">Associé : %1$s → « %2$s » (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Affiche les associations de la disposition + les associations personnalisées</string>
     <string name="short_swipe_dialog_hint_no_layout">Appuyez sur une direction pour ajouter ou modifier un glissé court</string>

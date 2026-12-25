@@ -170,6 +170,7 @@
     <string name="suggestion_added_to_dictionary">\'%1$s\' adicionada ao dicionário</string>
     <string name="suggestion_tap_again_to_undo">Toque novamente para desfazer</string>
     <string name="suggestion_removed_from_dictionary">\'%1$s\' removida do dicionário</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Não foi possível guardar “%1$s” no dicionário</string>
 
     <!-- Dictionary editor -->
     <string name="dict_search_hint">Buscar palavras…</string>
@@ -865,6 +866,7 @@
     <string name="subkey_edit_remove">Remover</string>
     <string name="subkey_toast_removed">Subtecla %1$s removida da tecla %2$s</string>
     <string name="subkey_toast_restored">Subtecla %1$s padrão restaurada na tecla %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Nada a remover: não havia um deslize curto personalizado ali</string>
     <string name="gesture_selection_delete_header">Modo de seleção e exclusão</string>
     <string name="gesture_selection_delete_desc">Deslize curto + segurar no Backspace para selecionar texto; solte para excluir.</string>
     <string name="gesture_tap_typing_header">Toque e digitação</string>
@@ -1599,6 +1601,7 @@
     <string name="extra_keys_group_combining_characters">Caracteres combinantes</string>
     <string name="extra_keys_group_functions">Funções</string>
     <string name="short_swipe_toast_all_reset">Todas as personalizações redefinidas</string>
+    <string name="short_swipe_save_failed">Deslize curto não salvo: não foi possível gravar o arquivo</string>
     <string name="short_swipe_toast_mapped">Atribuído: %1$s → “%2$s” (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Mostra os mapeamentos do layout + os personalizados</string>
     <string name="short_swipe_dialog_hint_no_layout">Toque em uma direção para adicionar ou editar um gesto de deslize curto</string>

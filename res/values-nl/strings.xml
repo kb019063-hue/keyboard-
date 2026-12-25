@@ -170,6 +170,7 @@
     <string name="suggestion_added_to_dictionary">\'%1$s\' toegevoegd aan woordenboek</string>
     <string name="suggestion_tap_again_to_undo">Tik nogmaals om ongedaan te maken</string>
     <string name="suggestion_removed_from_dictionary">\'%1$s\' verwijderd uit woordenboek</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Kan “%1$s” niet opslaan in het woordenboek</string>
 
     <!-- Dictionary editor -->
     <string name="dict_search_hint">Woorden zoeken…</string>
@@ -863,6 +864,7 @@
     <string name="subkey_edit_remove">Verwijderen</string>
     <string name="subkey_toast_removed">Subtoets %1$s verwijderd van toets %2$s</string>
     <string name="subkey_toast_restored">Standaardsubtoets %1$s hersteld op toets %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Niets om te verwijderen: daar was geen aangepaste korte veeg</string>
     <string name="gesture_selection_delete_header">Selectie-verwijdermodus</string>
     <string name="gesture_selection_delete_desc">Kort vegen + vasthouden op backspace om tekst te selecteren; loslaten om te verwijderen.</string>
     <string name="gesture_tap_typing_header">Tikken en typen</string>
@@ -1563,6 +1565,7 @@
     <string name="extra_keys_group_combining_characters">Combinerende tekens</string>
     <string name="extra_keys_group_functions">Functies</string>
     <string name="short_swipe_toast_all_reset">Alle aanpassingen gereset</string>
+    <string name="short_swipe_save_failed">Korte veeg niet opgeslagen: het bestand kon niet worden geschreven</string>
     <string name="short_swipe_toast_mapped">%1$s → \'%2$s\' gekoppeld (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Toont bestaande lay-outkoppelingen + aangepaste koppelingen</string>
     <string name="short_swipe_dialog_hint_no_layout">Tik op een richting om een korte veeg toe te voegen of te bewerken</string>

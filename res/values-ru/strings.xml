@@ -159,6 +159,7 @@
     <string name="suggestion_added_to_dictionary">«%1$s» добавлено в словарь</string>
     <string name="suggestion_tap_again_to_undo">Нажмите ещё раз, чтобы отменить</string>
     <string name="suggestion_removed_from_dictionary">«%1$s» удалено из словаря</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Не удалось сохранить «%1$s» в словарь</string>
 
     <!-- Dictionary manager -->
     <string name="dict_search_hint">Поиск слов…</string>
@@ -867,6 +868,7 @@
     <string name="subkey_edit_remove">Удалить</string>
     <string name="subkey_toast_removed">Клавиша %2$s: подклавиша «%1$s» удалена</string>
     <string name="subkey_toast_restored">Клавиша %2$s: подклавиша «%1$s» по умолчанию восстановлена</string>
+    <string name="subkey_toast_nothing_to_remove">Нечего удалять: там не было короткого свайпа</string>
     <string name="gesture_selection_delete_header">Режим «выделить и удалить»</string>
     <string name="gesture_selection_delete_desc">Короткий свайп + удержание на Backspace выделяет текст; отпустите, чтобы удалить.</string>
     <string name="gesture_tap_typing_header">Нажатия и набор</string>
@@ -1640,6 +1642,7 @@
     <string name="extra_keys_group_combining_characters">Комбинируемые символы</string>
     <string name="extra_keys_group_functions">Функции</string>
     <string name="short_swipe_toast_all_reset">Все настройки сброшены</string>
+    <string name="short_swipe_save_failed">Короткий свайп не сохранён: не удалось записать файл</string>
     <string name="short_swipe_toast_mapped">Назначено: %1$s → «%2$s» (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Показаны назначения раскладки + пользовательские назначения</string>
     <string name="short_swipe_dialog_hint_no_layout">Коснитесь направления, чтобы добавить или изменить короткий свайп</string>

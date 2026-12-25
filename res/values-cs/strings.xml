@@ -170,6 +170,7 @@
     <string name="suggestion_added_to_dictionary">„%1$s“ přidáno do slovníku</string>
     <string name="suggestion_tap_again_to_undo">Klepnutím znovu vrátíte zpět</string>
     <string name="suggestion_removed_from_dictionary">„%1$s“ odebráno ze slovníku</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Heslo „%1$s“ se nepodařilo uložit do slovníku</string>
 
     <!-- Dictionary management -->
     <string name="dict_search_hint">Hledat slova…</string>
@@ -867,6 +868,7 @@
     <string name="subkey_edit_remove">Odebrat</string>
     <string name="subkey_toast_removed">Klávesa %2$s: podklávesa %1$s odebrána</string>
     <string name="subkey_toast_restored">Klávesa %2$s: obnovena výchozí podklávesa %1$s</string>
+    <string name="subkey_toast_nothing_to_remove">Není co odebrat: tam nebylo žádné vlastní krátké potáhnutí</string>
     <string name="gesture_selection_delete_header">Režim výběru a mazání</string>
     <string name="gesture_selection_delete_desc">Krátký tah + podržení na backspace vybere text; uvolněním jej smažete.</string>
     <string name="gesture_tap_typing_header">Klepání a psaní</string>
@@ -1635,6 +1637,7 @@
     <string name="extra_keys_group_combining_characters">Kombinující znaky</string>
     <string name="extra_keys_group_functions">Funkce</string>
     <string name="short_swipe_toast_all_reset">Všechna přizpůsobení obnovena</string>
+    <string name="short_swipe_save_failed">Krátké potáhnutí nebylo uloženo: soubor se nepodařilo zapsat</string>
     <string name="short_swipe_toast_mapped">Přiřazeno %1$s → „%2$s“ (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Zobrazuje přiřazení z rozložení + vlastní přiřazení</string>
     <string name="short_swipe_dialog_hint_no_layout">Klepnutím na směr přidáte nebo upravíte gesto krátkého tahu</string>

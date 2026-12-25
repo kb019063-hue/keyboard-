@@ -168,6 +168,7 @@
     <string name="suggestion_added_to_dictionary">Naidagdag ang \'%1$s\' sa diksyunaryo</string>
     <string name="suggestion_tap_again_to_undo">I-tap ulit para i-undo</string>
     <string name="suggestion_removed_from_dictionary">Inalis ang \'%1$s\' sa diksyunaryo</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Hindi na-save ang “%1$s” sa diksyunaryo</string>
 
     <!-- Dictionary editor -->
     <string name="dict_search_hint">Maghanap ng mga salita…</string>
@@ -872,6 +873,7 @@
     <string name="subkey_edit_remove">Alisin</string>
     <string name="subkey_toast_removed">Inalis ang %1$s subkey mula sa %2$s</string>
     <string name="subkey_toast_restored">Naibalik ang default na %1$s subkey sa %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Walang aalisin: walang custom na maikling swipe doon</string>
     <string name="gesture_selection_delete_header">Mode ng Pagpili at Pagbura</string>
     <string name="gesture_selection_delete_desc">Maikling swipe + hawak sa backspace para pumili ng teksto, pagkatapos ay bitawan para tanggalin.</string>
     <string name="gesture_tap_typing_header">Tap at Pag-type</string>
@@ -1575,6 +1577,7 @@
     <string name="extra_keys_group_combining_characters">Mga Combining Character</string>
     <string name="extra_keys_group_functions">Mga Function</string>
     <string name="short_swipe_toast_all_reset">Na-reset ang lahat ng customization</string>
+    <string name="short_swipe_save_failed">Hindi na-save ang maikling swipe: hindi maisulat ang file</string>
     <string name="short_swipe_toast_mapped">Na-map ang %1$s → \"%2$s\" (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Ipinapakita ang mga kasalukuyang layout mapping + custom na mapping</string>
     <string name="short_swipe_dialog_hint_no_layout">I-tap ang isang direksyon para magdagdag o mag-edit ng maikling swipe gesture</string>

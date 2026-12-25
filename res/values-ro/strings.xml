@@ -194,6 +194,7 @@
     <string name="suggestion_added_to_dictionary">„%1$s” a fost adăugat în dicționar</string>
     <string name="suggestion_tap_again_to_undo">Atingeți din nou pentru a anula</string>
     <string name="suggestion_removed_from_dictionary">„%1$s” a fost eliminat din dicționar</string>
+    <string name="suggestion_word_not_saved_to_dictionary">Nu s-a putut salva „%1$s” în dicționar</string>
 
     <!-- Dictionary manager -->
     <string name="dict_search_hint">Caută cuvinte…</string>
@@ -888,6 +889,7 @@
     <string name="subkey_edit_remove">Elimină</string>
     <string name="subkey_toast_removed">Subtasta %1$s a fost eliminată de pe tasta %2$s</string>
     <string name="subkey_toast_restored">Subtasta implicită %1$s a fost restaurată pe tasta %2$s</string>
+    <string name="subkey_toast_nothing_to_remove">Nimic de eliminat: nu exista o glisare scurtă personalizată acolo</string>
     <string name="gesture_selection_delete_header">Mod selecție-ștergere</string>
     <string name="gesture_selection_delete_desc">Glisare scurtă + menținere pe Backspace pentru a selecta text, apoi eliberați pentru a șterge.</string>
     <string name="gesture_tap_typing_header">Atingere și tastare</string>
@@ -1626,6 +1628,7 @@
     <string name="extra_keys_group_combining_characters">Caractere combinate</string>
     <string name="extra_keys_group_functions">Funcții</string>
     <string name="short_swipe_toast_all_reset">Toate personalizările au fost resetate</string>
+    <string name="short_swipe_save_failed">Glisarea scurtă nu a fost salvată: fișierul nu a putut fi scris</string>
     <string name="short_swipe_toast_mapped">Asociat %1$s → „%2$s” (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Afișează asocierile existente ale aranjamentului + asocierile personalizate</string>
     <string name="short_swipe_dialog_hint_no_layout">Atingeți o direcție pentru a adăuga sau edita un gest de glisare scurtă</string>

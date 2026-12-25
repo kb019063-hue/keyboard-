@@ -67,4 +67,11 @@ data class DictImportPlan(
      * [SettingsImportPlan.source] — same contract, same default, set by the manager after read.
      */
     val source: BackupSourceInfo = BackupSourceInfo.PLAINTEXT,
+    /**
+     * Round 17: `custom_words_kept_aside` — language → the raw text of a word list that could
+     * not be read on the device the backup came from. Not words: it is put back exactly as it
+     * was kept, beside the language's key, where the Dictionary Manager's aside copy lives.
+     * Empty for every backup that has none.
+     */
+    val keptAsideCustomWordsByLang: Map<String, String> = emptyMap(),
 )

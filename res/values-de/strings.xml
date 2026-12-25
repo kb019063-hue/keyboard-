@@ -173,6 +173,7 @@
     <string name="suggestion_added_to_dictionary">„%1$s“ zum Wörterbuch hinzugefügt</string>
     <string name="suggestion_tap_again_to_undo">Zum Rückgängigmachen erneut tippen</string>
     <string name="suggestion_removed_from_dictionary">„%1$s“ aus dem Wörterbuch entfernt</string>
+    <string name="suggestion_word_not_saved_to_dictionary">„%1$s“ konnte nicht im Wörterbuch gespeichert werden</string>
 
     <!-- Dictionary management -->
     <string name="dict_search_hint">Wörter suchen…</string>
@@ -883,6 +884,7 @@
     <string name="subkey_edit_remove">Entfernen</string>
     <string name="subkey_toast_removed">Untertaste „%1$s“ von Taste %2$s entfernt</string>
     <string name="subkey_toast_restored">Standard-Untertaste „%1$s“ auf Taste %2$s wiederhergestellt</string>
+    <string name="subkey_toast_nothing_to_remove">Nichts zu entfernen: Dort war kein eigener Kurzswipe</string>
     <string name="gesture_selection_delete_header">Auswahl-Lösch-Modus</string>
     <string name="gesture_selection_delete_desc">Auf der Rücktaste kurz wischen + halten, um Text auszuwählen; Loslassen löscht ihn.</string>
     <string name="gesture_tap_typing_header">Tippen und Eingabe</string>
@@ -1583,6 +1585,7 @@
     <string name="extra_keys_group_combining_characters">Kombinierende Zeichen</string>
     <string name="extra_keys_group_functions">Funktionen</string>
     <string name="short_swipe_toast_all_reset">Alle Anpassungen zurückgesetzt</string>
+    <string name="short_swipe_save_failed">Kurzswipe nicht gespeichert: Die Datei konnte nicht geschrieben werden</string>
     <string name="short_swipe_toast_mapped">%1$s → „%2$s“ zugewiesen (%3$s)</string>
     <string name="short_swipe_dialog_hint_with_layout">Zeigt vorhandene Layout-Zuordnungen + eigene Zuordnungen</string>
     <string name="short_swipe_dialog_hint_no_layout">Auf eine Richtung tippen, um eine kurze Wischgeste hinzuzufügen oder zu bearbeiten</string>

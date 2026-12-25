@@ -366,6 +366,46 @@ class BackupRestoreFullBackupTest {
         assertEquals(2, dict.get("metadata").asJsonObject.get("format_version").asInt)
     }
 
+    /**
+     * One custom word list that cannot be read used to make the WHOLE dictionary export throw:
+     * the damaged text went to `JsonParser.parseString` as it stood, `exportDictionaries`
+     * wrapped the failure in "Dictionary export failed", and the backup a person needs most was
+     * the one that could not be made (round 17).
+     */
+    @Test
+    fun exportFullBackup_anUnreadableCustomWordListDoesNotFailTheExport() {
+        val damaged = """{"alpha":255,"beta":"""
+        every { prefs.all } returns mapOf(
+            "custom_words_en" to damaged,
+            "custom_words_de" to """{"hallo":200}""",
+            "custom_words_en_unreadable" to damaged,
+        )
+        every { prefs.getString("custom_words_en", any()) } returns damaged
+        every { prefs.getString("custom_words_en_unreadable", any()) } returns damaged
+        every { prefs.getString("custom_words_de", any()) } returns """{"hallo":200}"""
+
+        val mgr = newManager()
+        val result = mgr.exportFullBackup(fakeUriForOutput(), prefs)
+
+        assertTrue("a damaged word list must not fail the export: err=${result.errorMessage}", result.success)
+        val entries = zipEntries(capturedOutput.toByteArray())
+        val dict = JsonParser
+            .parseString(String(entries[BackupRestoreManager.ENTRY_DICTIONARIES]!!, Charsets.UTF_8))
+            .asJsonObject
+        val words = dict.getAsJsonObject("custom_words_by_language")
+        assertEquals("""{"hallo":200}""", words.get("de").toString())
+        assertFalse("the unreadable list is not exported as words", words.has("en"))
+        assertFalse("the copy kept beside it is not a language of its own", words.has("en_unreadable"))
+        assertEquals(
+            "en",
+            dict.getAsJsonObject("metadata").getAsJsonArray("custom_words_unreadable_languages").get(0).asString,
+        )
+        assertEquals(
+            damaged,
+            dict.getAsJsonObject(BackupRestoreManager.CUSTOM_WORDS_KEPT_ASIDE).get("en").asString,
+        )
+    }
+
     // ── ARC-022: learned n-grams ride the dictionaries payload ─────────────────
 
     /**

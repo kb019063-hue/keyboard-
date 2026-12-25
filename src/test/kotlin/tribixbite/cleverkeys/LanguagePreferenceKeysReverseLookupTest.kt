@@ -20,6 +20,26 @@ class LanguagePreferenceKeysReverseLookupTest {
     }
 
     @Test
+    fun theCopyKeptBesideAnUnreadableListIsNotALanguage() {
+        // Round 17: `custom_words_en_unreadable` read back as the language "en_unreadable", and
+        // backups then carried it as a word list of its own.
+        val aside = LanguagePreferenceKeys.customWordsKey("en") + LanguagePreferenceKeys.UNREADABLE_SUFFIX
+        assertThat(aside).isEqualTo("custom_words_en_unreadable")
+        assertThat(LanguagePreferenceKeys.languageFromCustomWordsKey(aside)).isNull()
+        assertThat(LanguagePreferenceKeys.languageFromCustomWordsKey("custom_words_unreadable")).isNull()
+    }
+
+    @Test
+    fun theLanguagesWithCustomWordsLeaveTheAsideCopiesOut() {
+        val prefs = MockSharedPreferences()
+        prefs.putString("custom_words_en", """{"alpha":255}""")
+        prefs.putString("custom_words_en_unreadable", """{"beta":255""")
+        prefs.putString("custom_words_fr_unreadable", "whatever was there")
+
+        assertThat(LanguagePreferenceKeys.getLanguagesWithCustomWords(prefs)).containsExactly("en")
+    }
+
+    @Test
     fun disabledWordsKey_andReverse_roundTrip() {
         val key = LanguagePreferenceKeys.disabledWordsKey("fr")
         assertThat(LanguagePreferenceKeys.languageFromDisabledWordsKey(key)).isEqualTo("fr")
