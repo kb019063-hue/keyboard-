@@ -511,12 +511,11 @@ object Defaults {
     // MASTER on-device learning gate (Task A, 2026-08-06): opt-OUT switch that
     // short-circuits ALL typing-behavior learning (bigram/trigram context LM,
     // personalization vocabulary, selection adaptation, swipe-ML collection)
-    // at the write layer. Default OFF since v2.0: fresh installs learn nothing
-    // until the user opts in. UPGRADING installs are seeded an explicit `true`
-    // by the v4 migration (LearningMigration) — their pre-2.0 behavior was
-    // learning-on via the old defaults, and an upgrade must not silently change
-    // what the keyboard does. Learning remains on-device only and clearable.
-    const val ON_DEVICE_LEARNING_ENABLED = false
+    // at the write layer. Default ON: on-device learning stays strictly local and
+    // clearable from Settings -> Privacy; users who prefer not to build personal
+    // models can switch it off at any time (and existing explicit `false` choices
+    // remain preserved).
+    const val ON_DEVICE_LEARNING_ENABLED = true
     // Incognito mode: suspends learning, autocorrect, auto-capitalisation and clipboard history
     // without rewriting any of their preferences (see IncognitoPolicy). Off by default.
     const val INCOGNITO_ENABLED = false
@@ -1191,7 +1190,7 @@ class Config private constructor(
     val autocapEffective: Boolean get() = IncognitoPolicy.allows(autocapitalisation, incognito_enabled)
     /** Clipboard history capture as the history service must see it. */
     val clipboardHistoryEffective: Boolean get() = IncognitoPolicy.allows(clipboard_history_enabled, incognito_enabled)
-    @JvmField var on_device_learning_enabled = Defaults.ON_DEVICE_LEARNING_ENABLED // MASTER privacy gate over ALL typing-behavior learning (Task A 2026-08-06; opt-in on fresh installs since v2.0, upgrades seeded ON by the v4 migration)
+    @JvmField var on_device_learning_enabled = Defaults.ON_DEVICE_LEARNING_ENABLED // MASTER privacy gate over ALL typing-behavior learning (Task A 2026-08-06; default ON, clearable and toggleable in Settings -> Privacy)
     @JvmField var next_word_prediction_enabled = Defaults.NEXT_WORD_PREDICTION_ENABLED // Gboard-style next-word: shipped LM, plus learned context when learning is on
     @JvmField var context_source = Defaults.CONTEXT_SOURCE // which context LM feeds scoring: both | learned_only | static_only
     @JvmField var personalization_weight = Defaults.PERSONALIZATION_WEIGHT // continuous personalization strength (0=off … 2=double)

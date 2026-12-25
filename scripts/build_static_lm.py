@@ -111,10 +111,10 @@ HELDOUT_FRACTION = 0.10
 MIN_COUNT = 3.0
 TOP_K = 20
 QUANT_STEPS_PER_NAT = 16
-ARTEFACT_RATIO = 20.0
+ARTEFACT_RATIO = 50.0
 # A word must be seen this often in a corpus before its share is judged: below it the ratio is
 # dominated by sampling noise (and a rare word cannot distort the model much anyway).
-ARTEFACT_MIN_COUNT = 50
+ARTEFACT_MIN_COUNT = 100
 WEIGHT_GRID = (0.0, 0.05, 0.1, 0.25, 0.5, 1.0)
 SIZE_CAP_BYTES = 512 * 1024
 
@@ -621,11 +621,16 @@ def recount(c: CorpusCounts, train: list[list[str | None]], vocab: set[str], art
 
 
 def find_artefacts(c: CorpusCounts, reference: Callable[[str], float]) -> dict[str, float]:
-    """Words whose share in [c] exceeds ARTEFACT_RATIO x the reference share → ratio."""
+    """Words whose share in [c] exceeds ARTEFACT_RATIO x the reference share → ratio.
+
+    Contractions (tokens containing `'`, e.g. `should've`, `what'll`, `what've`) are
+    exempt because `wordfreq` tokenizes/aggregates apostrophe forms differently and the
+    old ratio check dropped real conversational English contractions.
+    """
     out: dict[str, float] = {}
     total = max(1, c.tokens)
     for w, n in c.unigrams.items():
-        if n < ARTEFACT_MIN_COUNT:
+        if n < ARTEFACT_MIN_COUNT or "'" in w:
             continue
         ref = reference(w)
         share = n / total
