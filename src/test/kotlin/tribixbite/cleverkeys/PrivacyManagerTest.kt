@@ -170,15 +170,22 @@ class PrivacyManagerTest {
 
     @Test
     fun `canCollectSwipeData returns true when enabled in mainPrefs`() {
-        // Swipe collection sits behind the master on-device-learning gate, which is
-        // opt-in (default OFF) since the v4 learning-consent change — opt in explicitly.
+        // Swipe collection sits behind the master on-device-learning gate, which now
+        // defaults ON — still assert both explicit opt-in and default-gate behavior.
         mainPrefs.putBoolean("on_device_learning_enabled", true)
         mainPrefs.putBoolean("privacy_collect_swipe", true)
         assertThat(manager.canCollectSwipeData()).isTrue()
     }
 
     @Test
-    fun `canCollectSwipeData stays false when the master learning gate is at its default`() {
+    fun `canCollectSwipeData follows master learning gate default when opted in`() {
+        mainPrefs.putBoolean("privacy_collect_swipe", true)
+        assertThat(manager.canCollectSwipeData()).isTrue()
+    }
+
+    @Test
+    fun `canCollectSwipeData stays false when master learning gate is disabled`() {
+        mainPrefs.putBoolean("on_device_learning_enabled", false)
         mainPrefs.putBoolean("privacy_collect_swipe", true)
         assertThat(manager.canCollectSwipeData()).isFalse()
     }

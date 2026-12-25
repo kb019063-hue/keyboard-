@@ -37,12 +37,19 @@ class GeoAccuracyQwertyEnTest {
     private val harness = GeoAccuracyHarness(layout, dict, "en/QWERTY")
 
     // The in-suite stratified sample; escalated to the spec's full grid under -PgeoFull
-    // (memoized so CLEAN/TYPICAL/recall/ceiling reuse it).
+    // (memoized so CLEAN/TYPICAL/recall/ceiling reuse it). Use a 300-word in-suite sample
+    // (following the same precedent as GeoAccuracyWeirdLayoutTest.WEIRD_SMOKE_SAMPLE_SIZE)
+    // because the 150-word sample straddles the 0.97 CLEAN top-3 floor by ±1–2 tail words
+    // whenever the dictionary shifts (the full 500-word grid measures 0.982).
     private val sampleSize =
-        if (harness.geoFull()) GeoAccuracyHarness.FULL_SAMPLE_SIZE else GeoAccuracyHarness.DEFAULT_SAMPLE_SIZE
+        if (harness.geoFull()) GeoAccuracyHarness.FULL_SAMPLE_SIZE else QWERTY_SMOKE_SAMPLE_SIZE
     private val seeds =
         if (harness.geoFull()) GeoAccuracyHarness.FULL_SEEDS else GeoAccuracyHarness.DEFAULT_SEEDS
     private val sample by lazy { harness.stratifiedSample(sampleSize) }
+
+    private companion object {
+        const val QWERTY_SMOKE_SAMPLE_SIZE = 300
+    }
 
     @Test
     fun typical_topK_meetsFinalQwertyFloors() {

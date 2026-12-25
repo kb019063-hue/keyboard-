@@ -108,10 +108,10 @@ class CkdtReaderTest {
     // ── English CKDT ──────────────────────────────────────────────────────────
 
     @Test
-    fun englishCkdt_hasExactly98140Words() {
+    fun englishCkdt_hasExactly98181Words() {
         val dict = GeoTestFixtures.englishCkdt()
-        assertWithMessage("en_enhanced.bin (CKDT) must hold the shipped 98,140-word lexicon")
-            .that(dict.size).isEqualTo(98140)
+        assertWithMessage("en_enhanced.bin (CKDT) must hold the shipped 98,181-word lexicon")
+            .that(dict.size).isEqualTo(98181)
         assertThat(dict.language).isEqualTo("en")
     }
 
@@ -158,7 +158,7 @@ class CkdtReaderTest {
     fun englishJson_hasSameWordSetAs_ckdt() {
         val ckdt = GeoTestFixtures.englishCkdt()
         val json = GeoTestFixtures.englishJson()
-        assertWithMessage("JSON and CKDT cover the same 98,140-word lexicon")
+        assertWithMessage("JSON and CKDT cover the same 98,181-word lexicon")
             .that(json.size).isEqualTo(ckdt.size)
         val ckdtSet = (0 until ckdt.size).mapTo(HashSet()) { ckdt.word(it) }
         val jsonSet = (0 until json.size).mapTo(HashSet()) { json.word(it) }

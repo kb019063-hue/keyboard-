@@ -34,11 +34,10 @@ class LearningMigrationTest {
     // ── The flipped compile-time default ─────────────────────────────────────
 
     @Test
-    fun freshInstallDefaultIsLearningOff() {
-        assertFalse(
-            "Defaults.ON_DEVICE_LEARNING_ENABLED must be false: since v2.0 learning is " +
-                "opt-in on fresh installs (upgrades are seeded true by the v4 migration " +
-                "to preserve their prior behavior — see LearningMigration)",
+    fun freshInstallDefaultIsLearningOn() {
+        assertTrue(
+            "Defaults.ON_DEVICE_LEARNING_ENABLED must be true: on-device learning is " +
+                "enabled by default (strictly local, toggleable and clearable in Privacy settings)",
             Defaults.ON_DEVICE_LEARNING_ENABLED
         )
     }

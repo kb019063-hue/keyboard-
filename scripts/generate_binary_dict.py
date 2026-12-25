@@ -97,6 +97,12 @@ ENGLISH_JUNK_BLOCKLIST = frozenset({
     "doesn", "didn", "isn", "wasn", "couldn", "wouldn", "aren", "shan", "ain",
     # common typos / fragments
     "teh", "wich", "hav", "havin", "abl", "thr", "thro", "snd", "ral",
+    # elongated 4+-repeat keyboard/corpus spam (outranked real modern slang)
+    "aaaa", "aaaaand", "aaaah", "aaaand", "ahhhh", "ahhhhh", "awwww", "ffffff",
+    "hmmmm", "hmmmmm", "loooong", "mmmm", "mmmmm", "noooo", "nooooo", "noooooo",
+    "ohhhh", "ohhhhh", "oooo", "ooooh", "ooooo", "oooooh", "shhhh", "shhhhh",
+    "soooo", "sooooo", "soooooo", "sooooooo", "uhhhh", "ummmm", "waaaaay",
+    "waaaay", "wayyyy", "woooo", "xxxx", "yessss",
 })
 
 # Canonical word pattern (Latin alpha + optional internal apostrophe/hyphen).
