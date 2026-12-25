@@ -86,21 +86,17 @@ object ShortSwipeAssignment {
     }
 }
 
-/** The toast for an [outcome]: [successText] when the change was made, otherwise what went wrong. */
+/**
+ * The toast for an [outcome]: [successText] when the change was made, otherwise what went wrong.
+ */
 fun toastSaveOutcome(context: Context, outcome: ShortSwipeCustomizationManager.SaveOutcome, successText: String) {
-    val message = if (outcome == ShortSwipeCustomizationManager.SaveOutcome.SAVED ||
-        outcome == ShortSwipeCustomizationManager.SaveOutcome.REMOVED
-    ) {
-        successText
-    } else {
-        context.getString(saveMessage(outcome))
+    val message = when (ShortSwipeCustomizationManager.toastTextFor(outcome)) {
+        ShortSwipeCustomizationManager.ToastText.SUCCESS -> successText
+        ShortSwipeCustomizationManager.ToastText.FAILED -> context.getString(R.string.short_swipe_save_failed)
+        ShortSwipeCustomizationManager.ToastText.NOTHING_TO_REMOVE ->
+            context.getString(R.string.subkey_toast_nothing_to_remove)
+        // No other text may stand in for the change having been made.
+        else -> context.getString(R.string.short_swipe_save_failed)
     }
     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
-
-/** The string that says what became of a change that was not made: `short_swipe_save_<name>`. */
-fun saveMessage(outcome: ShortSwipeCustomizationManager.SaveOutcome): Int =
-    when (outcome) {
-        ShortSwipeCustomizationManager.SaveOutcome.NOTHING_TO_REMOVE -> R.string.subkey_toast_nothing_to_remove
-        else -> R.string.short_swipe_save_failed
-    }

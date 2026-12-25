@@ -2,7 +2,6 @@ package tribixbite.cleverkeys.customization
 
 import android.content.Context
 import android.util.Log
-import android.widget.Toast
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import io.mockk.every
@@ -14,7 +13,6 @@ import java.io.IOException
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 
@@ -28,15 +26,20 @@ import org.junit.Test
  *
  * Real manager over a temp folder; the save is made to fail where a full disk makes it fail,
  * at the scratch file the new file is written to.
+ *
+ * "Drawn" is what `getMappingsForKey` answers, the call the keyboard's draw loop makes for every
+ * key of every frame: the new mapping must not stay there once its save has failed.
+ *
+ * The last test pins which text the screen shows: the deciding code ([toastTextFor]) lives
+ * beside the manager, because this package is compiled here without the app's resources.
  */
 class ShortSwipeSaveFailureTest {
 
     private lateinit var scratch: File
     private lateinit var context: Context
     private lateinit var manager: ShortSwipeCustomizationManager
-    private lateinit var toast: Toast
-    private val toasted = mutableListOf<String>()
     private var notified = 0
+    private val drawn = mutableListOf<String>()
 
     private val stored get() = File(scratch, "short_swipe_customizations.json")
     private val existing = ShortSwipeMapping.textInput("a", SwipeDirection.NE, "@", "@")
@@ -50,22 +53,14 @@ class ShortSwipeSaveFailureTest {
         every { Log.w(any(), any<String>()) } returns 0
         every { Log.e(any(), any<String>()) } returns 0
         every { Log.e(any(), any<String>(), any()) } returns 0
-        mockkStatic(Toast::class)
-        // Every toast made is written down, in the order it was shown.
-        val made = mockk<Toast>(relaxed = true)
-        every { made.setText(any<String>()) } answers { toasted += firstArg<String>() }
-        every { Toast.makeText(any(), any<CharSequence>(), any()) } answers {
-            toasted += secondArg<CharSequence>().toString()
-            made
-        }
-        toast = made
-
         scratch = Files.createTempDirectory("ck-shortswipe-save-failure").toFile()
         context = mockk()
         every { context.filesDir } returns scratch
         every { context.applicationContext } returns context
         manager = newManager().also { runBlocking { it.setMapping(existing) } }
         manager.addChangeListener { notified++ }
+        // What the keyboard would draw on each key right now, as its own per-frame call answers it.
+        manager.addChangeListener { drawn += "b:${manager.getMappingsForKey("b").keys} a:${manager.getMappingsForKey("a").keys}" }
     }
 
     @After
@@ -96,8 +91,10 @@ class ShortSwipeSaveFailureTest {
         assertThat(outcome).isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.FAILED)
         assertThat(manager.getAllMappings()).containsExactly(existing)
         assertThat(manager.getMapping("b", SwipeDirection.SW)).isNull()
+        assertThat(manager.getMappingsForKey("b")).isEmpty()
         assertThat(whatIsOnDisk()).containsExactly(existing)
         assertWithMessage("nothing changed, so the keyboard was not told to redraw").that(notified).isEqualTo(0)
+        assertThat(drawn).isEmpty()
     }
 
     @Test
@@ -108,6 +105,9 @@ class ShortSwipeSaveFailureTest {
 
         assertThat(outcome).isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.FAILED)
         assertThat(manager.getMapping("a", SwipeDirection.NE)).isEqualTo(existing)
+        assertWithMessage("the key still draws the mapping it had before")
+            .that(manager.getMappingsForKey("a").keys).containsExactly(SwipeDirection.NE)
+        assertThat(manager.getMapping("a", SwipeDirection.NE)?.actionValue).isEqualTo("@")
     }
 
     @Test
@@ -118,6 +118,8 @@ class ShortSwipeSaveFailureTest {
 
         assertThat(outcome).isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.FAILED)
         assertThat(manager.getAllMappings()).containsExactly(existing)
+        assertWithMessage("the key still draws its mapping")
+            .that(manager.getMappingsForKey("a").keys).containsExactly(SwipeDirection.NE)
         assertThat(whatIsOnDisk()).containsExactly(existing)
     }
 
@@ -136,24 +138,30 @@ class ShortSwipeSaveFailureTest {
     fun theOnesThatCanBeSavedSaySo() {
         assertThat(runBlocking { manager.saveMapping(added) })
             .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.SAVED)
+        assertWithMessage("a saved mapping is drawn")
+            .that(manager.getMappingsForKey("b").keys).containsExactly(SwipeDirection.SW)
+        assertThat(drawn.last()).isEqualTo("b:[SW] a:[NE]")
         assertThat(whatIsOnDisk()).containsExactly(existing, added)
         assertThat(runBlocking { manager.deleteMapping("b", SwipeDirection.SW) })
             .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.REMOVED)
+        assertThat(manager.getMappingsForKey("b")).isEmpty()
         assertThat(runBlocking { manager.deleteMapping("b", SwipeDirection.SW) })
             .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.NOTHING_TO_REMOVE)
         assertThat(runBlocking { manager.deleteAllMappings() })
             .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.REMOVED)
         assertThat(whatIsOnDisk()).isEmpty()
         assertThat(notified).isEqualTo(3)
+        assertThat(drawn).containsExactly("b:[SW] a:[NE]", "b:[] a:[NE]", "b:[] a:[]").inOrder()
     }
 
     @Test
     fun anImportThatCannotBeSavedThrowsAndChangesNothing() {
         makeSavingFail()
 
-        assertThrows(IOException::class.java) {
+        val failure = runCatching {
             runBlocking { manager.importFromMappings(listOf(added), merge = true) }
-        }
+        }.exceptionOrNull()
+        assertWithMessage("an import that was not saved throws: $failure").that(failure).isInstanceOf(IOException::class.java)
 
         assertThat(manager.getAllMappings()).containsExactly(existing)
         assertThat(whatIsOnDisk()).containsExactly(existing)
@@ -163,35 +171,41 @@ class ShortSwipeSaveFailureTest {
     fun theOlderCallsThatChangeOneMappingThrowWhenItIsNotSaved() {
         makeSavingFail()
 
-        assertThrows(ShortSwipeCustomizationManager.MappingNotSavedException::class.java) {
-            runBlocking { manager.setMapping(added) }
-        }
-        assertThrows(ShortSwipeCustomizationManager.MappingNotSavedException::class.java) {
-            runBlocking { manager.removeMapping("a", SwipeDirection.NE) }
-        }
-        assertThrows(ShortSwipeCustomizationManager.MappingNotSavedException::class.java) {
-            runBlocking { manager.removeMappingsForKey("a") }
-        }
+        fun thrownBy(change: suspend () -> Unit): Throwable? = runCatching { runBlocking { change() } }.exceptionOrNull()
+
+        val set = runCatching { runBlocking { manager.setMapping(added) } }.exceptionOrNull()
+        assertWithMessage("setMapping must throw: $set")
+            .that(set).isInstanceOf(ShortSwipeCustomizationManager.MappingNotSavedException::class.java)
+        assertWithMessage("removeMapping")
+            .that(thrownBy { manager.removeMapping("a", SwipeDirection.NE) })
+            .isInstanceOf(ShortSwipeCustomizationManager.MappingNotSavedException::class.java)
+        assertWithMessage("removeMappingsForKey")
+            .that(thrownBy { manager.removeMappingsForKey("a") })
+            .isInstanceOf(ShortSwipeCustomizationManager.MappingNotSavedException::class.java)
 
         assertThat(manager.getAllMappings()).containsExactly(existing)
         assertThat(whatIsOnDisk()).containsExactly(existing)
     }
 
     @Test
-    fun aToastConfirmsOnlyAChangeThatWasMade() {
-        val failed = "message for resource ${saveMessage(ShortSwipeCustomizationManager.SaveOutcome.FAILED)}"
-        val nothing = "message for resource ${saveMessage(ShortSwipeCustomizationManager.SaveOutcome.NOTHING_TO_REMOVE)}"
-        assertWithMessage("the failure message is not the 'nothing to remove' one").that(failed).isNotEqualTo(nothing)
-        every { context.getString(any()) } answers { "message for resource ${firstArg<Int>()}" }
+    fun onlyAChangeThatWasMadeGetsTheSuccessText() {
+        val saved = ShortSwipeCustomizationManager.SaveOutcome.SAVED
+        val removed = ShortSwipeCustomizationManager.SaveOutcome.REMOVED
+        val failed = ShortSwipeCustomizationManager.SaveOutcome.FAILED
+        val nothing = ShortSwipeCustomizationManager.SaveOutcome.NOTHING_TO_REMOVE
 
-        toastSaveOutcome(context, ShortSwipeCustomizationManager.SaveOutcome.SAVED, "Mapped N -> y")
-        toastSaveOutcome(context, ShortSwipeCustomizationManager.SaveOutcome.REMOVED, "Removed NE subkey")
-        toastSaveOutcome(context, ShortSwipeCustomizationManager.SaveOutcome.FAILED, "Mapped N -> y")
-        toastSaveOutcome(context, ShortSwipeCustomizationManager.SaveOutcome.NOTHING_TO_REMOVE, "Removed NE subkey")
-
-        assertThat(toast).isNotNull()
+        assertThat(ShortSwipeCustomizationManager.toastTextFor(saved)).isEqualTo(ShortSwipeCustomizationManager.ToastText.SUCCESS)
+        assertThat(ShortSwipeCustomizationManager.toastTextFor(removed)).isEqualTo(ShortSwipeCustomizationManager.ToastText.SUCCESS)
         assertWithMessage("a change that was not saved must not read like one that was")
-            .that(toasted)
-            .containsExactly("Mapped N -> y", "Removed NE subkey", failed, nothing).inOrder()
+            .that(ShortSwipeCustomizationManager.toastTextFor(failed)).isEqualTo(ShortSwipeCustomizationManager.ToastText.FAILED)
+        assertThat(ShortSwipeCustomizationManager.toastTextFor(nothing))
+            .isEqualTo(ShortSwipeCustomizationManager.ToastText.NOTHING_TO_REMOVE)
+        assertWithMessage("the four outcomes do not all read the same")
+            .that(listOf(saved, removed, failed, nothing).map { ShortSwipeCustomizationManager.toastTextFor(it) }.toSet())
+            .containsExactly(
+                ShortSwipeCustomizationManager.ToastText.SUCCESS,
+                ShortSwipeCustomizationManager.ToastText.FAILED,
+                ShortSwipeCustomizationManager.ToastText.NOTHING_TO_REMOVE,
+            )
     }
 }

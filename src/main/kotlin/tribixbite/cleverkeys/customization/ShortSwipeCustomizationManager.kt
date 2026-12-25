@@ -179,7 +179,8 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      * beatsWordCandidate under full-suite IO load.
      *
      * Written to a scratch file that then takes the real one's place, so a full disk or a killed
-     * process leaves the previous mappings instead of half a file.
+     * process leaves the previous mappings instead of half a file. A save that fails also puts
+     * the previous mappings back in the per-key index the keyboard draws from.
      *
      * @return what went wrong, or null when the mappings are on disk
      */
@@ -203,7 +204,10 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
                     writer.flush()
                     out.fd.sync()
                 }
-                if (!pending.renameTo(file)) throw IOException("could not replace ${file.name}")
+                // Read back, not only the return value: on Linux a rename answers false when
+                // the target exists and cannot be replaced. A test makes that happen by putting a
+                // folder where the file goes, which used to be reported as a successful save.
+                if (!pending.renameTo(file) || !pending.exists()) throw IOException("could not replace ${file.name}")
 
                 _mappingsFlow.value = mappingList
                 changeListeners.forEach { it() }
@@ -247,7 +251,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
         } else {
             mappingCache.clear()
             mappingCache.putAll(before)
-            rebuildByKeyIndex()
+            rebuildByKeyIndex()   // the keyboard draws from this index, not from the cache
             false
         }
     }
@@ -258,6 +262,19 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
 
     /** What became of a change made on its own. The words for each are in `toastSaveOutcome`. */
     enum class SaveOutcome { SAVED, REMOVED, NOTHING_TO_REMOVE, FAILED }
+
+    /**
+     * What the user is told after a change made on its own: [successText] when it was made,
+     * otherwise one of the two strings for the ways it was not. Never [successText] for a
+     * change that did not happen — until round 17 a failed save was confirmed as a success.
+     */
+    enum class ToastText { SUCCESS, FAILED, NOTHING_TO_REMOVE }
+
+    fun toastTextFor(outcome: SaveOutcome): ToastText = when (outcome) {
+        SaveOutcome.SAVED, SaveOutcome.REMOVED -> ToastText.SUCCESS
+        SaveOutcome.NOTHING_TO_REMOVE -> ToastText.NOTHING_TO_REMOVE
+        SaveOutcome.FAILED -> ToastText.FAILED
+    }
 
     /**
      * [setMapping] for a screen that has to tell the user whether it worked. Runs on the caller's
@@ -286,7 +303,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
             val removed = mappingCache.remove(key) ?: return SaveOutcome.NOTHING_TO_REMOVE
             val failure = saveMappingsLocked() ?: return SaveOutcome.REMOVED
             mappingCache[key] = removed
-            rebuildByKeyIndex()
+            rebuildByKeyIndex()   // the keyboard draws from this index, not from the cache
             Log.e(TAG, "Failed to remove the mapping for $key", failure)
             return SaveOutcome.FAILED
         }
@@ -346,7 +363,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
             mappingCache[key] = mapping
             val failure = saveMappingsLocked() ?: return
             if (previous == null) mappingCache.remove(key) else mappingCache[key] = previous
-            rebuildByKeyIndex()
+            rebuildByKeyIndex()   // the keyboard draws from this index, not from the cache
             throw MappingNotSavedException(failure)
         }
     }
@@ -385,7 +402,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
             toRemove.keys.forEach { mappingCache.remove(it) }
             val failure = saveMappingsLocked() ?: return toRemove.size
             mappingCache.putAll(toRemove)
-            rebuildByKeyIndex()
+            rebuildByKeyIndex()   // the keyboard draws from this index, not from the cache
             throw MappingNotSavedException(failure)
         }
     }

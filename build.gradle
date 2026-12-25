@@ -828,6 +828,9 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.AutocorrectDefaultsDriftTest',
     'tribixbite.cleverkeys.ShortSwipeIntentTest',
     'tribixbite.cleverkeys.customization.ShortSwipeMappingTest',
+    'tribixbite.cleverkeys.customization.ShortSwipeSaveFailureTest',
+    'tribixbite.cleverkeys.customization.ShortSwipeImportSemanticsTest',
+    'tribixbite.cleverkeys.customization.ShortSwipeChangeListenerTest',
     // Subkey popover (2026-09-30, docs/specs/subkey-popover.md): neutral zone + sector
     // hit-testing, grid clamping and arming; slot resolution mirrors the short-swipe path.
     // 2026-11-28: one pitch for every key row (Gboard's digit row and space-bar row are the
@@ -1770,6 +1773,7 @@ tasks.register('runMockTests', JavaExec) {
     'tribixbite.cleverkeys.CustomWordsDamagedListTest',
     'tribixbite.cleverkeys.customization.ShortSwipeChangeListenerTest',
     'tribixbite.cleverkeys.customization.ShortSwipeSaveFailureTest',
+    'tribixbite.cleverkeys.ShortSwipeMessageCopyTest',
     'tribixbite.cleverkeys.TestKeyboardSectionTest',
     // B-2 (2026-09-06 audit): SwipePrunerTest deleted with the ADR-011-orphan SwipePruner.
     'tribixbite.cleverkeys.PrivacyManagerTest',

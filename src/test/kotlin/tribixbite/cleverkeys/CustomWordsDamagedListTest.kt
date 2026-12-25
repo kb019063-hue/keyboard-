@@ -7,7 +7,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 
@@ -129,9 +128,9 @@ class CustomWordsDamagedListTest {
     fun whenTheDamagedListCannotBeCopiedNothingIsChanged() {
         prefs.failCommits = 1   // the commit that writes the copy
 
-        val failure = assertThrows(IOException::class.java) {
-            runBlocking { source().addWord("gamma", 255) }
-        }
+        val failure = runCatching { runBlocking { source().addWord("gamma", 255) } }.exceptionOrNull()
+        assertWithMessage("the change fails rather than write over the damaged list: $failure")
+            .that(failure).isInstanceOf(IOException::class.java)
 
         assertThat(failure).hasMessageThat().contains("could not be read")
         assertThat(prefs.getString(key, null)).isEqualTo(damaged)
