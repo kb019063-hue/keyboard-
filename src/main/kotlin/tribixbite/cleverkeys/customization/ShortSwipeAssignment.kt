@@ -99,7 +99,7 @@ fun toastSaveOutcome(context: Context, outcome: ShortSwipeCustomizationManager.S
 }
 
 /** The string that says what became of a change that was not made: `short_swipe_save_<name>`. */
-internal fun fun saveMessage(outcome: ShortSwipeCustomizationManager.SaveOutcome): Int =
+fun saveMessage(outcome: ShortSwipeCustomizationManager.SaveOutcome): Int =
     when (outcome) {
         ShortSwipeCustomizationManager.SaveOutcome.SAVED -> tribixbite.cleverkeys.R.string.short_swipe_save_saved
         ShortSwipeCustomizationManager.SaveOutcome.REMOVED -> R.string.short_swipe_save_removed
