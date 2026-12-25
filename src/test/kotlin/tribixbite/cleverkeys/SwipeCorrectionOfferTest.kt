@@ -417,7 +417,9 @@ class SwipeCorrectionOfferTest {
         assertWithMessage("accepting does not touch the text").that(editor.toString()).isEqualTo(before)
         assertWithMessage("the counts are superseded by the dictionary entry")
             .that(store.correctionCount("en", "git")).isEqualTo(0)
-        verify { bar.showTemporaryMessage(any(), any(), clearAfter = true) }
+        assertWithMessage("an add that INSERTED is confirmed with the undoable message")
+            .that(undoConfirmation.isCaptured).isTrue()
+        verify(exactly = 0) { bar.showTemporaryMessage(any(), any(), any()) }
     }
 
     @Test

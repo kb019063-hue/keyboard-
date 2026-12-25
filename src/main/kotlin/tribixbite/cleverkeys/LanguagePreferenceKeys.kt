@@ -75,7 +75,7 @@ object LanguagePreferenceKeys {
     /**
      * The stored custom words under [key], or null when they could not be read. A reader that
      * only shows them can take an unreadable list for an empty one; a writer must not, and the
-     * keyboard's own paths ask here before they decide anything from "not found" (round 18):
+     * keyboard's own paths ask here before they decide anything from "not found" (round 17):
      * the list that could not be read may still hold every word.
      */
     fun readableCustomWordList(prefs: SharedPreferences, key: String): Map<String, Int>? =
@@ -167,9 +167,13 @@ object LanguagePreferenceKeys {
      * language's list and has no language: until then it was taken for a language of its own,
      * "en_unreadable", which backups then carried as a word list.
      */
-    fun languageFromCustomWordsKey(key: String): String? =
-        if (key.startsWith("custom_words_") && key.length > "custom_words_".length)
-            key.removePrefix("custom_words_").takeIf { !it.endsWith(UNREADABLE_SUFFIX) } else null
+    fun languageFromCustomWordsKey(key: String): String? {
+        // The legacy global list's own aside copy is `custom_words_unreadable`: without this
+        // line it read back as the language "unreadable" (round 17, found by the test below).
+        if (key == LEGACY_CUSTOM_WORDS + UNREADABLE_SUFFIX) return null
+        if (!key.startsWith("custom_words_") || key.length <= "custom_words_".length) return null
+        return key.removePrefix("custom_words_").takeIf { !it.endsWith(UNREADABLE_SUFFIX) }
+    }
 
     /**
      * Inverse of swipePriorityKey (user swipe priority, 2026-10-08).

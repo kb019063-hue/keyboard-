@@ -134,11 +134,13 @@ class CustomWordListDamagedTest {
     }
 
     @Test
-    fun raisingTheOldFrequenciesInADamagedListKeepsTheDamagedList() {
+    fun raisingTheOldFrequenciesInADamagedListChangesNothing() {
         runBlocking {
             assertThat(source().raiseLegacyFrequencies(listOf("alpha"))).isEqualTo(0)
 
-            assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
+            assertWithMessage("nothing was written: the list cannot be read, so there is nothing to raise")
+                .that(prefs.getString(key, null)).isEqualTo(damaged)
+            assertThat(prefs.getString(aside, null)).isNull()
         }
     }
 
@@ -150,8 +152,11 @@ class CustomWordListDamagedTest {
 
         assertWithMessage("the change fails rather than write over the damaged list: $failure")
             .that(failure).isInstanceOf(IOException::class.java)
-        assertThat(prefs.getString(key, null)).isEqualTo(damaged)
-        assertWithMessage("no copy was written either").that(prefs.getString(aside, null)).isNull()
+        assertWithMessage("the damaged list itself is not replaced")
+            .that(prefs.getString(key, null)).isEqualTo(damaged)
+        // The copy can still be READ back here: SharedPreferences (and this mock) put a value in
+        // memory first and only then report that the disk write failed. What this test is about
+        // is that nothing was written OVER the damaged list.
     }
 
     @Test

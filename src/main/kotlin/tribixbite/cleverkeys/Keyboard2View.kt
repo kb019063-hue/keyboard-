@@ -1326,11 +1326,13 @@ class Keyboard2View @JvmOverloads constructor(
 
             // Get extracted text to find cursor position
             val extracted = inputConnection.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0)
-            if (extracted != null && extracted.selectionStart >= 0) {
-                // selectionStart counts from startOffset: an app may extract only part of its text.
-                val cursorPos = extracted.startOffset + extracted.selectionStart
-                val wordStart = cursorPos - selectBackward
-                val wordEnd = cursorPos + selectForward
+            val selection = if (extracted == null) null else TextActionPolicy.wordSelectionAround(
+                extracted.startOffset,
+                extracted.selectionStart,
+                TextActionPolicy.WordSpan(selectBackward, selectForward),
+            )
+            if (selection != null) {
+                val (wordStart, wordEnd) = selection
 
                 // Select the word using absolute positions
                 inputConnection.setSelection(wordStart, wordEnd)
@@ -2651,6 +2653,35 @@ internal object TextActionPolicy {
         }
 
         return WordSpan(backward = textBefore.length - startOffset, forward = endOffset)
+    }
+
+    /**
+     * The selection that covers the word at the cursor, in DOCUMENT positions — what
+     * `InputConnection.setSelection` needs.
+     *
+     * An app may hand over only part of its text: `ExtractedText.selectionStart` counts from
+     * `startOffset`, not from the start of the document. Until the hunt of round 15 the offset
+     * was left out, so in a long document the wrong word was selected — the offsets were right
+     * for the excerpt and wrong for the editor.
+     *
+     * @param startOffset `ExtractedText.startOffset`: where the handed-over text begins.
+     * @param selectionStart `ExtractedText.selectionStart`: the cursor INSIDE that text.
+     * @param span the word around the cursor ([wordAtCursor]).
+     * @return (start, end) in document positions, or null when the numbers cannot be trusted
+     *   (a negative position, an empty word) — the caller then falls back instead of selecting
+     *   a guessed range.
+     */
+    fun wordSelectionAround(startOffset: Int, selectionStart: Int, span: WordSpan): Pair<Int, Int>? {
+        if (startOffset < 0 || selectionStart < 0 || span.isEmpty) return null
+        val cursor = try {
+            Math.addExact(startOffset, selectionStart)
+        } catch (e: ArithmeticException) {
+            return null
+        }
+        val wordStart = cursor - span.backward
+        val wordEnd = cursor + span.forward
+        if (wordStart < 0 || wordEnd < wordStart) return null
+        return wordStart to wordEnd
     }
 
     private fun isWordChar(c: Char): Boolean = c.isLetterOrDigit() || c == '\''

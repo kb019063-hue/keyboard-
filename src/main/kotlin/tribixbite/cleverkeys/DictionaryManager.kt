@@ -166,12 +166,11 @@ class DictionaryManager(private val context: Context) {
      * @return true when [word] was NEW to the store (exact case, against a fresh read — so a word
      *   another writer stored since load counts as already present). The IME's undoable
      *   "Added … to dictionary" confirmation offers its undo only for a true add, so an undo can
-     *   never remove a word the user already had.
+     *   never remove a word the user already had. False also when the word could not be stored
+     *   at all (the list could not be read and could not be copied aside); a caller that has to
+     *   tell those apart asks [addUserWordReporting] instead (round 17).
      */
-    fun addUserWord(word: String?): Boolean {
-        val added = addUserWordReporting(word)
-        return added == UserWordAdd.ADDED || added == UserWordAdd.ALREADY_STORED
-    }
+    fun addUserWord(word: String?): Boolean = addUserWordReporting(word) == UserWordAdd.ADDED
 
     /**
      * [addUserWord], saying which it was: new to the store, already stored, or NOT stored at
@@ -223,7 +222,7 @@ class DictionaryManager(private val context: Context) {
     /**
      * Where a custom-words key that could not be read is copied before anything is written over
      * it, or null when it could not be copied — in which case nothing is written at all.
-     * Until round 18 a failed copy was ignored, so the word list was replaced all the same.
+     * Until round 17 a failed copy was ignored, so the word list was replaced all the same.
      */
     private fun damagedCopyKey(key: String, stored: LanguagePreferenceKeys.StoredCustomWords): String? =
         LanguagePreferenceKeys.damagedCustomWordsKey(key, stored)?.takeIf {

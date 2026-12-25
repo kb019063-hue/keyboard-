@@ -8,7 +8,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tribixbite.cleverkeys.CleverKeysService
 import tribixbite.cleverkeys.Config
-import tribixbite.cleverkeys.Defaults
 import tribixbite.cleverkeys.DirectBootAwarePreferences
 import tribixbite.cleverkeys.LanguageAvailability
 import tribixbite.cleverkeys.LanguageDisplayNames
@@ -175,20 +174,29 @@ internal fun SettingsActivity.deleteLanguagePack(code: String) {
  * suggestions while the dropdown, which no longer lists it, showed its first entry as chosen.
  */
 private fun SettingsActivity.deselectLanguage(code: String) {
-    if (primaryLanguage == code) {
-        primaryLanguage = Defaults.PRIMARY_LANGUAGE
+    val deselected = LanguageToggle.deselect(
+        code = code,
+        primary = primaryLanguage,
+        primaryAlt = primaryLanguageAlt,
+        secondary = secondaryLanguage,
+        secondaryAlt = secondaryLanguageAlt,
+        none = LanguageDisplayNames.NONE,
+        available = detectAvailableV2Dictionaries(),
+    )
+    if (deselected.primary != primaryLanguage) {
+        primaryLanguage = deselected.primary
         saveSetting("pref_primary_language", primaryLanguage)
     }
-    if (primaryLanguageAlt == code) {
-        primaryLanguageAlt = LanguageToggle.alternatePrimary(primaryLanguage, primaryLanguage)
+    if (deselected.primaryAlt != primaryLanguageAlt) {
+        primaryLanguageAlt = deselected.primaryAlt
         saveSetting("pref_primary_language_alt", primaryLanguageAlt)
     }
-    if (secondaryLanguage == code) {
-        secondaryLanguage = LanguageDisplayNames.NONE
+    if (deselected.secondary != secondaryLanguage) {
+        secondaryLanguage = deselected.secondary
         saveSetting("pref_secondary_language", secondaryLanguage)
     }
-    if (secondaryLanguageAlt == code) {
-        secondaryLanguageAlt = LanguageDisplayNames.NONE
+    if (deselected.secondaryAlt != secondaryLanguageAlt) {
+        secondaryLanguageAlt = deselected.secondaryAlt
         saveSetting("pref_secondary_language_alt", secondaryLanguageAlt)
     }
 }

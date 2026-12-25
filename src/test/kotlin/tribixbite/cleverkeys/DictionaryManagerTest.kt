@@ -598,8 +598,8 @@ class DictionaryManagerTest {
 
         assertThat(manager.addUserWordReporting("wet")).isEqualTo(UserWordAdd.ADDED)
         assertThat(manager.addUserWordReporting("wet")).isEqualTo(UserWordAdd.ALREADY_STORED)
-        assertWithMessage("a word that is stored still counts as a successful add")
-            .that(manager.addUserWord("wet")).isTrue()
+        assertWithMessage("addUserWord keeps its old meaning: true only for a NEW word")
+            .that(manager.addUserWord("wet")).isFalse()
         assertThat(manager.addUserWordReporting("")).isEqualTo(UserWordAdd.NOT_SAVED)
         assertThat(manager.addUserWord(null)).isFalse()
 
@@ -619,6 +619,8 @@ class DictionaryManagerTest {
         every { mockEditor.commit() } returns false
 
         assertThat(manager.addUserWordReporting("zeb")).isEqualTo(UserWordAdd.NOT_SAVED)
+        assertWithMessage("the plain add reports false for it, as it always did for a failure")
+            .that(manager.addUserWord("zeb")).isFalse()
         assertWithMessage("a removal from a list that cannot be read is 'not known', whatever the store takes")
             .that(manager.removeUserWordReporting("alpha")).isEqualTo(UserWordRemove.UNKNOWN)
         assertThat(savedStrings).containsExactly("custom_words_en", damaged)
@@ -662,15 +664,21 @@ class DictionaryManagerTest {
     }
 
     @Test
-    fun `a damaged stored list is kept beside the key when the keyboard removes a word`() {
+    fun `removing a word from a list that cannot be read leaves the whole list alone`() {
+        // Changed in round 17. Until then this copied the list aside and then wrote "{}" over
+        // the key, because "remove one word" was applied to a list that read as empty: an undo
+        // of an add emptied the user's whole dictionary. Nothing is written now — the list may
+        // hold that word and every other, and it stays exactly as it is.
         val damaged = """{"alpha":255,"beta":"""
         savedStrings["custom_words_en"] = damaged
         val manager = buildManager(existingWords = damaged)
 
-        manager.removeUserWord("alpha")
+        val removed = manager.removeUserWord("alpha")
 
-        assertWithMessage("the list that could not be read is kept")
-            .that(savedStrings["custom_words_en_unreadable"]).isEqualTo(damaged)
+        assertWithMessage("whether the word was in it is not known").that(removed).isFalse()
+        assertWithMessage("the list is not replaced").that(savedStrings["custom_words_en"]).isEqualTo(damaged)
+        assertWithMessage("and no copy is needed, because nothing was written over it")
+            .that(savedStrings).doesNotContainKey("custom_words_en_unreadable")
         assertThat(storedWords()).isEmpty()
     }
 

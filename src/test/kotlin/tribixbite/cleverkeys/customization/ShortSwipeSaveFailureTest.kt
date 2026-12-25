@@ -87,7 +87,7 @@ class ShortSwipeSaveFailureTest {
     /**
      * From now on the file is written, but cannot take the place of the old one. A folder put
      * where the file goes does NOT do this on Linux: `rename` moves the scratch file into it
-     * and answers true, which the first run of these tests found out (round 18).
+     * and answers true, which the first run of these tests found out (round 17).
      */
     private fun makeReplacingTheFileFail() {
         manager.replaceFile = { _, _ -> false }

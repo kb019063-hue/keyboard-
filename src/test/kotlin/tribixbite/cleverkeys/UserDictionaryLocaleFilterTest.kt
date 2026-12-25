@@ -516,7 +516,8 @@ class UserDictionaryLocaleFilterTest {
         obs.checkCustomChanges()
 
         assertThat(listener.retracted).containsExactly(setOf("beta"))
-        assertThat(listener.delivered).isEmpty()
+        assertWithMessage("a retraction carries no additions: ${listener.delivered}")
+            .that(listener.delivered).containsExactly(emptyMap<String, Int>())
     }
 
     // ------------------------------------------------------------------ reflection
