@@ -579,12 +579,15 @@ class DictionaryManagerTest {
     fun `a damaged stored list that cannot be copied is left alone`() {
         val damaged = """{"alpha":255,"beta":"""
         savedStrings["custom_words_en"] = damaged
-        every { mockEditor.commit() } returns false
         val manager = buildManager(existingWords = damaged)
+        // The store takes nothing at all from here on: not the copy, not the list.
+        every { mockEditor.putString(any(), any()) } returns mockEditor
+        every { mockEditor.commit() } returns false
 
         assertThat(manager.addUserWord("zeb")).isFalse()
-        assertThat(manager.isUserWord("zeb")).isFalse()
         manager.removeUserWord("alpha")
+        manager.removeUserWord("zeb")
+        assertWithMessage("the words in memory are the words the keyboard had").that(manager.isUserWordIgnoringCase("zeb")).isFalse()
 
         assertWithMessage("nothing was written over the list")
             .that(savedStrings).containsExactly("custom_words_en", damaged)

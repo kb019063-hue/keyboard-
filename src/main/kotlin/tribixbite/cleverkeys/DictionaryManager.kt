@@ -359,24 +359,32 @@ class DictionaryManager(private val context: Context) {
         val key = getCustomWordsKey()
         val read = LanguagePreferenceKeys.readCustomWords(prefs, key)
         val stored: Map<String, Int> = if (clearStored) emptyMap() else read.words
-        // The copy must be on disk before the key is replaced. Without it nothing changes:
-        // adding to, or removing from, "no words yet" would replace the only copy of them.
-        if (!clearStored && read.damaged && damagedCopyKey(key, read) == null) {
+        // A stored list that could not be read is copied aside first (rounds 17 and 18), and
+        // the copy must be on disk before anything is replaced. Without it nothing changes, in
+        // memory either: adding to, or removing from, "no words yet" would replace the only
+        // copy of them.
+        val keepAsItIs = !clearStored && read.damaged && damagedCopyKey(key, read) == null
+        val merged: Set<String> = if (keepAsItIs) stored.keys else {
+            LinkedHashSet(stored.keys).apply {
+                addAll(added)
+                removeAll(removed)
+            }
+        }
+        if (keepAsItIs) {
             Log.e(TAG, "The custom words in $key could not be read or copied; nothing was changed")
-            return emptySet()
         }
-        val merged = LinkedHashSet(stored.keys).apply {
-            addAll(added)
-            removeAll(removed)
-        }
+        // In memory, the words being added count either way, so an undo offered for "added"
+        // finds its word and takes it back out again.
         mutateUserWords {
             clear()
             addAll(merged)
+            addAll(added)
         }
+        if (keepAsItIs) return emptySet()
         val wordsMap = merged.associateWith { stored[it] ?: UserWordFrequency.DEFAULT }
         val editor = prefs.edit().putString(key, gson.toJson(wordsMap))
-        // The copy of a list that could not be read was committed above and is already on
-        // disk. Nothing to keep when the user asked for the whole list to be cleared.
+        // The copy of the unreadable list was committed above and is already on disk. Nothing
+        // to keep when the user asked for the whole list to be cleared.
         // A word that leaves the store leaves its swipe priority too (same editor, so the two
         // keys can never disagree on disk): re-adding it later starts at NORMAL.
         val priorityKey = LanguagePreferenceKeys.swipePriorityKey(currentLanguage)
