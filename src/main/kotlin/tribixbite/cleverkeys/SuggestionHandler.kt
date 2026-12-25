@@ -2001,7 +2001,7 @@ class SuggestionHandler(
                     // keystroke then owes a leading space (KeyEventHandler.sendText).
                     contextTracker.markTrailingSpaceWatch(
                         if (preCommitCursorPos >= 0) preCommitCursorPos + editorTextToInsert.length else -1,
-                        textToInsert.dropLast(1)
+                        editorTextToInsert.dropLast(1)
                     )
                 } else {
                     // SAS-1: a re-commit without a fresh trailing space makes any
