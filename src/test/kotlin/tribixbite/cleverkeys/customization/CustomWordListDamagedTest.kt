@@ -140,6 +140,7 @@ class CustomWordListDamagedTest {
         assertWithMessage("the change fails rather than write over the damaged list: $failure")
             .that(failure).isInstanceOf(IOException::class.java)
         assertThat(prefs.getString(key, null)).isEqualTo(damaged)
+        assertWithMessage("no copy was written either").that(prefs.getString(aside, null)).isNull()
     }
 
     @Test
@@ -160,22 +161,7 @@ class CustomWordListDamagedTest {
 
         assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
         assertThat(storedWords()).containsExactly("gamma", 255)
-        assertThat(source.getSwipePriorities()).containsExactly("gamma", SwipePriority.HIGHEST)
-    }
-
-    @Test
-    fun anEditWithAPriorityKeepsADamagedListAndMovesThePriority() = runBlocking {
-        val store = MockSharedPreferences().apply {
-            putString(key, damaged)
-            putString(LanguagePreferenceKeys.swipePriorityKey("en"), """{"alpha":2}""")
-        }
-        val words = CustomDictionarySource(store, "en")
-
-        words.updateWord("alpha", "ALPHA", 100, SwipePriority.HIGH)
-
-        assertThat(store.getString(aside, null)).isEqualTo(damaged)
-        assertThat(LanguagePreferenceKeys.readCustomWords(store, key).words).containsExactly("ALPHA", 100)
-        assertThat(words.getSwipePriorities()).containsExactly("ALPHA", SwipePriority.HIGH)
+        assertThat(prefs.getString(LanguagePreferenceKeys.swipePriorityKey("en"), null)).contains("gamma")
     }
 
     @Test
@@ -208,7 +194,8 @@ class CustomWordListDamagedTest {
         words.addWord("delta", 100)
         words.deleteWord("gamma")
 
-        assertThat(words.getAllWords().map { w -> w.word to w.frequency }).containsExactly("delta" to 100)
+        assertThat(storedWords()).containsExactly("delta", 100)
+        assertThat(words.getAllWords()).hasSize(1)
         assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
     }
 }

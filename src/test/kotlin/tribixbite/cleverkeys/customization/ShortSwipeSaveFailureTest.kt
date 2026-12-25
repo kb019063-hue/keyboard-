@@ -152,7 +152,7 @@ class ShortSwipeSaveFailureTest {
             .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.SAVED)
         assertWithMessage("a saved mapping is drawn")
             .that(manager.getMappingsForKey("b").keys.toList()).containsExactly(SwipeDirection.SW)
-        assertThat(drawn.last()).isEqualTo("b:${SwipeDirection.SW} a:${SwipeDirection.NE}")
+        assertThat(drawn.last()).isEqualTo("b:[SW] a:[NE]")
         assertThat(whatIsOnDisk()).containsExactly(existing, added)
         assertThat(runBlocking { manager.deleteMapping("b", SwipeDirection.SW) })
             .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.REMOVED)
@@ -163,11 +163,7 @@ class ShortSwipeSaveFailureTest {
             .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.REMOVED)
         assertThat(whatIsOnDisk()).isEmpty()
         assertThat(notified).isEqualTo(3)
-        assertThat(drawn).containsExactly(
-            "b:${SwipeDirection.SW} a:${SwipeDirection.NE}",
-            "b:[] a:${SwipeDirection.NE}",
-            "b:[] a:[]",
-        ).inOrder()
+        assertThat(drawn).containsExactly("b:[SW] a:[NE]", "b:[] a:[NE]", "b:[] a:[]").inOrder()
     }
 
     @Test

@@ -80,8 +80,7 @@ class DictionaryManagerTest {
             savedStrings[firstArg()] ?: secondArg()
         }
         // A commit writes too (the copy kept aside of a list that could not be read).
-        every { mockEditor.commit() } answers { true }
-        every { mockLegacyEditor.commit() } answers { true }
+        every { mockEditor.commit() } returns true
 
         // Create mock legacy prefs + editor
         mockLegacyPrefs = mockk(relaxed = true)
@@ -580,14 +579,14 @@ class DictionaryManagerTest {
     fun `a damaged stored list that cannot be copied is left alone`() {
         val damaged = """{"alpha":255,"beta":"""
         savedStrings["custom_words_en"] = damaged
-        every { mockEditor.commit() } answers { false }
+        every { mockEditor.commit() } returns false
         val manager = buildManager(existingWords = damaged)
 
         assertThat(manager.addUserWord("zeb")).isFalse()
         assertThat(manager.isUserWord("zeb")).isFalse()
         manager.removeUserWord("alpha")
 
-        assertWithMessage("nothing was written over the list, and no half-made copy")
+        assertWithMessage("nothing was written over the list")
             .that(savedStrings).containsExactly("custom_words_en", damaged)
     }
 
