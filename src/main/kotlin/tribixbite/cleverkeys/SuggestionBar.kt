@@ -340,11 +340,12 @@ class SuggestionBar : LinearLayout {
     }
 
     private fun showPlaceholder(text: String, clickable: Boolean) {
-        // A word being typed keeps the tools and the microphone where they are, so it takes
-        // the middle of the row. Letting it fill the whole band (which is what it did at first,
-        // 2026-11-28) hid every command for as long as a word had no suggestion — a row that
-        // went blank-ish mid-word, and the tools unreachable from the row for that keystroke.
-        val framed = clickable && (startEndButton != null || endEndButton != null)
+        // Keep the tools and microphone ends anchored on every placeholder — both the echoed word
+        // being typed AND the empty-field hint ("Swipe to type" / "Type to see suggestions").
+        // Previously `framed` required `clickable`, so when Always Show Suggestion Strip was on
+        // (or the toolbar could not own the row), an empty field hid both Tools and Mic until the
+        // user typed a word. Gboard keeps Tools (left) and Mic (right) visible in that row always.
+        val framed = startEndButton != null || endEndButton != null
         if (placeholderWord == text && placeholderView?.parent === this && placeholderFramed == framed) return
         placeholderWord = text
         placeholderFramed = framed
@@ -1348,9 +1349,10 @@ class SuggestionBar : LinearLayout {
         endEndButton = end?.let { createEndButton(it) }
         when {
             currentSuggestions.isNotEmpty() -> rebindSuggestionViews()
-            // The echoed word takes the middle of the row, so it has to be re-placed around
-            // the new ends (and the band re-laid out if it was empty a moment ago).
-            placeholderView != null -> rebindPlaceholder()
+            // Re-place the placeholder around the new ends, including on cold start before a
+            // placeholder view has been created, so Tools and Mic appear without waiting for a
+            // typed word or caret event.
+            !isOccupied() -> rebindPlaceholder()
         }
     }
 

@@ -102,6 +102,19 @@ its text symbol instead of vanishing, and clearing the placeholder's row takes i
 with it, so an emptied row can never leave two orphan icons behind (while the word row keeps its
 ends — the placeholder's teardown is split from the row's).
 
+## Correction for empty fields with the strip showing (2026-12-25)
+
+The owner reported that the **Tools** button did not appear until after typing a word.
+`SuggestionBar.showPlaceholder` previously set `framed = clickable && ...`, which framed only the
+echoed word (`LastWord`) and stripped both **Tools** and **Mic** from the empty-field hint
+(`"Swipe to type"` / `"Type to see suggestions"`). When `Always Show Suggestion Strip` is enabled
+(or the toolbar cannot fill the row), that left an empty field showing only the hint text with no
+way to reach Tools until a word was typed. In addition, `setRowEnds` only re-bound an already-created
+`placeholderView`, leaving cold-start empty strips unframed until the first caret event.
+
+Both are fixed: `showPlaceholder` frames every placeholder (word or hint) with `startEndButton` /
+`endEndButton` when present, and `setRowEnds` calls `rebindPlaceholder()` whenever `!isOccupied()`.
+
 ## What was not changed
 
 - The three-word count, equal thirds, the fixed strip height, the placeholder policy, provenance
