@@ -183,6 +183,16 @@ class DictionaryManager(private val context: Context) {
     }
 
     /**
+     * Where a custom-words key that could not be read is copied before anything is written over
+     * it, or null when it could not be copied — in which case nothing is written at all.
+     * Until round 18 a failed copy was ignored, so the word list was replaced all the same.
+     */
+    private fun damagedCopyKey(key: String, stored: LanguagePreferenceKeys.StoredCustomWords): String? =
+        LanguagePreferenceKeys.damagedCustomWordsKey(key, stored)?.takeIf {
+            prefs.edit().putString(it, stored.json).commit()
+        }
+
+    /**
      * The swipe priority of personal-dictionary word [word] (any casing), or null when [word]
      * is not a personal-dictionary word at all. Read fresh from the store, so a level set in
      * the Dictionary Manager is seen immediately. Used by the "Prefer … when swiping?" offer to
@@ -349,6 +359,12 @@ class DictionaryManager(private val context: Context) {
         val key = getCustomWordsKey()
         val read = LanguagePreferenceKeys.readCustomWords(prefs, key)
         val stored: Map<String, Int> = if (clearStored) emptyMap() else read.words
+        // The copy must be on disk before the key is replaced. Without it nothing changes:
+        // adding to, or removing from, "no words yet" would replace the only copy of them.
+        if (!clearStored && read.damaged && damagedCopyKey(key, read) == null) {
+            Log.e(TAG, "The custom words in $key could not be read or copied; nothing was changed")
+            return emptySet()
+        }
         val merged = LinkedHashSet(stored.keys).apply {
             addAll(added)
             removeAll(removed)
@@ -359,11 +375,8 @@ class DictionaryManager(private val context: Context) {
         }
         val wordsMap = merged.associateWith { stored[it] ?: UserWordFrequency.DEFAULT }
         val editor = prefs.edit().putString(key, gson.toJson(wordsMap))
-        // A list that cannot be read is kept beside the key before it is replaced (round 17).
-        // Nothing to replace when the user asked for the whole list to be cleared.
-        if (!clearStored) {
-            LanguagePreferenceKeys.damagedCustomWordsKey(key, read)?.let { editor.putString(it, read.json) }
-        }
+        // The copy of a list that could not be read was committed above and is already on
+        // disk. Nothing to keep when the user asked for the whole list to be cleared.
         // A word that leaves the store leaves its swipe priority too (same editor, so the two
         // keys can never disagree on disk): re-adding it later starts at NORMAL.
         val priorityKey = LanguagePreferenceKeys.swipePriorityKey(currentLanguage)

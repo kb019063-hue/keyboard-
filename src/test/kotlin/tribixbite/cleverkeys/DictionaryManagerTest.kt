@@ -79,6 +79,9 @@ class DictionaryManagerTest {
         every { mockPrefs.getString(any(), any()) } answers {
             savedStrings[firstArg()] ?: secondArg()
         }
+        // A commit writes too (the copy kept aside of a list that could not be read).
+        every { mockEditor.commit() } answers { true }
+        every { mockLegacyEditor.commit() } answers { true }
 
         // Create mock legacy prefs + editor
         mockLegacyPrefs = mockk(relaxed = true)
@@ -552,11 +555,51 @@ class DictionaryManagerTest {
         val manager = buildManager(existingWords = damaged)
         assertThat(manager.isUserWord("alpha")).isFalse()
 
-        manager.addUserWord("zeb")
+        assertThat(manager.addUserWord("zeb")).isTrue()
 
         assertWithMessage("the list that could not be read is kept")
             .that(savedStrings["custom_words_en_unreadable"]).isEqualTo(damaged)
         assertThat(storedWords()).containsExactly("zeb", 255)
+        assertThat(manager.isUserWord("zeb")).isTrue()
+    }
+
+    @Test
+    fun `a damaged stored list is kept beside the key when the keyboard removes a word`() {
+        val damaged = """{"alpha":255,"beta":"""
+        savedStrings["custom_words_en"] = damaged
+        val manager = buildManager(existingWords = damaged)
+
+        manager.removeUserWord("alpha")
+
+        assertWithMessage("the list that could not be read is kept")
+            .that(savedStrings["custom_words_en_unreadable"]).isEqualTo(damaged)
+        assertThat(storedWords()).isEmpty()
+    }
+
+    @Test
+    fun `a damaged stored list that cannot be copied is left alone`() {
+        val damaged = """{"alpha":255,"beta":"""
+        savedStrings["custom_words_en"] = damaged
+        every { mockEditor.commit() } answers { false }
+        val manager = buildManager(existingWords = damaged)
+
+        assertThat(manager.addUserWord("zeb")).isFalse()
+        assertThat(manager.isUserWord("zeb")).isFalse()
+        manager.removeUserWord("alpha")
+
+        assertWithMessage("nothing was written over the list, and no half-made copy")
+            .that(savedStrings).containsExactly("custom_words_en", damaged)
+    }
+
+    @Test
+    fun `clearing the user dictionary may replace a damaged list`() {
+        val damaged = """{"alpha":255,"beta":"""
+        savedStrings["custom_words_en"] = damaged
+        val manager = buildManager(existingWords = damaged)
+
+        manager.clearUserDictionary()
+
+        assertThat(savedStrings["custom_words_en"]).isEqualTo("{}")
     }
 
     @Test

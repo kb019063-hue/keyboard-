@@ -1,13 +1,9 @@
 package tribixbite.cleverkeys.customization
 
-import android.content.Context
-import android.content.SharedPreferences
 import android.util.Log
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import com.google.gson.Gson
 import io.mockk.every
-import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import java.io.IOException
@@ -16,9 +12,9 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import tribixbite.cleverkeys.CustomDictionarySource
-import tribixbite.cleverkeys.DictionaryManager
 import tribixbite.cleverkeys.LanguagePreferenceKeys
 import tribixbite.cleverkeys.MockSharedPreferences
+import tribixbite.cleverkeys.SwipePriority
 import tribixbite.cleverkeys.UserWordFrequency
 
 /**
@@ -32,6 +28,8 @@ import tribixbite.cleverkeys.UserWordFrequency
  * Dictionary Manager nothing is changed when that copy cannot be written.
  *
  * In this package, beside the short swipe tests, so that `runMockTests -PtestClass=` finds it.
+ * The keyboard's own add-word path (`DictionaryManager`) has its cases in
+ * `DictionaryManagerTest`, which knows how to build that class.
  */
 class CustomWordListDamagedTest {
 
@@ -51,8 +49,6 @@ class CustomWordListDamagedTest {
         every { Log.e(any(), any<String>(), any()) } returns 0
         prefs = MockSharedPreferences()
         prefs.putString(key, damaged)
-        mockkStatic(tribixbite.cleverkeys.DirectBootAwarePreferences::get_shared_preferences)
-        every { tribixbite.cleverkeys.DirectBootAwarePreferences.get_shared_preferences(any()) } answers { prefs }
     }
 
     @After
@@ -94,9 +90,11 @@ class CustomWordListDamagedTest {
 
     @Test
     fun openingTheListShowsNothingAndLeavesItAlone() = runBlocking {
-        assertThat(source().getAllWords()).isEmpty()
-        assertThat(source().searchWords("a")).isEmpty()
-        assertThat(source().legacyFrequencyWords()).isEmpty()
+        val source = source()
+
+        assertThat(source.getAllWords()).isEmpty()
+        assertThat(source.searchWords("a")).isEmpty()
+        assertThat(source.legacyFrequencyWords()).isEmpty()
         assertThat(prefs.getString(key, null)).isEqualTo(damaged)
         assertThat(prefs.getString(aside, null)).isNull()
     }
@@ -145,6 +143,42 @@ class CustomWordListDamagedTest {
     }
 
     @Test
+    fun aDamagedListThatCannotBeCopiedIsNotReplacedByAnEditEither() {
+        prefs.failCommits = 1   // the commit that writes the copy
+
+        val failure = runCatching { runBlocking { source().deleteWord("alpha") } }.exceptionOrNull()
+
+        assertWithMessage("the change fails rather than write over the damaged list: $failure")
+            .that(failure).isInstanceOf(IOException::class.java)
+        assertThat(prefs.getString(key, null)).isEqualTo(damaged)
+    }
+
+    @Test
+    fun aWordAddedWithAPriorityKeepsADamagedListToo() = runBlocking {
+        val source = source()
+        source.addWord("gamma", 255, SwipePriority.HIGHEST)
+
+        assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
+        assertThat(storedWords()).containsExactly("gamma", 255)
+        assertThat(source.getSwipePriorities()).containsExactly("gamma", SwipePriority.HIGHEST)
+    }
+
+    @Test
+    fun anEditWithAPriorityKeepsADamagedListAndMovesThePriority() = runBlocking {
+        val store = MockSharedPreferences().apply {
+            putString(key, damaged)
+            putString(LanguagePreferenceKeys.swipePriorityKey("en"), """{"alpha":2}""")
+        }
+        val words = CustomDictionarySource(store, "en")
+
+        words.updateWord("alpha", "ALPHA", 100, SwipePriority.HIGH)
+
+        assertThat(store.getString(aside, null)).isEqualTo(damaged)
+        assertThat(LanguagePreferenceKeys.readCustomWords(store, key).words).containsExactly("ALPHA", 100)
+        assertThat(words.getSwipePriorities()).containsExactly("ALPHA", SwipePriority.HIGH)
+    }
+
+    @Test
     fun aReadableListIsChangedAsBeforeWithNoCopy() = runBlocking {
         val store = MockSharedPreferences().apply { putString(key, """{"alpha":255}""") }
         val words = CustomDictionarySource(store, "en")
@@ -167,55 +201,14 @@ class CustomWordListDamagedTest {
         assertThat(LanguagePreferenceKeys.readCustomWords(store, "custom_words").words).containsExactly("gamma", 255)
     }
 
-    // ---------------------------------------------------- the keyboard's own path
-
     @Test
-    fun theKeyboardsAddWordKeepsADamagedList() {
-        val manager = keyboardManager()
+    fun theWordsAreWhatWasSavedWhenWrittenThroughTheStore() = runBlocking {
+        val words = source()
+        words.addWord("gamma", UserWordFrequency.DEFAULT)
+        words.addWord("delta", 100)
+        words.deleteWord("gamma")
 
-        assertThat(manager.addUserWord("gamma")).isTrue()
-
+        assertThat(words.getAllWords().map { w -> w.word to w.frequency }).containsExactly("delta" to 100)
         assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
-        assertThat(storedWords()).containsExactly("gamma", UserWordFrequency.DEFAULT)
-        assertThat(manager.isUserWord("gamma")).isTrue()
-    }
-
-    @Test
-    fun theKeyboardsRemoveWordKeepsADamagedList() {
-        val manager = keyboardManager()
-
-        manager.removeUserWord("alpha")
-
-        assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
-        assertThat(storedWords()).isEmpty()
-    }
-
-    @Test
-    fun clearingTheDictionaryIsAllowedToReplaceADamagedList() {
-        val manager = keyboardManager()
-
-        manager.clearUserDictionary()
-
-        assertThat(prefs.getString(key, null)).isEqualTo("{}")
-    }
-
-    /**
-     * The production [DictionaryManager] over this test's store: built without its constructor
-     * (the constructor needs an Android Context and a Handler) and given the fields it reads,
-     * as `DictionaryManagerTest` does.
-     */
-    private fun keyboardManager(): DictionaryManager {
-        val manager = org.objenesis.ObjenesisStd().newInstance(DictionaryManager::class.java)
-        fun field(name: String, value: Any) = DictionaryManager::class.java.getDeclaredField(name)
-            .apply { isAccessible = true }.set(manager, value)
-        field("prefs", prefs)
-        field("gson", Gson())
-        field("userWords", mutableSetOf<String>())
-        field("currentLanguage", "en")
-        val fold = DictionaryManager::class.java.getDeclaredField("foldedUserWordsCache")
-        fold.isAccessible = true
-        fold.set(manager, null)
-        DictionaryManager::class.java.getDeclaredMethod("loadUserWords").apply { isAccessible = true }.invoke(manager)
-        return manager
     }
 }

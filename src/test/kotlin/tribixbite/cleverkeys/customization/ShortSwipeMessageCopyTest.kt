@@ -65,7 +65,7 @@ class ShortSwipeMessageCopyTest {
         val english = TranslationResources.strings(TranslationResources.defaultDir)
         val withArguments = listOf("short_swipe_toast_mapped", "subkey_toast_removed", "subkey_toast_restored")
         val expected = mapOf("short_swipe_toast_mapped" to 3, "subkey_toast_removed" to 2, "subkey_toast_restored" to 2)
-        val placeholder = Regex("""%\\d\$[sd]""")
+        val placeholder = Regex("""%\\d\$[a-z]""")
         fun argumentsIn(text: String): List<String> = placeholder.findAll(text).map { m -> m.value }.sorted().toList()
 
         val problems = mutableListOf<String>()

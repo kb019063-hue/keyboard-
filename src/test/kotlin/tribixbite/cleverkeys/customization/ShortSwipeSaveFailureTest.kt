@@ -118,7 +118,7 @@ class ShortSwipeSaveFailureTest {
         assertThat(outcome).isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.FAILED)
         assertThat(manager.getMapping("a", SwipeDirection.NE)).isEqualTo(existing)
         assertWithMessage("the key still draws the mapping it had before")
-            .that(manager.getMappingsForKey("a").keys).containsExactly(SwipeDirection.NE)
+            .that(manager.getMappingsForKey("a").keys.toList()).containsExactly(SwipeDirection.NE)
         assertThat(manager.getMapping("a", SwipeDirection.NE)?.actionValue).isEqualTo("@")
     }
 
@@ -131,7 +131,7 @@ class ShortSwipeSaveFailureTest {
         assertThat(outcome).isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.FAILED)
         assertThat(manager.getAllMappings()).containsExactly(existing)
         assertWithMessage("the key still draws its mapping")
-            .that(manager.getMappingsForKey("a").keys).containsExactly(SwipeDirection.NE)
+            .that(manager.getMappingsForKey("a").keys.toList()).containsExactly(SwipeDirection.NE)
         assertThat(whatIsOnDisk()).containsExactly(existing)
     }
 
@@ -151,8 +151,8 @@ class ShortSwipeSaveFailureTest {
         assertThat(runBlocking { manager.saveMapping(added) })
             .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.SAVED)
         assertWithMessage("a saved mapping is drawn")
-            .that(manager.getMappingsForKey("b").keys).containsExactly(SwipeDirection.SW)
-        assertThat(drawn.last()).isEqualTo("b:[SW] a:[NE]")
+            .that(manager.getMappingsForKey("b").keys.toList()).containsExactly(SwipeDirection.SW)
+        assertThat(drawn.last()).isEqualTo("b:${SwipeDirection.SW} a:${SwipeDirection.NE}")
         assertThat(whatIsOnDisk()).containsExactly(existing, added)
         assertThat(runBlocking { manager.deleteMapping("b", SwipeDirection.SW) })
             .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.REMOVED)
@@ -163,7 +163,11 @@ class ShortSwipeSaveFailureTest {
             .isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.REMOVED)
         assertThat(whatIsOnDisk()).isEmpty()
         assertThat(notified).isEqualTo(3)
-        assertThat(drawn).containsExactly("b:[SW] a:[NE]", "b:[] a:[NE]", "b:[] a:[]").inOrder()
+        assertThat(drawn).containsExactly(
+            "b:${SwipeDirection.SW} a:${SwipeDirection.NE}",
+            "b:[] a:${SwipeDirection.NE}",
+            "b:[] a:[]",
+        ).inOrder()
     }
 
     @Test
@@ -199,14 +203,14 @@ class ShortSwipeSaveFailureTest {
         fun thrownBy(change: suspend () -> Unit): Throwable? = runCatching { runBlocking { change() } }.exceptionOrNull()
 
         val set = runCatching { runBlocking { manager.setMapping(added) } }.exceptionOrNull()
+        val removedOne = thrownBy { manager.removeMapping("a", SwipeDirection.NE) }
+        val removedKey = thrownBy { manager.removeMappingsForKey("a") }
         assertWithMessage("setMapping must throw: $set")
             .that(set).isInstanceOf(ShortSwipeCustomizationManager.MappingNotSavedException::class.java)
-        assertWithMessage("removeMapping")
-            .that(thrownBy { manager.removeMapping("a", SwipeDirection.NE) })
-            .isInstanceOf(ShortSwipeCustomizationManager.MappingNotSavedException::class.java)
-        assertWithMessage("removeMappingsForKey")
-            .that(thrownBy { manager.removeMappingsForKey("a") })
-            .isInstanceOf(ShortSwipeCustomizationManager.MappingNotSavedException::class.java)
+        assertWithMessage("removeMapping must throw: $removedOne")
+            .that(removedOne).isInstanceOf(ShortSwipeCustomizationManager.MappingNotSavedException::class.java)
+        assertWithMessage("removeMappingsForKey must throw: $removedKey")
+            .that(removedKey).isInstanceOf(ShortSwipeCustomizationManager.MappingNotSavedException::class.java)
 
         assertThat(manager.getAllMappings()).containsExactly(existing)
         assertThat(whatIsOnDisk()).containsExactly(existing)
