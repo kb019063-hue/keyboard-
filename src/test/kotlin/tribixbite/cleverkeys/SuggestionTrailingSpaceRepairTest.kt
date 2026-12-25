@@ -387,6 +387,48 @@ class SuggestionTrailingSpaceRepairTest {
         assertThat(contextTracker.takeOwedTrailingSpace()).isNull()
     }
 
+    @Test
+    fun switchingFontStyleBeforeNextKeystrokeStillRepairsDroppedSpace() {
+        // PR #114 regression: the trailing-space watch must store the exact editor text
+        // committed (not plain ASCII re-styled on the next keystroke), so changing font
+        // style between picking a suggestion and typing the next letter still matches.
+        editorDropsTrailingSpace = true
+        config.text_font_style = TextFontStyle.Style.CIRCLED.id
+        val styledPartial = TextFontStyle.apply("exa", TextFontStyle.Style.CIRCLED)
+        editorText.append(styledPartial)
+
+        tapExampleSuggestion()
+        val styledWord = TextFontStyle.apply("example", TextFontStyle.Style.CIRCLED)
+        assertThat(editorText.toString()).isEqualTo(styledWord)
+        contextTracker.onCursorPositionChanged(editorText.length)
+
+        // Switch back to Normal before typing the next letter.
+        config.text_font_style = TextFontStyle.Style.NORMAL.id
+        type(keyEventHandler(), "w")
+
+        assertThat(editorText.toString()).isEqualTo("$styledWord w")
+    }
+
+    @Test
+    fun switchingBetweenSurrogatePairAndBmpFontStylesStillRepairsDroppedSpace() {
+        editorDropsTrailingSpace = true
+        config.text_font_style = TextFontStyle.Style.BOLD.id
+        val boldPartial = TextFontStyle.apply("exa", TextFontStyle.Style.BOLD)
+        editorText.append(boldPartial)
+
+        tapExampleSuggestion()
+        val boldWord = TextFontStyle.apply("example", TextFontStyle.Style.BOLD)
+        assertThat(editorText.toString()).isEqualTo(boldWord)
+        contextTracker.onCursorPositionChanged(editorText.length)
+
+        // Switch to a different styled font before typing the next letter.
+        config.text_font_style = TextFontStyle.Style.CIRCLED.id
+        type(keyEventHandler(), "w")
+
+        val circledW = TextFontStyle.apply("w", TextFontStyle.Style.CIRCLED)
+        assertThat(editorText.toString()).isEqualTo("$boldWord $circledW")
+    }
+
     // ------------------------------------------------------------------ reflection
 
     private fun Any.setField(name: String, value: Any?) {

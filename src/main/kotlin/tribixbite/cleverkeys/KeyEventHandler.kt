@@ -557,11 +557,10 @@ class KeyEventHandler(
         // below (autocap/handle_text_typed) still sees the bare char — the space is an
         // editor-text repair, not a typed character (the word context was already
         // committed at suggestion time).
-        val expectedOwedWord = owedTrailingSpaceWord?.let { TextFontStyle.apply(it, fontStyle) }
-        val repairOwedSpace = expectedOwedWord != null &&
+        val repairOwedSpace = owedTrailingSpaceWord != null &&
             text.length == 1 && text[0].isLetterOrDigit() &&
-            conn.getTextBeforeCursor(expectedOwedWord.length, 0)?.toString() ==
-            expectedOwedWord
+            conn.getTextBeforeCursor(owedTrailingSpaceWord.length, 0)?.toString() ==
+            owedTrailingSpaceWord
         if (owedTrailingSpaceWord != null && BuildConfig.ENABLE_VERBOSE_LOGGING) {
             Log.d(
                 TAG,
