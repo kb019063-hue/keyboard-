@@ -981,6 +981,7 @@ tasks.register('runPureTests', JavaExec) {
     // tests could not see it, and its only dismiss control shipped as an unlabelled
     // clickable+focusable node. Pins the label and its presence in every shipped locale.
     'tribixbite.cleverkeys.MoreToolsPanelA11yDriftTest',
+    'tribixbite.cleverkeys.FontsPanelA11yDriftTest',
     'tribixbite.cleverkeys.HapticsBehaviorDriftTest',
     // #139 option A (2026-10-20): "Enter always inserts a new line" — the pure Enter/action
     // swap decision (multi-line fields only; single-line and blind fields keep their action).
@@ -1464,6 +1465,7 @@ tasks.register('runPureTests', JavaExec) {
     // Renamed 2026-11-09 when the dialog became a pane: the model is MoreToolsPanel now.
     'tribixbite.cleverkeys.EmojiTooltipPlacementTest',
     'tribixbite.cleverkeys.MoreToolsPanelTest',
+    'tribixbite.cleverkeys.TextFontStyleTest',
     'tribixbite.cleverkeys.OneHandedConfigTest',
     'tribixbite.cleverkeys.SuggestionStripPolicyTest',
     // 2026-11-13: the row keeps its height all the time and fills itself, so the policy
