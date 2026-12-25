@@ -327,19 +327,23 @@ class SuggestionBarPaletteTest {
     }
 
     @Test
-    fun aWordBeingTypedSitsBetweenTheEndsInsteadOfSwallowingTheRow() {
-        // 2026-11-28, the defect this replaces: the echoed word took the whole band, and because
-        // the toolbar is GONE while the strip owns the row, the tools and the mic disappeared
-        // for as long as a word had no suggestion — a row that went nearly blank mid-word.
+    fun aPlaceholderSitsBetweenTheEndsInsteadOfSwallowingTheRow() {
+        // 2026-11-28 & 2026-12-25: neither the echoed word nor the empty-field hint may swallow
+        // the row's commands. When Always Show Suggestion Strip is on (or the toolbar cannot fill
+        // the row), an empty field previously showed only "Swipe to type" with no Tools and no
+        // Mic until the user typed a word. Gboard keeps Tools (left) and Mic (right) in that row
+        // at all times.
         val strip = File("src/main/kotlin/tribixbite/cleverkeys/SuggestionBar.kt").readText()
-        assertWithMessage("the placeholder is framed by the ends only when it is the echoed word")
-            .that(strip).contains("val framed = clickable && (startEndButton != null || endEndButton != null)")
+        assertWithMessage("every placeholder (word or hint) is framed by the ends when present")
+            .that(strip).contains("val framed = startEndButton != null || endEndButton != null")
         assertWithMessage("a framed placeholder takes the middle at weight 1")
             .that(strip).contains("LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)")
         assertWithMessage("and it is placed after the left end")
             .that(strip).contains("if (framed) startEndButton?.let { desired.add(it) }")
         assertWithMessage("and before the right end")
             .that(strip).contains("if (framed) endEndButton?.let { desired.add(it) }")
+        assertWithMessage("cold-start setRowEnds binds the placeholder even before first caret event")
+            .that(strip).contains("!isOccupied() -> rebindPlaceholder()")
         assertWithMessage("the ends never linger as orphan icons when the row empties")
             .that(strip).contains("private fun clearPlaceholderRow()")
         assertWithMessage("clearing the row clears the ends with the placeholder")
