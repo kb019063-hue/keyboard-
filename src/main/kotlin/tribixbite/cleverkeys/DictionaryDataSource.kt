@@ -803,10 +803,13 @@ class CustomDictionarySource(
     fun dismissLegacyFrequencyOffer() {
         val lang = languageCode ?: return
         val key = LegacyCustomWordFrequency.DISMISSED_PREF_KEY
-        prefs.edit().putString(
+        // Round 17: `apply()` here meant a dismissal that the store did not take came back as a
+        // notice on the next start, with nothing said. `commit()` at least tells the log.
+        val saved = prefs.edit().putString(
             key,
             LegacyCustomWordFrequency.withDismissed(prefs.getString(key, null), lang, legacyFrequencyWords()),
-        ).apply()
+        ).commit()
+        if (!saved) Log.w(TAG, "The dismissed legacy-frequency notice for '$lang' could not be stored")
     }
 
     companion object {

@@ -117,11 +117,20 @@ class DictionaryManager(private val context: Context) {
                 }
             }
 
-            // Save merged words to new format
-            prefs.edit().apply {
+            // Save merged words to new format. The copy of a list that could not be read goes in
+            // the same editor, and the legacy set is dropped ONLY once this commit answered true:
+            // with `apply()` a write the store did not take was still followed by the removal of
+            // the legacy set, and the user's words were then in neither place (round 17).
+            val merged = prefs.edit().apply {
                 damagedKey?.let { putString(it, stored.json) }
                 putString(targetKey, gson.toJson(existingWords))
-            }.apply()
+            }.commit()
+
+            if (!merged) {
+                // The legacy set is the only copy left: keep it, so the next start tries again.
+                Log.e(TAG, "Could not write the migrated custom words to '$targetKey'; the legacy set is kept")
+                return
+            }
 
             // Clear legacy data after successful migration
             legacyPrefs.edit()
@@ -215,7 +224,7 @@ class DictionaryManager(private val context: Context) {
         val (_, outcome) = persistUserWords(removed = setOf(word))
         return when (outcome) {
             UserWordWrite.NOT_IN_UNREADABLE_LIST -> UserWordRemove.UNKNOWN
-            UserWordWrite.NOT_COPIED_ASIDE -> UserWordRemove.NOT_SAVED
+            UserWordWrite.NOT_COPIED_ASIDE, UserWordWrite.NOT_WRITTEN -> UserWordRemove.NOT_SAVED
             UserWordWrite.WRITTEN -> if (word in stored.words) UserWordRemove.REMOVED else UserWordRemove.NOT_STORED
         }
     }
@@ -475,7 +484,15 @@ class DictionaryManager(private val context: Context) {
         if (kept.size != priorities.size) {
             if (kept.isEmpty()) editor.remove(priorityKey) else editor.putString(priorityKey, SwipePriority.toJson(kept))
         }
-        editor.apply()
+        // Round 17: this used to be `apply()`, which says nothing about whether the store took
+        // the write. A full disk then left the keyboard saying "Added … to dictionary" for a
+        // word that was gone after a restart. `commit()` is the only form that answers; the
+        // write is one small string, on the same path that already read and committed the copy
+        // of an unreadable list.
+        if (!editor.commit()) {
+            Log.e(TAG, "The custom words in $key could not be written to storage; they are kept in memory only")
+            return emptySet<String>() to UserWordWrite.NOT_WRITTEN
+        }
         return added.filterTo(HashSet<String>()) { it !in stored && it !in removed } to outcome
     }
 
@@ -512,6 +529,13 @@ internal enum class UserWordWrite {
 
     /** The list could not be read and could not be copied aside first: nothing was changed. */
     NOT_COPIED_ASIDE,
+
+    /**
+     * The change was made in memory but the store did not take it (there was room for the copy
+     * of an unreadable list, or none was needed). Before round 17 this was silent: the keyboard
+     * said "Added … to dictionary" and the word was gone after a restart.
+     */
+    NOT_WRITTEN,
 }
 
 /** What [DictionaryManager.addUserWordReporting] did. */

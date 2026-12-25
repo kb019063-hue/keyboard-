@@ -700,6 +700,36 @@ class DictionaryManagerTest {
     }
 
     @Test
+    fun `a word the store does not take is reported as not saved`() {
+        // Round 17: this wrote with `apply()`, so a full disk left the keyboard saying
+        // "Added … to dictionary" for a word that was gone after a restart.
+        val manager = buildManager(existingWords = """{"adb":255}""")
+        every { mockEditor.commit() } returns false
+
+        assertThat(manager.addUserWordReporting("zeb")).isEqualTo(UserWordAdd.NOT_SAVED)
+        assertWithMessage("the plain add reports false too").that(manager.addUserWord("zeb")).isFalse()
+        assertThat(manager.removeUserWordReporting("adb")).isEqualTo(UserWordRemove.NOT_SAVED)
+        assertWithMessage("and a removal the store did not take is not a removal")
+            .that(manager.removeUserWord("adb")).isFalse()
+    }
+
+    @Test
+    fun `a migration the store does not take keeps the legacy set`() {
+        // The legacy set is the only copy of those words until the merged list is on disk.
+        // With `apply()` the set was removed whatever the store did, and the words were lost.
+        every { mockLegacyPrefs.getStringSet("user_words", null) } returns setOf("hello", "world")
+        every { mockPrefs.getString("custom_words_en", null) } returns null
+        every { mockEditor.commit() } returns false
+
+        val manager = buildManager()
+        val migrateMethod = DictionaryManager::class.java.getDeclaredMethod("migrateLegacyCustomWords")
+        migrateMethod.isAccessible = true
+        migrateMethod.invoke(manager)
+
+        verify(exactly = 0) { mockLegacyEditor.remove(any()) }
+    }
+
+    @Test
     fun `clearing the user dictionary may replace a damaged list`() {
         val damaged = """{"alpha":255,"beta":"""
         savedStrings["custom_words_en"] = damaged

@@ -1,4 +1,4 @@
-# Test pitfalls: twelve ways a green suite lies, and how each one bit us
+# Test pitfalls: fourteen ways a green suite lies, and how each one bit us
 
 Written 2026-11-01, after the whole unit-test suite was finally made to execute here for the first
 time (4,650 tests, 413 classes). It was **141 red**. Only three of those were defects in the app.
@@ -297,6 +297,58 @@ Two related traps:
 
 ---
 
+## 13. A test method that returns a value is not a test method
+
+**The message:** `InvalidTestClassError: Method <name>() should be void`, and then — this is the
+part that costs a round — the class is reported as **one** failure while *none* of its tests run.
+The suite's counts look almost normal (`n run, 1 failed`), so a class can sit in the tree for a
+whole round with every expectation in it unchecked. Round 17 found two long-standing wrong
+expectations inside a class that had never executed a single test.
+
+**Why:** JUnit 4 discovers `public void` methods only. An expression body whose last expression
+has a value makes the method return that value:
+
+```kotlin
+@Test
+fun theWordIsAdded() = runBlocking {           // <-- returns whatever assertThat(...) returns
+    assertThat(manager.addUserWord("zeb")).isTrue()
+}
+```
+
+`runBlocking { }` here infers `Boolean`, and Truth's `assertThat(...).isTrue()` returns something
+too, so the method is `Boolean`, not `void`.
+
+**The fix pattern:** a block body, and `Unit` as the last statement if a value keeps leaking in:
+
+```kotlin
+@Test
+fun theWordIsAdded() {
+    runBlocking {
+        assertThat(manager.addUserWord("zeb")).isTrue()
+    }
+}
+```
+
+**How to notice before CI:** grep the test sources for `fun [^(]*\([^)]*\) =` (an expression-body
+test) — every `@Test` should have a block. The CI annotations name the class, so treat
+`InvalidTestClassError` as "this whole class is unchecked", not "one test is broken".
+
+## 14. A mock's `commit()` reports failure AFTER it applies the write
+
+**The message:** `no copy was written either expected: null but was: {"alpha":255,...}` — an
+assertion that a failed write changed nothing, failing on a value that the failing write wrote.
+
+**Why:** `SharedPreferences.Editor.commit()` puts the values into the in-memory map first and only
+then tells you the disk write failed; `MockSharedPreferences.commit()` in this repo's tests does
+the same on purpose. So after a `commit()` that returned `false`, `getString()` can still show the
+new value. `apply()` is worse: it reports nothing at all.
+
+**The fix pattern:** assert what the failure means for the code under test, not what the store
+looks like — e.g. "the damaged list was not replaced" (the value under the key is still the
+damaged text), and say in a comment that the copy may be readable back in memory.
+
+**The test that pins it:** `customization/CustomWordListDamagedTest.whenTheDamagedListCannotBeCopiedNothingIsChanged`.
+
 ## What a JVM test here does and does not have
 
 | Available | Not available |
@@ -544,5 +596,7 @@ Facts that keep costing time:
 - [ ] Are you asserting a path? Assert the invariant under the stubbed dir, not `/data/`.
 - [ ] Is it a source scan? Tolerate whitespace, and pin a symbol rather than a line's shape.
 - [ ] Is the class registered in `pureTestClasses`/`mockTestClasses`?
+- [ ] Is every `@Test` a block body (a value-returning method is not a test, and takes the whole
+      class down with it)?
 - [ ] If it changes a count some ratchet pins, did you update the constant and its history comment?
 - [ ] Did the **whole suite** run, or only the subset? They disagree.
