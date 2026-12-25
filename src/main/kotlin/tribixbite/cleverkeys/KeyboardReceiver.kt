@@ -123,6 +123,8 @@ class KeyboardReceiver(
     private var toolsPanel: View? = null
     /** The Unicode fonts picker opened from the tools panel (2026-12-24). */
     private var fontsPanel: View? = null
+    /** The dedicated Text Editing D-pad pane opened from the tools panel (2026-12-25). */
+    private var textEditPanel: View? = null
     private var contentPaneContainer: android.widget.FrameLayout? = null
     private var topPane: android.widget.FrameLayout? = null
     private var scrollView: android.widget.HorizontalScrollView? = null
@@ -135,7 +137,7 @@ class KeyboardReceiver(
     // Track which pane is currently visible for toggle behavior
     private var currentPaneType: PaneType = PaneType.NONE
 
-    private enum class PaneType { NONE, EMOJI, CLIPBOARD, GIF, TOOLS, FONTS }
+    private enum class PaneType { NONE, EMOJI, CLIPBOARD, GIF, TOOLS, FONTS, TEXT_EDIT }
 
     // #41: Emoji search manager (uses suggestion bar for status display)
     private var emojiSearchManager: EmojiSearchManager? = null
@@ -284,6 +286,7 @@ class KeyboardReceiver(
         PaneType.GIF -> ClipboardPanePolicy.PaneKind.GIF
         PaneType.TOOLS -> ClipboardPanePolicy.PaneKind.TOOLS
         PaneType.FONTS -> ClipboardPanePolicy.PaneKind.FONTS
+        PaneType.TEXT_EDIT -> ClipboardPanePolicy.PaneKind.TEXT_EDIT
     }
 
     /**
@@ -482,6 +485,35 @@ class KeyboardReceiver(
                 val container = contentPaneContainer ?: return
                 showFontsPanel(container)
             }
+            MoreToolsPanel.Key.TEXT_EDIT -> {
+                val container = contentPaneContainer ?: return
+                showTextEditPanel(container)
+            }
+        }
+    }
+
+    /** Host the dedicated Text Editing D-pad pane in the content-pane slot, opened from Tools. */
+    private fun showTextEditPanel(container: android.widget.FrameLayout) {
+        val theme = keyboardView.getTheme()
+        val panel = (textEditPanel as? TextEditPanelView)?.takeIf { it.isBuiltFor(theme) }
+            ?: TextEditPanelView(context, theme).also {
+                textEditPanel = it
+                it.setOnBack {
+                    val host = contentPaneContainer ?: return@setOnBack
+                    showToolsPanel(host)
+                }
+                it.setOnClose { handle_event_key(KeyValue.Event.SWITCH_BACK_TOOLS) }
+            }
+
+        container.removeAllViews()
+        (panel.parent as? ViewGroup)?.removeView(panel)
+        panel.layoutParams = paneLayoutParams(clipboardHeight())
+        container.addView(panel)
+        showContentPane(height = clipboardHeight(), hideKeys = true)
+        currentPaneType = PaneType.TEXT_EDIT
+
+        panel.bind { action, selecting ->
+            keyboard2.dispatchTextEditAction(action, selecting)
         }
     }
 

@@ -199,6 +199,9 @@
     <!-- Unicode text fonts picker (2026-12-24), launched from the Tools panel. -->
     <string name="tool_fonts">Fonts</string>
     <string name="fonts_panel_title">Fonts</string>
+    <string name="tool_text_edit">Text editing</string>
+    <string name="text_edit_panel_title">Text editing</string>
+    <string name="text_edit_select">Select</string>
     <string name="fonts_state_active">active</string>
     <string name="fonts_preview_hint">Active: %1$s · Tap to use, hold to preview</string>
     <string name="fonts_previewing_label">Previewing: %1$s · Tap its card to use</string>

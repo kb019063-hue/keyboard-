@@ -14,6 +14,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.util.Log
 import android.view.ContextThemeWrapper
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewParent
@@ -1400,7 +1401,58 @@ class CleverKeysService : InputMethodService(),
             MoreToolsPanel.Key.CLIPBOARD,
             MoreToolsPanel.Key.THEME,
             MoreToolsPanel.Key.SETTINGS,
-            MoreToolsPanel.Key.FONTS -> Unit
+            MoreToolsPanel.Key.FONTS,
+            MoreToolsPanel.Key.TEXT_EDIT -> Unit
+        }
+    }
+
+    /** Dispatch a command from the dedicated Text Editing D-pad pane through the live key handler. */
+    fun dispatchTextEditAction(action: TextEditPanel.Action, selecting: Boolean) {
+        if (!::_keyeventhandler.isInitialized) return
+        val shiftMeta = if (TextEditPanel.extendsSelection(action, selecting)) {
+            KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
+        } else {
+            0
+        }
+        when (action) {
+            TextEditPanel.Action.UP -> {
+                _receiverBridge.handle_non_text_input()
+                _keyeventhandler.send_key_down_up(KeyEvent.KEYCODE_DPAD_UP, shiftMeta)
+            }
+            TextEditPanel.Action.DOWN -> {
+                _receiverBridge.handle_non_text_input()
+                _keyeventhandler.send_key_down_up(KeyEvent.KEYCODE_DPAD_DOWN, shiftMeta)
+            }
+            TextEditPanel.Action.LEFT -> {
+                _receiverBridge.handle_non_text_input()
+                _keyeventhandler.send_key_down_up(KeyEvent.KEYCODE_DPAD_LEFT, shiftMeta)
+            }
+            TextEditPanel.Action.RIGHT -> {
+                _receiverBridge.handle_non_text_input()
+                _keyeventhandler.send_key_down_up(KeyEvent.KEYCODE_DPAD_RIGHT, shiftMeta)
+            }
+            TextEditPanel.Action.LINE_START -> {
+                _receiverBridge.handle_non_text_input()
+                _keyeventhandler.send_key_down_up(KeyEvent.KEYCODE_MOVE_HOME, shiftMeta)
+            }
+            TextEditPanel.Action.LINE_END -> {
+                _receiverBridge.handle_non_text_input()
+                _keyeventhandler.send_key_down_up(KeyEvent.KEYCODE_MOVE_END, shiftMeta)
+            }
+            TextEditPanel.Action.BACKSPACE -> {
+                _receiverBridge.handle_non_text_input()
+                _keyeventhandler.send_key_down_up(KeyEvent.KEYCODE_DEL, 0)
+            }
+            TextEditPanel.Action.UNDO ->
+                _keyeventhandler.key_up(KeyValue.getKeyByName("undo"), Pointers.Modifiers.EMPTY, false)
+            TextEditPanel.Action.SELECT_ALL ->
+                _keyeventhandler.key_up(KeyValue.getKeyByName("selectAll"), Pointers.Modifiers.EMPTY, false)
+            TextEditPanel.Action.CUT ->
+                _keyeventhandler.key_up(KeyValue.getKeyByName("cut"), Pointers.Modifiers.EMPTY, false)
+            TextEditPanel.Action.COPY ->
+                _keyeventhandler.key_up(KeyValue.getKeyByName("copy"), Pointers.Modifiers.EMPTY, false)
+            TextEditPanel.Action.PASTE ->
+                _keyeventhandler.key_up(KeyValue.getKeyByName("paste"), Pointers.Modifiers.EMPTY, false)
         }
     }
 

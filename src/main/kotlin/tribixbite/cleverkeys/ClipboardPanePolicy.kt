@@ -73,7 +73,7 @@ object ClipboardPanePolicy {
      */
     fun keysDrawnFor(pane: PaneKind, typingInPane: Boolean = false): Boolean = when (pane) {
         PaneKind.CLIPBOARD, PaneKind.EMOJI, PaneKind.GIF -> typingInPane
-        PaneKind.NONE, PaneKind.TOOLS, PaneKind.FONTS -> false
+        PaneKind.NONE, PaneKind.TOOLS, PaneKind.FONTS, PaneKind.TEXT_EDIT -> false
     }
 
     /**
@@ -84,7 +84,7 @@ object ClipboardPanePolicy {
     fun toolbarUsableFor(pane: PaneKind): Boolean = true
 
     /** The pane that is open. Mirrors `KeyboardReceiver.PaneType` without depending on it. */
-    enum class PaneKind { NONE, EMOJI, CLIPBOARD, GIF, TOOLS, FONTS }
+    enum class PaneKind { NONE, EMOJI, CLIPBOARD, GIF, TOOLS, FONTS, TEXT_EDIT }
 
     /** The pane is never shorter than this share of the screen. */
     const val MINIMUM_SCREEN_FRACTION = 0.34f
