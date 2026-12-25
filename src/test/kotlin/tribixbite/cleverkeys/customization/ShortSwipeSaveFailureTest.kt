@@ -24,8 +24,9 @@ import org.junit.Test
  * message was shown, and after a restart the mapping was gone. The same held for removing one
  * and for "Reset all". Now the mappings in memory are put back, and the caller is told.
  *
- * Real manager over a temp folder; the save is made to fail where a full disk makes it fail,
- * at the scratch file the new file is written to.
+ * Real manager over a temp folder. The save is made to fail in the two places a disk makes it
+ * fail: at the scratch file the new file is written to (a folder stands in its way), and when
+ * the finished scratch file is to take the old file's place (that one answer is mocked).
  *
  * "Drawn" is what `getMappingsForKey` answers, the call the keyboard's draw loop makes for every
  * key of every frame: the new mapping must not stay there once its save has failed.
@@ -40,6 +41,9 @@ class ShortSwipeSaveFailureTest {
     private lateinit var manager: ShortSwipeCustomizationManager
     private var notified = 0
     private val drawn = mutableListOf<String>()
+
+    /** Target file → what renaming onto it answers, for [makeReplacingTheFileFail]. */
+    private lateinit var renameAnswer: MutableMap<File, Boolean>
 
     private val stored get() = File(scratch, "short_swipe_customizations.json")
     private val existing = ShortSwipeMapping.textInput("a", SwipeDirection.NE, "@", "@")
@@ -57,6 +61,13 @@ class ShortSwipeSaveFailureTest {
         context = mockk()
         every { context.filesDir } returns scratch
         every { context.applicationContext } returns context
+        // The one place the file is replaced. A real rename is allowed unless a test says otherwise.
+        val renamed = mutableMapOf<File, Boolean>()
+        renameAnswer = renamed
+        every { any<File>().renameTo(any()) } answers {
+            val target = secondArg<File>()
+            renamed[target] ?: firstArg<File>().renameTo(target)
+        }
         manager = newManager().also { runBlocking { it.setMapping(existing) } }
         manager.addChangeListener { notified++ }
         // What the keyboard would draw on each key right now, as its own per-frame call answers it.
@@ -77,6 +88,15 @@ class ShortSwipeSaveFailureTest {
     /** From now on the file cannot be written: a folder stands where its scratch file goes. */
     private fun makeSavingFail() {
         assertThat(File(scratch, stored.name + ".tmp").mkdirs()).isTrue()
+    }
+
+    /**
+     * From now on the file is written, but cannot take the place of the old one. A folder put
+     * where the file goes does NOT do this on Linux: `rename` moves the scratch file into it
+     * and answers true, which the first run of these tests found out (round 18).
+     */
+    private fun makeReplacingTheFileFail() {
+        renameAnswer[stored] = false
     }
 
     private fun whatIsOnDisk(): List<ShortSwipeMapping> =
@@ -152,6 +172,19 @@ class ShortSwipeSaveFailureTest {
         assertThat(whatIsOnDisk()).isEmpty()
         assertThat(notified).isEqualTo(3)
         assertThat(drawn).containsExactly("b:[SW] a:[NE]", "b:[] a:[NE]", "b:[] a:[]").inOrder()
+    }
+
+    @Test
+    fun aFileThatCannotTakeTheOldOnesPlaceIsAFailedSave() {
+        makeReplacingTheFileFail()
+
+        val outcome = runBlocking { manager.saveMapping(added) }
+
+        assertThat(outcome).isEqualTo(ShortSwipeCustomizationManager.SaveOutcome.FAILED)
+        assertThat(manager.getAllMappings()).containsExactly(existing)
+        assertThat(manager.getMappingsForKey("b")).isEmpty()
+        assertThat(whatIsOnDisk()).containsExactly(existing)
+        assertThat(File(scratch, stored.name + ".tmp").exists()).isFalse()
     }
 
     @Test

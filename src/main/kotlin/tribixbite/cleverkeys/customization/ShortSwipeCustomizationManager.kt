@@ -204,10 +204,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
                     writer.flush()
                     out.fd.sync()
                 }
-                // Read back, not only the return value: on Linux a rename answers false when
-                // the target exists and cannot be replaced. A test makes that happen by putting a
-                // folder where the file goes, which used to be reported as a successful save.
-                if (!pending.renameTo(file) || !pending.exists()) throw IOException("could not replace ${file.name}")
+                if (!pending.renameTo(file)) throw IOException("could not replace ${file.name}")
 
                 _mappingsFlow.value = mappingList
                 changeListeners.forEach { it() }
