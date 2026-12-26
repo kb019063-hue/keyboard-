@@ -179,10 +179,16 @@ class KeyboardToolbar(
 
     /**
      * Sync visibility and buttons to the current [config]. Safe to call on every preference
-     * change: the row is only rebuilt when the parsed key list actually differs.
+     * change: the row is only rebuilt when the rendered key list actually differs.
+     *
+     * `switch_gif` is kept in [ToolbarConfig.DEFAULT_KEYS] (so enabling GIFs later immediately
+     * surfaces it without resetting defaults), but hidden while `config.gif_enabled` is `false`
+     * so fresh installs do not display a dead button that silently ignores taps.
      */
     fun applyFromConfig(config: Config) {
-        val parsed = ToolbarConfig.parse(config.toolbar_keys)
+        val parsed = ToolbarConfig.parse(config.toolbar_keys).filter {
+            it != SWITCH_GIF || config.gif_enabled
+        }
         enabledRow = config.toolbar_enabled && parsed.isNotEmpty()
         if (parsed != keys) {
             keys = parsed
@@ -497,6 +503,7 @@ class KeyboardToolbar(
          */
         const val MORE_TOOLS = "more_tools"
         const val VOICE_TYPING = "voice_typing"
+        private const val SWITCH_GIF = "switch_gif"
 
         /**
          * Glyph box. Material Symbols is drawn for a 24 dp optical size, but Gboard places
@@ -507,18 +514,24 @@ class KeyboardToolbar(
         private const val ICON_SIZE_DP = 22
 
         /**
-         * Command name to drawable. A command with no entry keeps its font glyph, which is the
-         * right answer for the ~230 commands that have no icon and are not on a default toolbar.
+         * Command name to drawable. Shared by [KeyboardToolbar] and `ToolbarSection` so the
+         * settings list shows the exact icons rendered on the keyboard. A command with no entry
+         * keeps its font glyph.
          */
-        private fun toolbarIcon(name: String): Int = when (name) {
+        internal fun toolbarIcon(name: String): Int = when (name) {
             "more_tools" -> R.drawable.ic_tool_more
             "undo" -> R.drawable.ic_tool_undo
             "redo" -> R.drawable.ic_tool_redo
             "select_word" -> R.drawable.ic_tool_select
             "switch_clipboard" -> R.drawable.ic_tool_clipboard
+            "switch_emoji" -> R.drawable.ic_tool_emoji
             "config" -> R.drawable.ic_tool_settings
             "switch_gif" -> R.drawable.ic_tool_gif
             "voice_typing" -> R.drawable.ic_tool_mic
+            "incognito_toggle" -> R.drawable.ic_tool_incognito
+            "floating_toggle" -> R.drawable.ic_tool_floating
+            "split_toggle" -> R.drawable.ic_tool_split
+            "one_handed_toggle" -> R.drawable.ic_tool_one_handed
             else -> 0
         }
 

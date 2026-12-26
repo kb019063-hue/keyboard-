@@ -5,7 +5,6 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
@@ -18,7 +17,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 
 /**
  * Dedicated Gboard-style Text Editing D-pad pane opened from the Tools panel.
@@ -523,12 +521,16 @@ class TextEditPanelView(context: Context, private val theme: Theme?) : LinearLay
             setColor(fillColor)
             cornerRadius = radius.toFloat()
         }
-        val outValue = TypedValue()
-        if (!context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)) {
-            return fill
+        val mask = GradientDrawable().apply {
+            setColor(0xFFFFFFFF.toInt())
+            cornerRadius = radius.toFloat()
         }
-        val ripple = ContextCompat.getDrawable(context, outValue.resourceId) ?: return fill
-        return LayerDrawable(arrayOf(fill, ripple))
+        val rippleTint = (0x26 shl 24) or (labelColor() and 0x00FFFFFF)
+        return android.graphics.drawable.RippleDrawable(
+            ColorStateList.valueOf(rippleTint),
+            fill,
+            mask
+        )
     }
 
     private fun themeColor(pick: Theme.() -> Int, fallback: Int): Int {

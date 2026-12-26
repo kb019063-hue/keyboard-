@@ -64,7 +64,7 @@ object MoreToolsPanel {
 
     /** Keys that open something and close the panel behind them. */
     val LAUNCHERS: List<Key> = listOf(
-        Key.EMOJI, Key.CLIPBOARD, Key.THEME, Key.SETTINGS, Key.FONTS, Key.TEXT_EDIT
+        Key.EMOJI, Key.CLIPBOARD, Key.TEXT_EDIT, Key.FONTS, Key.THEME, Key.SETTINGS
     )
 
     /**

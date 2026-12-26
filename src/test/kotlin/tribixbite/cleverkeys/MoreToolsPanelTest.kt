@@ -45,10 +45,10 @@ class MoreToolsPanelTest {
                 MoreToolsPanel.Key.SOUND,
                 MoreToolsPanel.Key.EMOJI,
                 MoreToolsPanel.Key.CLIPBOARD,
+                MoreToolsPanel.Key.TEXT_EDIT,
+                MoreToolsPanel.Key.FONTS,
                 MoreToolsPanel.Key.THEME,
                 MoreToolsPanel.Key.SETTINGS,
-                MoreToolsPanel.Key.FONTS,
-                MoreToolsPanel.Key.TEXT_EDIT,
             ),
             keys
         )
@@ -100,9 +100,9 @@ class MoreToolsPanelTest {
         // First two rows are full; the third holds the ninth through eleventh tools then one blank.
         assertTrue(rows[0].none { it == null })
         assertTrue(rows[1].none { it == null })
-        assertEquals(MoreToolsPanel.Key.SETTINGS, rows[2][0]?.key)
-        assertEquals(MoreToolsPanel.Key.FONTS, rows[2][1]?.key)
-        assertEquals(MoreToolsPanel.Key.TEXT_EDIT, rows[2][2]?.key)
+        assertEquals(MoreToolsPanel.Key.FONTS, rows[2][0]?.key)
+        assertEquals(MoreToolsPanel.Key.THEME, rows[2][1]?.key)
+        assertEquals(MoreToolsPanel.Key.SETTINGS, rows[2][2]?.key)
         assertNull(rows[2][3])
 
         assertEquals(3, MoreToolsPanel.rowCount(allOff))

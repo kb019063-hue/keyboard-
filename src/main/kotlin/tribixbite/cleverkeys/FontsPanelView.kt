@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -14,7 +13,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 
 /**
  * In-keyboard Unicode font picker opened from the Tools panel.
@@ -298,12 +296,13 @@ class FontsPanelView(context: Context, private val theme: Theme?) : LinearLayout
         }
         val radius = theme?.keyBorderRadius?.takeIf { it > 0f }?.toInt() ?: dp(CARD_RADIUS_DP)
         val fill = roundedFill(fillColor, radius)
-        val outValue = TypedValue()
-        if (!context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)) {
-            return fill
-        }
-        val ripple = ContextCompat.getDrawable(context, outValue.resourceId) ?: return fill
-        return LayerDrawable(arrayOf(fill, ripple))
+        val mask = roundedFill(0xFFFFFFFF.toInt(), radius)
+        val rippleTint = (0x26 shl 24) or (labelColor() and 0x00FFFFFF)
+        return android.graphics.drawable.RippleDrawable(
+            ColorStateList.valueOf(rippleTint),
+            fill,
+            mask
+        )
     }
 
     private fun roundedFill(color: Int, radiusPx: Int): GradientDrawable =

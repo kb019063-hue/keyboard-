@@ -390,17 +390,18 @@ class KeyboardReceiver(
 
         // Re-seed from Config on every open: whatever the panel last drew belongs to a previous
         // visit, and Config is authoritative once the listener has caught up.
-        panelState = toolsState()
+        val state = toolsState()
+        panelState = state
         renderToolsPanel(panel)
 
         // Evidence channel, kept from the dialog it replaces: the emulator's accessibility
         // dumps never carry IME-window nodes (run 40's DUMPDIAG), so logcat is the only witness
-        // CI has that this opened and what it carried.
+        // CI has that this opened and what it carried. Only switches carry an on/off state.
         android.util.Log.i(
             TAG_TOOLS,
-            "shown rows=${MoreToolsPanel.rowCount(toolsState())} " +
-                MoreToolsPanel.cells(toolsState()).joinToString(" ") {
-                    "${it.key.name.lowercase()}=${if (it.checked) "on" else "off"}"
+            "shown rows=${MoreToolsPanel.rowCount(state)} " +
+                MoreToolsPanel.SWITCHES.joinToString(" ") {
+                    "${it.name.lowercase()}=${if (state.checked(it)) "on" else "off"}"
                 }
         )
     }
