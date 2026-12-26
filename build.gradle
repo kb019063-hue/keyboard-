@@ -1489,6 +1489,9 @@ tasks.register('runPureTests', JavaExec) {
     // that pasted web/Word text carries (zero width space, soft hyphen, BOM) are whitespace to
     // nobody, so each word test used to read "hello\u200Bworld" as one word. The no-break spaces,
     // by contrast, are ALREADY whitespace to Kotlin (`Char.isWhitespace` adds isSpaceChar).
+    // Round 20: hex colour text is ASCII in every locale (a Persian device localised %X digits,
+    // and the field's own pattern then refused what it displayed).
+    'tribixbite.cleverkeys.ColorHexTest',
     'tribixbite.cleverkeys.TextSpacesTest',
     'tribixbite.cleverkeys.TextEditPanelTest',
     'tribixbite.cleverkeys.OneHandedConfigTest',

@@ -1019,7 +1019,9 @@ fun ColorAttributeRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                String.format("#%06X", 0xFFFFFF and color.toArgb()),
+                // ASCII, in every locale: a Persian device localises `String.format("%06X")` into
+                // Persian digits, which is not a hex string anyone can read or type back (round 20).
+                ColorHex.formatRgb(color.toArgb()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
@@ -1154,9 +1156,11 @@ fun ColorPickerDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // #93: Editable hex input — accepts #RRGGBB or #AARRGGBB and updates HSL sliders
-                var hexText by remember { mutableStateOf(String.format("#%08X", currentColor.toArgb())) }
-                val expectedHex = String.format("#%08X", currentColor.toArgb())
+                // #93: Editable hex input — accepts #RRGGBB or #AARRGGBB and updates HSL sliders.
+                // ASCII in every locale (round 20): the field is read back by the parser below, and
+                // a localised string neither matched its pattern nor round-tripped.
+                var hexText by remember { mutableStateOf(ColorHex.format(currentColor.toArgb(), withAlpha = true)) }
+                val expectedHex = ColorHex.format(currentColor.toArgb(), withAlpha = true)
                 LaunchedEffect(expectedHex) {
                     if (hexText.uppercase() != expectedHex.uppercase()) {
                         hexText = expectedHex
@@ -1168,14 +1172,9 @@ fun ColorPickerDialog(
                     value = hexText,
                     onValueChange = { newText ->
                         hexText = newText
-                        val match = Regex("#?([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})").matchEntire(newText.trim())
-                        if (match != null) {
-                            val hex = match.groupValues[1]
-                            val argb = if (hex.length == 6) {
-                                (0xFF000000.toInt()) or hex.toLong(16).toInt()
-                            } else {
-                                hex.toLong(16).toInt()
-                            }
+                        // Accepts the digits this keyboard types in the device language too.
+                        val argb = ColorHex.parse(newText)
+                        if (argb != null) {
                             val parsed = Color(argb)
                             val hsl = parsed.toHsl()
                             hue = hsl[0]

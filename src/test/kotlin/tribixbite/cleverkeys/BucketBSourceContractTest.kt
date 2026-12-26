@@ -98,8 +98,10 @@ class BucketBSourceContractTest {
     @Test
     fun `issue 93 — hex parse logic exists for color input`() {
         val source = readSource("activities/ThemeSettingsActivity.kt")
-        // Expected: a regex/match that accepts "#RRGGBB" or similar
-        val hasHexParse = source.contains("Regex(\"#") ||
+        // Expected: a parser that accepts "#RRGGBB" or similar. Round 20 moved the parsing into
+        // ColorHex (ASCII in every locale), so the screen now calls that instead of a local regex.
+        val hasHexParse = source.contains("ColorHex.parse(") ||
+            source.contains("Regex(\"#") ||
             source.contains("\"\"\"#") ||
             source.contains("toLong(16)") ||
             source.contains("Color(\"#")
