@@ -82,23 +82,29 @@ class WordAtCaretTest {
     }
 
     /**
-     * Round 19: a no-break space is what a web page or Word leaves between words, and
-     * `isWhitespace()` says it is not whitespace — so one "delete word" used to take every word
-     * back to the last plain space.
+     * Round 19: an invisible break (zero width space, soft hyphen — what pasted web and Word text
+     * carries) is whitespace to nobody, so one "delete word" used to take every word back to the
+     * last visible space.
      */
     @Test
-    fun lastWordDeletion_stopsAtANoBreakSpace() {
-        assertEquals(5, WordAtCaret.lastWordDeletion("hello\u00A0world"))
-        // But it still takes the no-break space that trails the word, like an ordinary one.
-        assertEquals(6, WordAtCaret.lastWordDeletion("hello\u00A0"))
-        // macOS inserts a narrow no-break space; a zero width space breaks a word too.
-        assertEquals(5, WordAtCaret.lastWordDeletion("hello\u202Fworld"))
+    fun lastWordDeletion_stopsAtAnInvisibleBreak() {
         assertEquals(5, WordAtCaret.lastWordDeletion("hello\u200Bworld"))
+        assertEquals(5, WordAtCaret.lastWordDeletion("hello\u00ADworld"))
+        // The word and the invisible break that trails it still go together.
+        assertEquals(6, WordAtCaret.lastWordDeletion("hello\u200B"))
+    }
+
+    /** The no-break spaces never needed this: Kotlin's `isWhitespace()` covers them (see TextSpacesTest). */
+    @Test
+    fun lastWordDeletion_takesTheNoBreakSpacesToo() {
+        assertEquals(5, WordAtCaret.lastWordDeletion("hello\u00A0world"))
+        assertEquals(5, WordAtCaret.lastWordDeletion("hello\u202Fworld"))
+        assertEquals(6, WordAtCaret.lastWordDeletion("hello\u00A0"))
         assertEquals(0, WordAtCaret.lastWordDeletion("\u00A0"))
     }
 
     @Test
-    fun aNarrowNoBreakSpaceCountsAsTheSpace() {
+    fun aNarrowNoBreakSpaceOrATabCountsAsTheSpace() {
         assertEquals(WordAtCaret.Match.MATCHES, WordAtCaret.match("teh\u202F", "teh "))
         assertEquals(WordAtCaret.Match.MATCHES, WordAtCaret.match("teh\t", "teh "))
     }

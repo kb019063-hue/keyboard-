@@ -25,19 +25,20 @@ import org.junit.Test
 class SmartAutoSpaceLogicTest {
 
     /**
-     * Round 19: a no-break space already separates the words, so a committed suggestion after one
-     * must not add a second space (`"hello\u00A0"` + "world" → `"hello\u00A0world"`).
+     * Round 19: an invisible break already separates the words, so a committed suggestion after one
+     * must not add a space of its own (`"hello\u200B"` + "world" → `"hello\u200Bworld"`).
      */
     @Test
-    fun `no leading space after a no-break or zero width space`() {
+    fun `no leading space after an invisible break or a no-break space`() {
+        assertThat(SmartAutoSpace.needsLeadingSpace('\u200B', 'o')).isFalse()
+        assertThat(SmartAutoSpace.needsLeadingSpace('\u00AD', 'o')).isFalse()
         assertThat(SmartAutoSpace.needsLeadingSpace('\u00A0', 'o')).isFalse()
         assertThat(SmartAutoSpace.needsLeadingSpace('\u202F', 'o')).isFalse()
-        assertThat(SmartAutoSpace.needsLeadingSpace('\u200B', 'o')).isFalse()
         assertThat(SmartAutoSpace.needsLeadingSpace(' ', 'o')).isFalse()
         // A letter still needs the space.
         assertThat(SmartAutoSpace.needsLeadingSpace('o', 'l')).isTrue()
-        // And a no-break space before a straight quote still reads as an opening quote.
-        assertThat(SmartAutoSpace.needsLeadingSpace('"', '\u00A0')).isFalse()
+        // And an invisible break before a straight quote still reads as an opening quote.
+        assertThat(SmartAutoSpace.needsLeadingSpace('"', '\u200B')).isFalse()
     }
 
     // =========================================================================

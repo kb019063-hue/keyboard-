@@ -45,7 +45,7 @@ object SmartAutoSpace {
      *
      * Straight quotes `"` and `'` are ambiguous. Disambiguation by the char
      * BEFORE the quote ([charBeforePrev]):
-     * - start of field, a word separator, or another opener → opening quote
+     * - start of field, whitespace, an invisible break, or another opener → opening quote
      *   (`He said "` + swipe → `He said "word`)
      * - anything else (letter/digit/closer) → possessive or closing quote —
      *   keep the space (`kids'` + swipe → `kids' toys`, `said."` → `said." Next`)

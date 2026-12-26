@@ -4078,8 +4078,9 @@ class SuggestionHandler(
             vlog { "DELETE_LAST_WORD: Only whitespace before cursor" }
             return
         }
-        // Separator-aware: the space after the word may be a no-break one (round 19), and a
-        // trailing one left on the end made the swipe-undo rollback miss the word it just deleted.
+        // Separator-aware: an invisible break after the word (zero width space, soft hyphen — what
+        // pasted text carries) left on the end made the swipe-undo rollback miss the word it had
+        // just deleted (round 19).
         val deletedWord = textBefore.substring(textBefore.length - deleteCount)
             .trimEnd { TextSpaces.isWordSeparator(it) }
 

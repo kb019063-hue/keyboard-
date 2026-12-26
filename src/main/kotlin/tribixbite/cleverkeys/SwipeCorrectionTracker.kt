@@ -211,8 +211,9 @@ class SwipeCorrectionTracker(private val clock: () -> Long = System::currentTime
          * before the word must match it exactly; a full-window anchor is compared as a suffix.
          *
          * "Whitespace" here is [TextSpaces.isWordSeparator], not `trimEnd()`'s `isWhitespace()`: a
-         * word typed after a no-break space (pasted text, a web field) is still the same word, and
-         * the offer used to be refused as if the text had changed (round 19).
+         * word typed after an invisible break (zero width space, soft hyphen — pasted text, a web
+         * field) is still the same word, and the offer used to be refused as if the text had
+         * changed (round 19).
          */
         fun editorContinuesAnchor(anchor: String, editor: String, word: String): Boolean {
             if (word.isEmpty()) return false

@@ -29,16 +29,21 @@ class SuggestionStripBandPolicyTest {
         )
     }
 
-    /** Round 19: pasted text uses no-break spaces, and they still end the word being typed. */
+    /** Round 19: pasted text carries invisible breaks, and they end the word being typed too. */
     @Test
-    fun `a no-break space ends the word being echoed`() {
+    fun `an invisible break ends the word being echoed`() {
         assertEquals(
             SuggestionStripBandPolicy.Placeholder.LastWord("call"),
-            SuggestionStripBandPolicy.placeholder(passwordField = false, textBeforeCursor = "Yoo,\u00A0call")
+            SuggestionStripBandPolicy.placeholder(passwordField = false, textBeforeCursor = "Yoo,\u200Bcall")
         )
         assertEquals(
             SuggestionStripBandPolicy.Placeholder.LastWord("call"),
-            SuggestionStripBandPolicy.placeholder(passwordField = false, textBeforeCursor = "Yoo,\u202Fcall")
+            SuggestionStripBandPolicy.placeholder(passwordField = false, textBeforeCursor = "Yoo,\u00ADcall")
+        )
+        // A no-break space always worked here; it is pinned so the two cannot drift apart.
+        assertEquals(
+            SuggestionStripBandPolicy.Placeholder.LastWord("call"),
+            SuggestionStripBandPolicy.placeholder(passwordField = false, textBeforeCursor = "Yoo,\u00A0call")
         )
     }
 

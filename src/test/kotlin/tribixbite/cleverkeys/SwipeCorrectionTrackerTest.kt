@@ -234,9 +234,9 @@ class SwipeCorrectionTrackerTest {
         assertThat(fn("fix ", "fix git!", "git")).isTrue()
         assertThat(fn("fix ", "fix GIT ", "git")).isTrue()
         assertThat(fn("(", "(git ", "git")).isTrue()
-        // Round 19: a no-break space separates as well as a plain one.
-        assertThat(fn("fix ", "fix\u00A0\u00A0git ", "git")).isTrue()
-        assertThat(fn("fix ", "fix\u00A0git\u00A0", "git")).isTrue()
+        // Round 19: so does an invisible break (zero width space), which trimEnd() never saw.
+        assertThat(fn("fix ", "fix\u200B\u200Bgit ", "git")).isTrue()
+        assertThat(fn("fix ", "fix\u200Bgit\u200B", "git")).isTrue()
         assertThat(fn("fix ", "fix it git ", "git")).isFalse()
         assertThat(fn("fix ", "fox git ", "git")).isFalse()
         assertThat(fn("", "x git ", "git")).isFalse()

@@ -6,37 +6,43 @@ import org.junit.Test
 /**
  * Which characters end a word (round 19).
  *
- * The bug these pin: `Char.isWhitespace()` is Java's `Character.isWhitespace`, which answers
- * false for the no-break spaces and for the invisible format characters — exactly the characters
- * that arrive when text is pasted from a web page, a PDF, Word or Google Docs. Every word test
- * built on it read `"hello\u00A0world"` as one word.
+ * The first test pins the answer this round nearly got wrong: **Kotlin's** `Char.isWhitespace()`
+ * is `Character.isWhitespace(c) || Character.isSpaceChar(c)`, so the no-break spaces — which
+ * plain Java's `isWhitespace` excludes — are already whitespace in this repo's Kotlin. What is
+ * left over is the invisible `FORMAT` characters (zero width space, soft hyphen, BOM, direction
+ * marks), which no whitespace test sees and which pasted web, PDF and Word text is full of.
  */
 class TextSpacesTest {
 
     @Test
-    fun `the no-break spaces end a word even though isWhitespace says no`() {
-        // Guard the premise: if a future Kotlin or Android ever changes isWhitespace, these
-        // cases would start passing for the wrong reason.
-        assertThat("\u00A0".single().isWhitespace()).isFalse()
-        assertThat("\u202F".single().isWhitespace()).isFalse()
-        assertThat("\u2007".single().isWhitespace()).isFalse()
-
-        assertThat(TextSpaces.isWordSeparator(' ')).isTrue()
-        assertThat(TextSpaces.isWordSeparator('\t')).isTrue()
-        assertThat(TextSpaces.isWordSeparator('\n')).isTrue()
-        assertThat(TextSpaces.isWordSeparator('\u00A0')).isTrue() // no-break space
-        assertThat(TextSpaces.isWordSeparator('\u202F')).isTrue() // narrow no-break space
-        assertThat(TextSpaces.isWordSeparator('\u2007')).isTrue() // figure space
-        assertThat(TextSpaces.isWordSeparator('\u3000')).isTrue() // ideographic space
+    fun `Kotlin already treats the no-break spaces as whitespace`() {
+        assertThat("\u00A0".single().isWhitespace()).isTrue() // no-break space
+        assertThat("\u202F".single().isWhitespace()).isTrue() // narrow no-break space
+        assertThat("\u2007".single().isWhitespace()).isTrue() // figure space
+        // Kotlin, not Java: Character.isWhitespace says no for these. This is the trap the round
+        // walked into — added to isSpaceChar, they are whitespace here anyway.
+        assertThat(Character.isWhitespace('\u00A0')).isFalse()
     }
 
     @Test
-    fun `the invisible characters that sit between words end one`() {
-        assertThat(TextSpaces.isWordSeparator('\u200B')).isTrue() // zero width space
-        assertThat(TextSpaces.isWordSeparator('\u00AD')).isTrue() // soft hyphen
-        assertThat(TextSpaces.isWordSeparator('\uFEFF')).isTrue() // BOM at the head of pasted text
-        assertThat(TextSpaces.isWordSeparator('\u200E')).isTrue()
-        assertThat(TextSpaces.isWordSeparator('\u200F')).isTrue()
+    fun `the invisible characters are not whitespace but do end a word`() {
+        assertThat("\u200B".single().isWhitespace()).isFalse() // zero width space
+        assertThat("\u00AD".single().isWhitespace()).isFalse() // soft hyphen
+        assertThat("\uFEFF".single().isWhitespace()).isFalse() // BOM at the head of pasted text
+
+        assertThat(TextSpaces.isWordSeparator('\u200B')).isTrue()
+        assertThat(TextSpaces.isWordSeparator('\u00AD')).isTrue()
+        assertThat(TextSpaces.isWordSeparator('\uFEFF')).isTrue()
+        assertThat(TextSpaces.isWordSeparator('\u200E')).isTrue() // left-to-right mark
+        assertThat(TextSpaces.isWordSeparator('\u200F')).isTrue() // right-to-left mark
+        assertThat(TextSpaces.isWordSeparator('\u061C')).isTrue() // Arabic letter mark
+    }
+
+    @Test
+    fun `every kind of whitespace ends a word`() {
+        for (c in listOf(' ', '\t', '\n', '\r', '\u00A0', '\u202F', '\u2007', '\u3000')) {
+            assertThat(TextSpaces.isWordSeparator(c)).isTrue()
+        }
     }
 
     /** Joiners exist to hold characters together; they must not break a word apart. */
@@ -49,11 +55,9 @@ class TextSpacesTest {
 
     @Test
     fun `letters, digits, punctuation and emoji are word characters`() {
-        for (c in listOf('a', 'Z', '9', 'é', '\u0301', '\'', '-', '\uDE00')) {
+        for (c in listOf('a', 'Z', '9', 'é', '\u0301', '\'', '-', '\uDE00', '\uD83D')) {
             assertThat(TextSpaces.isWordSeparator(c)).isFalse()
         }
-        // Half an emoji is a surrogate unit, not a separator.
-        assertThat(TextSpaces.isWordSeparator('\uD83D')).isFalse()
     }
 
     @Test
@@ -70,8 +74,9 @@ class TextSpacesTest {
     }
 
     @Test
-    fun `comparison sees every no-break space as a plain space and changes nothing else`() {
+    fun `comparison sees every horizontal space as a plain space and changes nothing else`() {
         assertThat(TextSpaces.withPlainSpaces("go teh\u00A0")).isEqualTo("go teh ")
+        // The one the older code missed: macOS and iOS insert a narrow no-break space.
         assertThat(TextSpaces.withPlainSpaces("go teh\u202F")).isEqualTo("go teh ")
         assertThat(TextSpaces.withPlainSpaces("go teh\t")).isEqualTo("go teh ")
         // Line breaks are left alone: they are not a space the editor dropped.
