@@ -32,8 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import tribixbite.cleverkeys.KeyboardToolbar
 import tribixbite.cleverkeys.R
 import tribixbite.cleverkeys.SettingsActivity
 import tribixbite.cleverkeys.ToolbarConfig
@@ -174,12 +176,24 @@ private fun ToolbarKeyRow(
     // of its own and is translated wherever the command itself is.
     val label = command?.let { context.getString(it.nameRes) } ?: commandName
 
+    val iconRes = remember(commandName) { KeyboardToolbar.toolbarIcon(commandName) }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (iconRes != 0) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = 8.dp, end = 4.dp)
+                    .size(20.dp)
+            )
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,

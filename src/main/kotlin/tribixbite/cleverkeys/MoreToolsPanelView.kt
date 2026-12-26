@@ -128,7 +128,7 @@ class MoreToolsPanelView(context: Context, private val theme: Theme?) : LinearLa
     private fun buildHeader() {
         header.orientation = HORIZONTAL
         header.gravity = Gravity.CENTER_VERTICAL
-        header.setPadding(dp(HEADER_PADDING_DP), 0, dp(HEADER_PADDING_DP), 0)
+        header.setPadding(dp(HEADER_PADDING_H_DP), 0, dp(HEADER_PADDING_H_DP), 0)
 
         title.text = context.getString(R.string.more_tools_sheet_title)
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_TEXT_SP)
@@ -136,6 +136,7 @@ class MoreToolsPanelView(context: Context, private val theme: Theme?) : LinearLa
         title.typeface = Typeface.DEFAULT_BOLD
         title.isSingleLine = true
         title.ellipsize = android.text.TextUtils.TruncateAt.END
+        title.setPadding(dp(TITLE_PADDING_START_DP), 0, 0, 0)
         header.addView(
             title,
             LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -162,8 +163,8 @@ class MoreToolsPanelView(context: Context, private val theme: Theme?) : LinearLa
             // the clipboard, emoji and GIF panes all label theirs. The glyph is deliberately
             // excluded from accessibility (below), so this is the sole label for the control.
             contentDescription = context.getString(R.string.common_close)
-            rippleBackground()
-            addView(glyph, FrameLayout.LayoutParams(dp(ICON_DP), dp(ICON_DP), Gravity.CENTER))
+            background = borderlessRippleBackground()
+            addView(glyph, FrameLayout.LayoutParams(dp(HEADER_ICON_DP), dp(HEADER_ICON_DP), Gravity.CENTER))
             setOnClickListener { onClose?.invoke() }
         }
         header.addView(wrapper, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
@@ -172,31 +173,32 @@ class MoreToolsPanelView(context: Context, private val theme: Theme?) : LinearLa
     private fun rebuildGrid() {
         val current = state ?: return
         grid.removeAllViews()
-        for (row in MoreToolsPanel.gridRows(current)) {
+        grid.setPadding(dp(GRID_SIDE_DP), dp(GRID_TOP_DP), dp(GRID_SIDE_DP), dp(GRID_BOTTOM_DP))
+        val rows = MoreToolsPanel.gridRows(current)
+        for ((rowIndex, row) in rows.withIndex()) {
             val rowView = LinearLayout(context).apply {
                 orientation = HORIZONTAL
                 // Equal weight per cell is what keeps every tile the same width even when the
-                // last row carries only one tool and three blanks.
+                // last row carries only three tools and one blank.
                 gravity = Gravity.TOP
             }
-            for (cell in row) {
+            for ((colIndex, cell) in row.withIndex()) {
+                val lp = LayoutParams(0, dp(TILE_HEIGHT_DP), 1f).apply {
+                    if (colIndex > 0) leftMargin = dp(CELL_GAP_DP)
+                }
                 if (cell == null) {
                     // A blank cell carries the same weight and height as a real one, so the
                     // tools above keep their width on the ragged last row.
-                    rowView.addView(
-                        View(context),
-                        LayoutParams(0, dp(TILE_HEIGHT_DP), 1f)
-                    )
+                    rowView.addView(View(context), lp)
                 } else {
-                    rowView.addView(
-                        createTile(cell),
-                        LayoutParams(0, dp(TILE_HEIGHT_DP), 1f)
-                    )
+                    rowView.addView(createTile(cell), lp)
                 }
             }
             grid.addView(
                 rowView,
-                LayoutParams(LayoutParams.MATCH_PARENT, dp(TILE_HEIGHT_DP))
+                LayoutParams(LayoutParams.MATCH_PARENT, dp(TILE_HEIGHT_DP)).apply {
+                    if (rowIndex > 0) topMargin = dp(CELL_GAP_DP)
+                }
             )
         }
     }
@@ -221,19 +223,14 @@ class MoreToolsPanelView(context: Context, private val theme: Theme?) : LinearLa
         }
 
         val tile = FrameLayout(context).apply {
-            // One background, chosen once: a lit switch takes the KEY-PRESSED colour, which is
-            // exactly the visual Gboard gives an active tool, while keeping the ripple that an
-            // unlit tile has. Setting a ripple after the fill would have overwritten it.
-            background = if (lit) {
-                pressedRippleBackground() ?: tileBackground(true)
-            } else {
-                rippleBackground() ?: tileBackground(false)
-            }
+            // Every tile — idle or lit — gets its rounded card fill with a ripple masked to the
+            // exact same corner radius, matching FontsPanelView and TextEditPanelView.
+            background = tileRippleBackground(lit)
             isClickable = true
             isFocusable = true
             contentDescription = context.getString(labelRes(cell.key)) + stateWord
             setOnClickListener { onToolTap?.invoke(cell.key) }
-            setPadding(dp(TILE_PADDING_DP), dp(TILE_PADDING_DP), dp(TILE_PADDING_DP), dp(TILE_PADDING_DP))
+            setPadding(dp(TILE_PADDING_DP), dp(TILE_PADDING_V_DP), dp(TILE_PADDING_DP), dp(TILE_PADDING_V_DP))
         }
 
         val column = LinearLayout(context).apply {
@@ -255,6 +252,7 @@ class MoreToolsPanelView(context: Context, private val theme: Theme?) : LinearLa
             setTextColor(if (lit) labelColor() else subLabelColor())
             gravity = Gravity.CENTER
             maxLines = 2
+            setLineSpacing(0f, 0.92f)
             ellipsize = android.text.TextUtils.TruncateAt.END
             isClickable = false
             isFocusable = false
@@ -285,13 +283,16 @@ class MoreToolsPanelView(context: Context, private val theme: Theme?) : LinearLa
     private fun tileBackground(lit: Boolean): GradientDrawable {
         val fill = when {
             lit -> themeColor({ colorKeyActivated }, labelColor())
-            else -> themeColor({ colorKey }, 0)
+            else -> themeColor({ colorKey }, 0x26FFFFFF)
         }
         return GradientDrawable().apply {
             setColor(fill)
-            cornerRadius = theme?.keyBorderRadius?.takeIf { it > 0f } ?: dp(TILE_RADIUS_DP).toFloat()
+            cornerRadius = tileRadiusPx()
         }
     }
+
+    private fun tileRadiusPx(): Float =
+        theme?.keyBorderRadius?.takeIf { it > 0f } ?: dp(TILE_RADIUS_DP).toFloat()
 
     // ---------------------------------------------------------------------------------------
     // Theme colours, each with a fallback that stays legible if a theme leaves one unset (0).
@@ -312,29 +313,35 @@ class MoreToolsPanelView(context: Context, private val theme: Theme?) : LinearLa
     /** Glyph colour on an unlit tile: same as the caption's, so icon and word agree. */
     private fun glyphColor(): Int = subLabelColor()
 
-    private fun View.rippleBackground(): android.graphics.drawable.Drawable? {
+    private fun rippleColor(): Int {
+        val base = labelColor()
+        return (0x26 shl 24) or (base and 0x00FFFFFF)
+    }
+
+    private fun borderlessRippleBackground(): android.graphics.drawable.Drawable? {
         val outValue = TypedValue()
-        if (context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)) {
-            setBackgroundResource(outValue.resourceId)
-            return background
+        return if (context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)) {
+            androidx.core.content.ContextCompat.getDrawable(context, outValue.resourceId)
+        } else {
+            null
         }
-        return null
     }
 
     /**
-     * The ripple a KEY gets when pressed, used as the fill of a switch that is on. Android has no
-     * "selectable item background + my colour" primitive, so the ripple drawable is layered over
-     * the theme's activated-key fill — the same pair `Keyboard2View` uses for a pressed key.
+     * Rounded card background with a ripple masked to the exact same corner radius, so presses
+     * never flash a square rectangle past the rounded corners.
      */
-    private fun pressedRippleBackground(): android.graphics.drawable.Drawable? {
-        val fill = tileBackground(true)
-        val outValue = TypedValue()
-        if (!context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)) {
-            return null
+    private fun tileRippleBackground(lit: Boolean): android.graphics.drawable.Drawable {
+        val content = tileBackground(lit)
+        val mask = GradientDrawable().apply {
+            setColor(0xFFFFFFFF.toInt())
+            cornerRadius = tileRadiusPx()
         }
-        val ripple = androidx.core.content.ContextCompat.getDrawable(context, outValue.resourceId)
-            ?: return null
-        return android.graphics.drawable.LayerDrawable(arrayOf(fill, ripple))
+        return android.graphics.drawable.RippleDrawable(
+            ColorStateList.valueOf(rippleColor()),
+            content,
+            mask
+        )
     }
 
     private fun dp(value: Int): Int = TypedValue.applyDimension(
@@ -374,21 +381,32 @@ class MoreToolsPanelView(context: Context, private val theme: Theme?) : LinearLa
     }
 
     companion object {
-        /** Header row: title on the left, close on the right. 44 dp stays inside the pane. */
+        /** Header row: title on the left, close on the right — matches FontsPanelView/TextEditPanelView. */
         private const val HEADER_HEIGHT_DP = 44
-        private const val HEADER_PADDING_DP = 16
+        private const val HEADER_PADDING_H_DP = 8
+        private const val TITLE_PADDING_START_DP = 8
+        private const val HEADER_ICON_DP = 22
 
         /** Caption size matches the toolbar's, so the panel and the row above it agree. */
         private const val TITLE_TEXT_SP = 15f
         private const val CAPTION_TEXT_SP = 11f
 
-        /** Glyph box. The toolbar draws the same Symbols set at 22 dp. */
-        private const val ICON_DP = 26
+        /** Glyph box inside each tile. */
+        private const val ICON_DP = 24
 
-        /** One tile: glyph, gap, up to two caption lines, and the padding around them. */
-        private const val TILE_HEIGHT_DP = 88
-        private const val TILE_PADDING_DP = 8
-        private const val CAPTION_GAP_DP = 6
+        /**
+         * Grid geometry: 10 dp side padding and 8 dp gutters match FontsPanelView and
+         * TextEditPanelView. 44 + 2 + 3×64 + 2×8 + 10 = 264 dp fits on normal phones without
+         * scrolling while keeping every tile comfortably above the 48 dp touch minimum.
+         */
+        private const val GRID_SIDE_DP = 10
+        private const val GRID_TOP_DP = 2
+        private const val GRID_BOTTOM_DP = 10
+        private const val CELL_GAP_DP = 8
+        private const val TILE_HEIGHT_DP = 64
+        private const val TILE_PADDING_DP = 6
+        private const val TILE_PADDING_V_DP = 5
+        private const val CAPTION_GAP_DP = 4
         private const val TILE_RADIUS_DP = 12
 
         /** Never smaller than a comfortable hit target, per the toolbar's own minimum. */
