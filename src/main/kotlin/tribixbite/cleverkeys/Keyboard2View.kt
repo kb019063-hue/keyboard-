@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.drawable.Drawable
 import android.inputmethodservice.InputMethodService
 import android.os.Build.VERSION
 import android.util.AttributeSet
@@ -1939,20 +1940,24 @@ class Keyboard2View @JvmOverloads constructor(
                     _pointers.getKeyFlags(kv0).let {
                         it != -1 && (it and Pointers.FLAG_P_LOCKED) != 0
                     }
-                // Gboard's enter key is its own colour (blue) and its own shape (a disc), not
-                // just another action key: `colorKeyEnter` defaults to the SPECIAL fill for
-                // every theme that does not ask for one, so this stays pixel-identical there.
+                // Gboard's enter/action key is its own colour (blue) and its own shape (a circle
+                // or horizontal pill), not just another action key: `colorKeyEnter` defaults to the
+                // SPECIAL fill for every theme that does not ask for one, so this stays
+                // pixel-identical there.
                 val isEnterKeyValue = isEnterKey(kv0)
-                val tc_key = tc.keyForRole(
-                    Theme.Computed.roleOf(kv0?.getKind(), isKeyDown, isLocked, isEnterKeyValue)
-                )
+                val tc_key = if (isEnterKeyValue && isKeyDown) {
+                    tc.key_enter_pressed
+                } else {
+                    tc.keyForRole(
+                        Theme.Computed.roleOf(kv0?.getKind(), isKeyDown, isLocked, isEnterKeyValue)
+                    )
+                }
 
-                // A disc, like Gboard's: the frame's corner radius is capped at half the shorter
-                // side for the enter role only, so a square cell renders as a circle and a wide
-                // one as a pill. Every other key keeps the theme's radius.
-                val frameRadius =
-                    if (tc_key === tc.key_enter) minOf(keyW, keyH) / 2f else tc_key.border_radius
-                drawKeyFrame(canvas, x, y, keyW, keyH, tc_key, frameRadius)
+                // A circle or horizontal pill, like Gboard's: computed inside drawKeyFrame from
+                // the inset tile rect so the curvature is pixel-exact and a narrow 1u portrait key
+                // stays a true circle instead of stretching into a vertical oval.
+                val isPillFrame = tc_key === tc.key_enter || tc_key === tc.key_enter_pressed
+                drawKeyFrame(canvas, x, y, keyW, keyH, tc_key, pillShape = isPillFrame)
                 // The main label's drawn width bounds the W/E sublabel slots (SubLabelSizing).
                 val mainLabelW = if (k.keys[0] != null)
                     if (isSpaceKey(k.keys[0]!!))
@@ -1961,7 +1966,10 @@ class Keyboard2View @JvmOverloads constructor(
                             snap.primary_language, snap.active_secondary_language
                         )
                     else
-                        drawLabel(canvas, k.keys[0]!!, keyW / 2f + x, y, keyH, isKeyDown, tc_key)
+                        drawLabel(
+                            canvas, k.keys[0]!!, keyW / 2f + x, y, keyW, keyH,
+                            isKeyDown, tc_key, isPillFrame
+                        )
                 else 0f
                 // #171: a custom short-swipe mapping REPLACES the default sublabel in its
                 // slot — suppress the default glyph wherever a mapping covers the slot, or
@@ -2190,9 +2198,10 @@ class Keyboard2View @JvmOverloads constructor(
         keyH: Float,
         tc: Theme.Computed.Key,
         /** Corner radius override; -1 keeps the theme's own. */
-        radiusOverride: Float = -1f
+        radiusOverride: Float = -1f,
+        /** Draw a Gboard-style circle (when narrow) or horizontal pill (when wide). */
+        pillShape: Boolean = false
     ) {
-        val r = if (radiusOverride >= 0f) radiusOverride else tc.border_radius
         val w = tc.border_width
         // The border is drawn INSIDE the rect (hence half its width), and a theme's `keyGap`
         // shrinks the tile on all four sides so neighbouring keys read as separate tiles the way
@@ -2202,6 +2211,17 @@ class Keyboard2View @JvmOverloads constructor(
         val limit = minOf(keyW, keyH) / 2f - 1f
         val padding = wanted.coerceIn(0f, if (limit > 0f) limit else 0f)
         _tmpRect.set(x + padding, y + padding, x + keyW - padding, y + keyH - padding)
+        if (pillShape && _tmpRect.width() < _tmpRect.height()) {
+            // Keep a narrow 1u portrait enter key a true centred circle (hit-test stays full cell).
+            val side = _tmpRect.width()
+            val cy = (_tmpRect.top + _tmpRect.bottom) / 2f
+            _tmpRect.set(_tmpRect.left, cy - side / 2f, _tmpRect.right, cy + side / 2f)
+        }
+        val r = when {
+            pillShape -> minOf(_tmpRect.width(), _tmpRect.height()) / 2f
+            radiusOverride >= 0f -> radiusOverride
+            else -> tc.border_radius
+        }
         canvas.drawRoundRect(_tmpRect, r, r, tc.bg_paint)
         if (w > 0f) {
             canvas.drawRoundRect(_tmpRect, r, r, tc.border_paint)
@@ -2250,16 +2270,32 @@ class Keyboard2View @JvmOverloads constructor(
         return p.measureText(text)
     }
 
-    /** True for the enter key itself (`enter`, and numeric's `numpad_enter`). */
-    private fun isEnterKey(kv: KeyValue?): Boolean =
-        kv != null && kv.getKind() == KeyValue.Kind.Keyevent &&
-            (kv.getKeyevent() == KeyEvent.KEYCODE_ENTER ||
-                kv.getKeyevent() == KeyEvent.KEYCODE_NUMPAD_ENTER)
+    private val _actionIconCache = HashMap<ActionKeyStyle.ActionIcon, Drawable?>()
+
+    /** True for Enter, numpad Enter, and swapped IME action keys (`Event.ACTION`). */
+    private fun isEnterKey(kv: KeyValue?): Boolean = ActionKeyStyle.isEnterOrAction(kv)
+
+    private fun actionIconDrawable(icon: ActionKeyStyle.ActionIcon): Drawable? =
+        _actionIconCache.getOrPut(icon) {
+            val resId = when (icon) {
+                ActionKeyStyle.ActionIcon.SEARCH -> R.drawable.ic_clipboard_search
+                ActionKeyStyle.ActionIcon.SEND -> R.drawable.ic_action_send
+                ActionKeyStyle.ActionIcon.DONE -> R.drawable.ic_action_done
+                ActionKeyStyle.ActionIcon.GO -> R.drawable.ic_action_go
+                ActionKeyStyle.ActionIcon.NEXT -> R.drawable.ic_action_next
+                ActionKeyStyle.ActionIcon.PREV -> R.drawable.ic_action_prev
+            }
+            context.getDrawable(resId)?.mutate()
+        }
 
     private fun labelColor(k: KeyValue, isKeyDown: Boolean, sublabel: Boolean): Int {
-        // White on Gboard's blue fill. The pressed state still wins, because the pressed frame
-        // is a different (darker) fill and keeping the rest colour would drop contrast.
-        if (!sublabel && !isKeyDown && isEnterKey(k)) return _theme.colorLabelEnter
+        // White on Gboard's blue fill. Keep it white while pressed on themes with a distinct
+        // enter fill (pressed state uses a darkened blue, not translucent white).
+        if (!sublabel && isEnterKey(k)) {
+            if (!isKeyDown || _theme.colorKeyEnter != _theme.colorKeySpecial) {
+                return _theme.colorLabelEnter
+            }
+        }
         if (isKeyDown) {
             val flags = _pointers.getKeyFlags(k)
             if (flags != -1) {
@@ -2276,14 +2312,60 @@ class Keyboard2View @JvmOverloads constructor(
         return if (sublabel) _theme.subLabelColor else _theme.labelColor
     }
 
-    /** Draws [kv] centred on [x]; returns the drawn label's width (0 when nothing is drawn). */
-    private fun drawLabel(canvas: Canvas, kv: KeyValue, x: Float, y: Float, keyH: Float, isKeyDown: Boolean, tc: Theme.Computed.Key): Float {
+    /**
+     * Draws [kv] centred on [x], [y + keyH / 2]. Standard IME actions (`Search`, `Send`, `Done`,
+     * `Go`, `Next`, `Prev`) render crisp vector icons; text labels shrink proportionally via
+     * [SubLabelSizing.fitToWidth] so they never spill outside the key frame.
+     * Returns the drawn label/icon width (0 when nothing is drawn).
+     */
+    private fun drawLabel(
+        canvas: Canvas,
+        kv: KeyValue,
+        x: Float,
+        y: Float,
+        keyW: Float,
+        keyH: Float,
+        isKeyDown: Boolean,
+        tc: Theme.Computed.Key,
+        isPill: Boolean = false
+    ): Float {
         val modifiedKv = modifyKey(kv, _mods) ?: return 0f
-        val textSize = scaleTextSize(modifiedKv, true)
-        val p = tc.label_paint(modifiedKv.hasFlagsAny(KeyValue.FLAG_KEY_FONT), labelColor(modifiedKv, isKeyDown, false), textSize)
+        val color = labelColor(modifiedKv, isKeyDown, false)
         val label = modifiedKv.getString()
+
+        if (modifiedKv.getKind() == KeyValue.Kind.Event &&
+            modifiedKv.getEvent() == KeyValue.Event.ACTION
+        ) {
+            val actionId = _config.actionId
+            val expected = EditorInfoHelper.actionLabelFor(actionId, resources)
+            val icon = ActionKeyStyle.actionIconFor(actionId, label, expected)
+            val drawable = icon?.let { actionIconDrawable(it) }
+            if (drawable != null) {
+                val innerW = (keyW - tc.gap).coerceAtLeast(0f)
+                val innerH = (keyH - tc.gap).coerceAtLeast(0f)
+                val size = (minOf(innerW, innerH) * 0.52f).toInt().coerceAtLeast(1)
+                val half = size / 2
+                val cx = x.toInt()
+                val cy = (y + keyH / 2f).toInt()
+                drawable.setBounds(cx - half, cy - half, cx + (size - half), cy + (size - half))
+                val alphaBits = (_config.labelBrightness and 0xFF) shl 24
+                drawable.setTint((color and 0x00FFFFFF) or alphaBits)
+                drawable.draw(canvas)
+                return size.toFloat()
+            }
+        }
+
+        val baseSize = scaleTextSize(modifiedKv, true)
+        val specialFont = modifiedKv.hasFlagsAny(KeyValue.FLAG_KEY_FONT)
+        val p = tc.label_paint(specialFont, color, baseSize)
+        val maxW = ActionKeyStyle.maxMainLabelWidth(keyW, keyH, tc.gap, isPill)
+        val measured = p.measureText(label)
+        val fittedSize = SubLabelSizing.fitToWidth(baseSize, measured, maxW)
+        if (fittedSize != baseSize) {
+            p.textSize = fittedSize
+        }
         canvas.drawText(label, x, (keyH - p.ascent() - p.descent()) / 2f + y, p)
-        return p.measureText(label)
+        return if (fittedSize != baseSize) p.measureText(label) else measured
     }
 
     /**
