@@ -103,5 +103,5 @@ object SuggestionStripBandPolicy {
         return textBeforeCursor.length - textBeforeCursor.trimEnd { !it.isLetterOrDigit() }.length
     }
 
-    private fun isBoundary(c: Char): Boolean = c.isWhitespace()
+    private fun isBoundary(c: Char): Boolean = TextSpaces.isWordSeparator(c)
 }

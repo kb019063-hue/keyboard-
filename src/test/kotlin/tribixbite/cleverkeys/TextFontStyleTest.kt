@@ -94,6 +94,15 @@ class TextFontStyleTest {
         assertEquals("\u2102\u210D\u2115\u2119\u211A\u211D\u2124", TextFontStyle.apply("CHNPQRZ", TextFontStyle.Style.DOUBLE_STRUCK))
     }
 
+    /** Round 19: a no-break space never gets a mark; it is a space, whatever isWhitespace says. */
+    @Test
+    fun `combining styles leave a no-break space unmarked`() {
+        val input = "a\u00A0b"
+        val struck = TextFontStyle.apply(input, TextFontStyle.Style.STRIKETHROUGH)
+        assertEquals("a\u0336\u00A0b\u0336", struck)
+        assertEquals(input, TextFontStyle.reverseToPlain(struck))
+    }
+
     @Test
     fun `combining styles skip whitespace and preserve emoji`() {
         val input = "a b \uD83D\uDE00"

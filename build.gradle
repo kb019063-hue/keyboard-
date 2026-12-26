@@ -1485,6 +1485,10 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.EmojiTooltipPlacementTest',
     'tribixbite.cleverkeys.MoreToolsPanelTest',
     'tribixbite.cleverkeys.TextFontStyleTest',
+    // Round 19: one reader for "does this character end a word". Java's isWhitespace() says no
+    // for the no-break spaces and the invisible format characters that pasted web/Word text is
+    // full of, so each word test used to read "hello\u00A0world" as one word.
+    'tribixbite.cleverkeys.TextSpacesTest',
     'tribixbite.cleverkeys.TextEditPanelTest',
     'tribixbite.cleverkeys.OneHandedConfigTest',
     'tribixbite.cleverkeys.SuggestionStripPolicyTest',

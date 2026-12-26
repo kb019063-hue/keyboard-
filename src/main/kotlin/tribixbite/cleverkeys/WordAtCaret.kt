@@ -22,8 +22,9 @@ internal object WordAtCaret {
     /** Whether [before], the text in front of the caret, ends with [expected] (case ignored). */
     fun match(before: CharSequence?, expected: String): Match {
         if (before == null || before.isEmpty()) return Match.UNREADABLE
-        // Web editors show a trailing space as a no-break space.
-        val text = before.toString().replace(NO_BREAK_SPACE, ' ')
+        // Web editors show a trailing space as a no-break space, and macOS inserts a narrow one:
+        // every horizontal space compares as a plain space (round 19).
+        val text = TextSpaces.withPlainSpaces(before)
         return if (text.endsWith(expected, ignoreCase = true)) Match.MATCHES else Match.OTHER_TEXT
     }
 
@@ -49,13 +50,17 @@ internal object WordAtCaret {
     /**
      * Length of the last word in [before] with the whitespace after it, at most
      * [MAX_WORD_DELETION] and never half an emoji. 0 when there is only whitespace.
+     *
+     * "Whitespace" is [TextSpaces.isWordSeparator], not `Char.isWhitespace()`: a no-break space
+     * (`"hello\u00A0world"`, straight out of a web page) and a zero width space are word breaks
+     * too, and reading them as part of the word made one "delete word" swallow both (round 19).
      */
     fun lastWordDeletion(before: CharSequence): Int {
         var end = before.length
-        while (end > 0 && before[end - 1].isWhitespace()) end--
+        while (end > 0 && TextSpaces.isWordSeparator(before[end - 1])) end--
         if (end == 0) return 0
         var start = end
-        while (start > 0 && !before[start - 1].isWhitespace()) start--
+        while (start > 0 && !TextSpaces.isWordSeparator(before[start - 1])) start--
         if (before.length - start > MAX_WORD_DELETION) {
             start = before.length - MAX_WORD_DELETION
             if (before[start].isLowSurrogate() && before[start - 1].isHighSurrogate()) start++
@@ -83,6 +88,4 @@ internal object WordAtCaret {
         } catch (e: Exception) {
             null
         }
-
-    private const val NO_BREAK_SPACE = '\u00A0'
 }

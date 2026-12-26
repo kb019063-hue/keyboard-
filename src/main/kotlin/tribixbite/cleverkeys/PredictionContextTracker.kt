@@ -913,8 +913,10 @@ class PredictionContextTracker {
             type == Character.UNASSIGNED.toInt()
         ) return false
 
-        // Check against explicit word boundaries
-        return char !in WORD_BOUNDARIES && !char.isWhitespace()
+        // Check against explicit word boundaries. TextSpaces, not isWhitespace(): a no-break or
+        // zero width space glued "hello\u00A0world" into one token, which no dictionary holds and
+        // which then went into the learned store as a "word" (round 19).
+        return char !in WORD_BOUNDARIES && !TextSpaces.isWordSeparator(char)
     }
 
     /**

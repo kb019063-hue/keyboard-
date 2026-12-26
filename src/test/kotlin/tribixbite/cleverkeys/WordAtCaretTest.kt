@@ -81,6 +81,28 @@ class WordAtCaretTest {
         assertEquals(49, WordAtCaret.lastWordDeletion("a\uD83D\uDE00" + "x".repeat(49)))
     }
 
+    /**
+     * Round 19: a no-break space is what a web page or Word leaves between words, and
+     * `isWhitespace()` says it is not whitespace — so one "delete word" used to take every word
+     * back to the last plain space.
+     */
+    @Test
+    fun lastWordDeletion_stopsAtANoBreakSpace() {
+        assertEquals(5, WordAtCaret.lastWordDeletion("hello\u00A0world"))
+        // But it still takes the no-break space that trails the word, like an ordinary one.
+        assertEquals(6, WordAtCaret.lastWordDeletion("hello\u00A0"))
+        // macOS inserts a narrow no-break space; a zero width space breaks a word too.
+        assertEquals(5, WordAtCaret.lastWordDeletion("hello\u202Fworld"))
+        assertEquals(5, WordAtCaret.lastWordDeletion("hello\u200Bworld"))
+        assertEquals(0, WordAtCaret.lastWordDeletion("\u00A0"))
+    }
+
+    @Test
+    fun aNarrowNoBreakSpaceCountsAsTheSpace() {
+        assertEquals(WordAtCaret.Match.MATCHES, WordAtCaret.match("teh\u202F", "teh "))
+        assertEquals(WordAtCaret.Match.MATCHES, WordAtCaret.match("teh\t", "teh "))
+    }
+
     @Test
     fun replace_isOneEdit() {
         val ic = editor("teh ")

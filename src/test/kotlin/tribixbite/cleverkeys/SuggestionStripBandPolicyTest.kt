@@ -29,6 +29,19 @@ class SuggestionStripBandPolicyTest {
         )
     }
 
+    /** Round 19: pasted text uses no-break spaces, and they still end the word being typed. */
+    @Test
+    fun `a no-break space ends the word being echoed`() {
+        assertEquals(
+            SuggestionStripBandPolicy.Placeholder.LastWord("call"),
+            SuggestionStripBandPolicy.placeholder(passwordField = false, textBeforeCursor = "Yoo,\u00A0call")
+        )
+        assertEquals(
+            SuggestionStripBandPolicy.Placeholder.LastWord("call"),
+            SuggestionStripBandPolicy.placeholder(passwordField = false, textBeforeCursor = "Yoo,\u202Fcall")
+        )
+    }
+
     @Test
     fun `a word being typed is echoed back, dimmed`() {
         assertEquals(

@@ -122,7 +122,7 @@ object InlineWordPlanner {
     fun insertion(state: InlineFieldState, word: String): Insertion {
         val lo = state.lo
         val hi = state.hi
-        val lead = if (lo > 0 && !state.text[lo - 1].isWhitespace()) " " else ""
+        val lead = if (lo > 0 && !TextSpaces.isWordSeparator(state.text[lo - 1])) " " else ""
         val trail = if (hi < state.text.length && state.text[hi].isLetterOrDigit()) " " else ""
         return Insertion(lo, hi, lead + word + trail, lead.length, word.length)
     }
