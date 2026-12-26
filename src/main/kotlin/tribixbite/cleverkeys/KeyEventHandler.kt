@@ -1241,6 +1241,15 @@ class KeyEventHandler(
         }
     }
 
+    override fun onShiftTapWithSelection(): Boolean {
+        if (isInlineFieldActive() || isTerminalStyleEditor()) return false
+        val conn = recv.getCurrentInputConnection() ?: return false
+        val selected = conn.getSelectedText(0)
+        if (!CaseCycle.shouldCycleOnShiftTap(selected, caseLocale())) return false
+        cycleCase()
+        return true
+    }
+
     /**
      * case_cycle: lower → Title → UPPER → lower ([CaseCycle]) of the selection, or else of the
      * word at or just before the cursor (`hello |` after a swipe's auto-space).
