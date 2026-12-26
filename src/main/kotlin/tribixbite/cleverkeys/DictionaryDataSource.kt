@@ -44,6 +44,24 @@ internal object WordSearch {
         for (word in words) if (matches(word.word, query)) hits.add(word)
         return hits
     }
+
+    /** The hits one substring query produced, kept so the next keystroke can start from them. */
+    class Hits(val query: String, val words: List<DictionaryWord>)
+
+    /**
+     * Where to look for [query] given what [previous] was answered with (round 20).
+     *
+     * Every word that contains a query also contains each of its shorter beginnings, so a query
+     * typed one letter longer can only be found among the previous query's hits. Typing inside a
+     * search box is exactly that: `b`, `be`, `ber`, `bert` … each of which used to re-scan all
+     * ~98k cached words. The previous hits are usually a few hundred words within two letters. */
+    fun searchBase(previous: Hits?, query: String): List<DictionaryWord>? {
+        if (previous == null) return null
+        // Backspace, a different query or an edited one: nothing can be reused.
+        if (query.length <= previous.query.length) return null
+        if (!query.startsWith(previous.query)) return null
+        return previous.words
+    }
 }
 
 /**
@@ -94,7 +112,7 @@ class MainDictionarySource(
         // the user opens Dictionary Manager or switches tabs.
         synchronized(Companion) {
             sharedCache[languageCode]?.let { cached ->
-                cachedWords = cached.words
+                installCachedWords(cached.words)
                 prefixIndex = cached.prefixIndex
             }
         }
@@ -113,7 +131,7 @@ class MainDictionarySource(
         // finished loading while we were waiting for the IO dispatcher
         synchronized(Companion) {
             sharedCache[languageCode]?.let { cached ->
-                cachedWords = cached.words
+                installCachedWords(cached.words)
                 prefixIndex = cached.prefixIndex
                 Log.d(TAG, "Returning ${cached.words.size} words from shared cache for $languageCode")
                 return@withContext cached.words
@@ -139,7 +157,7 @@ class MainDictionarySource(
                         val loaded = loadBinaryDictionaryFromFile(packPath, words, disabled)
                         if (loaded) {
                             Log.d(TAG, "Loaded ${words.size} words from language pack: $languageCode")
-                            cachedWords = words.sorted()
+                            installCachedWords(words.sorted())
                             buildPrefixIndex(cachedWords!!)
                             return@withContext cachedWords!!
                         }
@@ -154,7 +172,7 @@ class MainDictionarySource(
                     val loaded = loadBinaryDictionary(binFilename, words, disabled)
                     if (loaded) {
                         Log.d(TAG, "Loaded ${words.size} words from bundled binary dictionary: $binFilename")
-                        cachedWords = words.sorted()
+                        installCachedWords(words.sorted())
                         buildPrefixIndex(cachedWords!!)
                         return@withContext cachedWords!!
                     }
@@ -195,7 +213,7 @@ class MainDictionarySource(
                 return@withContext emptyList()
             }
 
-            cachedWords = words.sorted()
+            installCachedWords(words.sorted())
 
             // Build prefix index for fast search
             buildPrefixIndex(cachedWords!!)
@@ -234,6 +252,19 @@ class MainDictionarySource(
         }
     }
 
+    /**
+     * The last substring query and what it found, so typing one more letter scans those hits
+     * instead of the whole cached list (round 20). Cleared whenever [cachedWords] is replaced:
+     * the hits hold objects from the list they came from.
+     */
+    @Volatile private var substringHits: WordSearch.Hits? = null
+
+    /** Install a freshly loaded dictionary and drop the previous search it cannot describe. */
+    private fun installCachedWords(words: List<DictionaryWord>) {
+        cachedWords = words
+        substringHits = null
+    }
+
     override suspend fun searchWords(query: String): List<DictionaryWord> {
         if (query.isBlank()) return getAllWords()
 
@@ -258,8 +289,11 @@ class MainDictionarySource(
             // index of "berry" holds the words that START with "ber", so "strawberry" was never
             // a candidate and a search for it found nothing (round 18). The cached list is
             // already in memory; the scan is ~98k substring checks, so it runs off the main
-            // thread like the load does.
-            withContext(Dispatchers.IO) { WordSearch.filter(cachedWords ?: emptyList(), lowerQuery) }
+            // thread like the load does — and only over the previous query's hits when this one
+            // is that query with letters typed on the end (round 20).
+            val base = WordSearch.searchBase(substringHits, lowerQuery) ?: cachedWords ?: emptyList()
+            withContext(Dispatchers.IO) { WordSearch.filter(base, lowerQuery) }
+                .also { hits -> substringHits = WordSearch.Hits(lowerQuery, hits) }
         } else {
             candidates.filter { WordSearch.matches(it.word, lowerQuery) }
         }

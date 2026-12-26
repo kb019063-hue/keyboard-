@@ -62,6 +62,36 @@ class WordSearchTest {
             .that(WordSearch.matches("strawberry", "logan")).isFalse()
     }
 
+    /**
+     * Round 20: typing one more letter re-scans only what the previous letter found. Every word
+     * that contains a longer query contains its shorter beginning, so nothing can be missed.
+     */
+    @Test
+    fun aLongerQueryLooksOnlyWhereTheShorterOneFoundHits() {
+        val corpus = listOf("bert", "bertie", "berry", "strawberry", "blackberry", "zebra").map { word(it) }
+        val be = WordSearch.filter(corpus, "be")   // bert, bertie, berry
+        val base = WordSearch.searchBase(WordSearch.Hits("be", be), "bert")
+
+        assertWithMessage("the extension reuses the shorter query's hits").that(base).isNotNull()
+        assertWithMessage("and they are fewer than the whole dictionary")
+            .that(base!!.size).isLessThan(corpus.size)
+        assertWithMessage("the result is what a full scan would have found")
+            .that(WordSearch.filter(base, "bert").map { it.word })
+            .isEqualTo(WordSearch.filter(corpus, "bert").map { it.word })
+            .isEqualTo(listOf("bert", "bertie"))
+    }
+
+    @Test
+    fun nothingIsReusedWhenTheQueryDoesNotExtendThePreviousOne() {
+        val hits = WordSearch.Hits("bert", listOf(word("bert"), word("bertie")))
+        assertWithMessage("backspace").that(WordSearch.searchBase(hits, "ber")).isNull()
+        assertWithMessage("the same query again").that(WordSearch.searchBase(hits, "bert")).isNull()
+        assertWithMessage("a different query").that(WordSearch.searchBase(hits, "play")).isNull()
+        assertWithMessage("no previous query at all").that(WordSearch.searchBase(null, "bert")).isNull()
+        assertWithMessage("an extension is reused")
+            .that(WordSearch.searchBase(hits, "bertie")).isNotNull()
+    }
+
     @Test
     fun theSearchActuallyUsesTheRule() {
         val source = File("src/main/kotlin/tribixbite/cleverkeys/DictionaryDataSource.kt")
@@ -77,5 +107,11 @@ class WordSearchTest {
             .that(body).contains("withContext(Dispatchers.IO) { WordSearch.filter(")
         assertWithMessage("the index path uses the same rule, so the two cannot disagree")
             .that(body).contains("WordSearch.matches(it.word, lowerQuery)")
+        assertWithMessage("a longer query scans the previous hits, not the whole list")
+            .that(body).contains("WordSearch.searchBase(substringHits, lowerQuery)")
+        assertWithMessage("and a reloaded dictionary drops a search that describes the old list")
+            .that(text).contains("private fun installCachedWords")
+        assertWithMessage("the stored hits are cleared with the cache")
+            .that(text).contains("substringHits = null")
     }
 }
