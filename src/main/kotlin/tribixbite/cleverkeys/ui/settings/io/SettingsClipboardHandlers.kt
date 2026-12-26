@@ -15,22 +15,46 @@ import tribixbite.cleverkeys.clipboard.sanitize.RulesetParser
 import tribixbite.cleverkeys.clipboard.sanitize.SanitizationConfig
 import tribixbite.cleverkeys.ui.settings.saveSetting
 
+/** What the custom sanitisation ruleset file says, read off the main thread (round 21). */
+private sealed interface CustomRulesRead {
+    /** No ruleset file on disk: the status line falls back to the URI note. */
+    data object Absent : CustomRulesRead
+    data class Loaded(val providers: Int) : CustomRulesRead
+    data class Malformed(val detail: String) : CustomRulesRead
+}
+
+/**
+ * The status line under the custom-rules picker. Reading and JSON-parsing the file is disk
+ * work, so it runs on [Dispatchers.IO] (round 21): this is called from `loadCurrentSettings()`,
+ * which the Settings activity runs on the main thread when the screen opens. The row's text
+ * still lands on the caller's (main) thread, and a file on disk still wins over the URI note
+ * exactly as before.
+ */
 internal fun SettingsActivity.recomputeCustomRulesStatus() {
     val customFile = SanitizationConfig.customFile(this)
-    clipboardCustomRulesStatus = when {
-        customFile.exists() -> {
-            try {
-                val rs = RulesetParser.fromJson(customFile.readText())
-                resources.getQuantityString(
-                    R.plurals.clipboard_rules_providers_loaded, rs.providers.size, rs.providers.size
-                )
-            } catch (e: Exception) {
-                // TODO(i18n): the parser's detail message is English.
-                getString(R.string.clipboard_rules_saved_malformed, e.message.orEmpty())
+    val uriChosen = clipboardCustomRulesUri != null
+    lifecycleScope.launch {
+        val read = withContext(Dispatchers.IO) {
+            if (!customFile.exists()) {
+                CustomRulesRead.Absent
+            } else {
+                try {
+                    CustomRulesRead.Loaded(RulesetParser.fromJson(customFile.readText()).providers.size)
+                } catch (e: Exception) {
+                    CustomRulesRead.Malformed(e.message.orEmpty())
+                }
             }
         }
-        clipboardCustomRulesUri != null -> getString(R.string.clipboard_rules_uri_no_copy)
-        else -> ""
+        clipboardCustomRulesStatus = when (read) {
+            is CustomRulesRead.Loaded -> resources.getQuantityString(
+                R.plurals.clipboard_rules_providers_loaded, read.providers, read.providers
+            )
+            is CustomRulesRead.Malformed ->
+                // TODO(i18n): the parser's detail message is English.
+                getString(R.string.clipboard_rules_saved_malformed, read.detail)
+            CustomRulesRead.Absent ->
+                if (uriChosen) getString(R.string.clipboard_rules_uri_no_copy) else ""
+        }
     }
 }
 

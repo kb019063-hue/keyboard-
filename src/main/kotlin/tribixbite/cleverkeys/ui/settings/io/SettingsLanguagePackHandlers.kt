@@ -17,6 +17,7 @@ import tribixbite.cleverkeys.ResourcesResultText
 import tribixbite.cleverkeys.SettingsActivity
 import tribixbite.cleverkeys.langpack.ImportResult
 import tribixbite.cleverkeys.langpack.LanguagePackManager
+import tribixbite.cleverkeys.langpack.LanguagePackManifest
 import tribixbite.cleverkeys.swipe.CtcInstalledPacks
 import tribixbite.cleverkeys.ui.settings.saveSetting
 
@@ -34,7 +35,13 @@ internal fun SettingsActivity.detectAvailableV2Dictionaries(): List<String> {
 }
 
 internal fun SettingsActivity.refreshAvailableSecondaryLanguages() {
-    availableSecondaryLanguages = detectAvailableV2Dictionaries()
+    // Lists the bundled dictionary assets and every installed pack's directory: disk work, so
+    // off the main thread (round 21 — loadCurrentSettings() runs this from the Settings
+    // activity's main-thread start-up).
+    lifecycleScope.launch {
+        val languages = withContext(Dispatchers.IO) { detectAvailableV2Dictionaries() }
+        availableSecondaryLanguages = languages
+    }
 }
 
 /**
@@ -45,12 +52,19 @@ internal fun SettingsActivity.refreshAvailableSecondaryLanguages() {
  * is simply not shown.
  */
 internal fun SettingsActivity.refreshBoundLayoutLanguages() {
-    boundLayoutLanguages = try {
-        tribixbite.cleverkeys.prefs.LayoutsPreference.loadLayoutsWithBindings(resources, prefs)
-            .languages.filterNotNull().distinct()
-    } catch (e: Exception) {
-        android.util.Log.w(SettingsActivity.TAG, "Could not read layout language bindings", e)
-        emptyList()
+    // Parses every configured layout's XML: disk work, so off the main thread (round 21 —
+    // loadCurrentSettings() runs this from the Settings activity's main-thread start-up).
+    lifecycleScope.launch {
+        val languages = withContext(Dispatchers.IO) {
+            try {
+                tribixbite.cleverkeys.prefs.LayoutsPreference.loadLayoutsWithBindings(resources, prefs)
+                    .languages.filterNotNull().distinct()
+            } catch (e: Exception) {
+                android.util.Log.w(SettingsActivity.TAG, "Could not read layout language bindings", e)
+                emptyList()
+            }
+        }
+        boundLayoutLanguages = languages
     }
 }
 
@@ -215,16 +229,24 @@ internal fun SettingsActivity.loadLanguagePackNotice(code: String, onLoaded: (St
 }
 
 internal fun SettingsActivity.refreshInstalledLanguagePacks() {
-    try {
-        val manager = LanguagePackManager.getInstance(this)
-        val packs = manager.getInstalledPacks()
-        installedLanguagePacks = packs
-        // gh #184: an installed pack the loader refuses (e.g. over the word cap) says so.
-        languagePackProblems = packs.mapNotNull { pack ->
-            manager.installedDictionaryProblem(pack.code)?.let { pack.code to it }
-        }.toMap()
-    } catch (e: Exception) {
-        installedLanguagePacks = emptyList()
-        languagePackProblems = emptyMap()
+    // Scans every pack directory, reads its manifest and validates its dictionary: disk work,
+    // off the main thread (round 21 — loadCurrentSettings() runs this from the Settings
+    // activity's main-thread start-up, once per installed pack).
+    lifecycleScope.launch {
+        val read = withContext(Dispatchers.IO) {
+            try {
+                val manager = LanguagePackManager.getInstance(this@refreshInstalledLanguagePacks)
+                val packs = manager.getInstalledPacks()
+                // gh #184: an installed pack the loader refuses (e.g. over the word cap) says so.
+                val problems = packs.mapNotNull { pack ->
+                    manager.installedDictionaryProblem(pack.code)?.let { pack.code to it }
+                }.toMap()
+                packs to problems
+            } catch (e: Exception) {
+                emptyList<LanguagePackManifest>() to emptyMap<String, tribixbite.cleverkeys.PackImportFailure>()
+            }
+        }
+        installedLanguagePacks = read.first
+        languagePackProblems = read.second
     }
 }

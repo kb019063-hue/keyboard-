@@ -122,7 +122,10 @@ class GifDatabase private constructor(private val appContext: Context) {
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "FTS search failed for '$ftsQuery': ${e.message}")
+            // The query is what the user typed in the GIF pane. A keyboard must not put typed
+            // text in logcat — ungated logs are readable by any bug-report tool — so the
+            // failure line carries the exception, not the query.
+            Log.w(TAG, "FTS search failed (${e.javaClass.simpleName}): ${e.message}")
         }
         return results
     }
@@ -138,7 +141,7 @@ class GifDatabase private constructor(private val appContext: Context) {
             )
             cursor.use { if (it.moveToFirst()) it.getInt(0) else 0 }
         } catch (e: Exception) {
-            Log.w(TAG, "FTS count failed for '$ftsQuery': ${e.message}")
+            Log.w(TAG, "FTS count failed (${e.javaClass.simpleName}): ${e.message}")
             0
         }
     }
