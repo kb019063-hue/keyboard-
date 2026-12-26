@@ -1,0 +1,81 @@
+package tribixbite.cleverkeys
+
+import com.google.common.truth.Truth.assertWithMessage
+import org.junit.Test
+import java.io.File
+
+/**
+ * What the Dictionary Manager's search box finds (round 18).
+ *
+ * The box answered from a 1..3-character PREFIX index filtered by `contains`, so a query only
+ * found words that started with its first three characters. Typing `berry` found `berry` and
+ * never `strawberry`; `play` never found `display`. It looked like a working search — the list did
+ * show words — and only words that happened to start with the query were ever reachable.
+ *
+ * [WordSearch] is the rule; the source scan below pins that `MainDictionarySource.searchWords`
+ * actually uses it, because the class itself needs Android assets and cannot be driven here.
+ */
+class WordSearchTest {
+
+    private fun word(text: String) = DictionaryWord(
+        word = text,
+        frequency = 200,
+        source = WordSource.MAIN,
+    )
+
+    private val dictionary = listOf(
+        "berry", "strawberry", "blackberry", "play", "display", "playful",
+        "photograph", "graphic", "grape", "abracadabra",
+    ).map { word(it) }
+
+    private fun found(query: String): List<String> =
+        WordSearch.filter(dictionary, query.lowercase()).map { it.word }
+
+    @Test
+    fun aQueryFindsTheWordItSitsInside() {
+        assertWithMessage("'berry' must find the word it is part of")
+            .that(found("berry")).containsAtLeast("berry", "strawberry", "blackberry")
+        assertWithMessage("'play' must find 'display'").that(found("play")).contains("display")
+        assertWithMessage("'graph' must find 'photograph'").that(found("graph")).contains("photograph")
+    }
+
+    @Test
+    fun aQueryOfOneOrTwoLettersMatchesOnlyTheStartOfAWord() {
+        // Every word contains a single letter somewhere; a list of 60,000 rows is not an answer.
+        assertWithMessage("'be' finds the words that begin with it")
+            .that(found("be")).containsExactly("berry")
+        assertWithMessage("and not the ones that only contain it")
+            .that(found("be")).doesNotContain("blackberry")
+        assertWithMessage("'berry' still requires the whole word to be looked at")
+            .that(WordSearch.needsWholeList("berry")).isTrue()
+        assertWithMessage("but 'be' does not").that(WordSearch.needsWholeList("be")).isFalse()
+    }
+
+    @Test
+    fun theCaseOfTheQueryAndOfTheWordDoesNotMatter() {
+        val upper = DictionaryWord(word = "BERTIE", frequency = 200, source = WordSource.MAIN)
+        assertWithMessage("a lowercase query finds an uppercase word")
+            .that(WordSearch.matches(upper.word, "bert")).isTrue()
+        assertWithMessage("and the index path agrees")
+            .that(WordSearch.matches(upper.word, "be")).isTrue()
+        assertWithMessage("a word that does not contain it is not a hit")
+            .that(WordSearch.matches("strawberry", "logan")).isFalse()
+    }
+
+    @Test
+    fun theSearchActuallyUsesTheRule() {
+        val source = File("src/main/kotlin/tribixbite/cleverkeys/DictionaryDataSource.kt")
+        check(source.exists()) { "${source.path} not found — drift test must run with project root as CWD." }
+        val text = source.readText()
+        val at = text.indexOf("override suspend fun searchWords(query: String)")
+        check(at >= 0) { "MainDictionarySource.searchWords not found — was it renamed?" }
+        val body = text.substring(at, minOf(at + 2000, text.length))
+
+        assertWithMessage("a query that can sit inside a word scans the whole cached list")
+            .that(body).contains("WordSearch.needsWholeList(lowerQuery)")
+        assertWithMessage("and the scan runs off the main thread")
+            .that(body).contains("withContext(Dispatchers.IO) { WordSearch.filter(")
+        assertWithMessage("the index path uses the same rule, so the two cannot disagree")
+            .that(body).contains("WordSearch.matches(it.word, lowerQuery)")
+    }
+}

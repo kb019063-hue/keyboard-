@@ -60,10 +60,27 @@ class CustomThemeManager(private val context: Context) {
     private val _customThemes = MutableStateFlow<List<CustomTheme>>(loadCustomThemes())
     val customThemes: StateFlow<List<CustomTheme>> = _customThemes.asStateFlow()
 
+    /**
+     * The raw text of stored entries that could not be parsed, re-written on every save.
+     *
+     * One damaged theme used to disappear on the next save — and with the whole array unreadable
+     * ([unreadableStoredJson]) the next save replaced every theme the user had. Round 18 keeps
+     * both: an entry that cannot be parsed travels with the next write untouched, and the text of
+     * a list that could not be read at all is copied to [KEY_THEMES_UNREADABLE] before the first
+     * write over it.
+     */
+    private val unparsedThemes = mutableListOf<String>()
+
+    /** The stored list when none of it could be read, or null. Copied aside before a write. */
+    private var unreadableStoredJson: String? = null
+
     companion object {
         private const val TAG = "CustomThemeManager"
         private const val PREFS_NAME = "custom_keyboard_themes"
         private const val KEY_THEMES = "themes"
+
+        /** Added to [KEY_THEMES] for the copy of a list that could not be read. */
+        internal const val KEY_THEMES_UNREADABLE = "themes_unreadable"
         private const val MAX_CUSTOM_THEMES = 50
     }
 
@@ -254,22 +271,36 @@ class CustomThemeManager(private val context: Context) {
      * Load custom themes from SharedPreferences.
      */
     private fun loadCustomThemes(): List<CustomTheme> {
-        return try {
-            val themesJson = prefs.getString(KEY_THEMES, null) ?: return emptyList()
-            val jsonArray = JSONArray(themesJson)
-
-            (0 until jsonArray.length()).mapNotNull { index ->
-                try {
-                    CustomTheme.fromJson(jsonArray.getJSONObject(index))
-                } catch (e: Exception) {
-                    // One corrupt entry must not discard the rest of the stored themes.
-                    Log.e(TAG, "Skipping unparseable stored theme at index $index", e)
-                    null
-                }
-            }
+        val themesJson = try {
+            prefs.getString(KEY_THEMES, null) ?: return emptyList()
         } catch (e: Exception) {
+            // The value is not a string at all (another kind of value under the key). Nothing
+            // can be read, and nothing must be written over it without a copy.
+            Log.e(TAG, "The stored custom themes are not readable as text", e)
+            return emptyList()
+        }
+
+        val jsonArray = try {
+            JSONArray(themesJson)
+        } catch (e: Exception) {
+            // None of the list could be read: keep the text, so the next save can put it aside
+            // instead of replacing the user's themes with nothing.
+            unreadableStoredJson = themesJson
             Log.e(TAG, "Failed to load custom themes from preferences", e)
-            emptyList()
+            return emptyList()
+        }
+
+        return (0 until jsonArray.length()).mapNotNull { index ->
+            try {
+                CustomTheme.fromJson(jsonArray.getJSONObject(index))
+            } catch (e: Exception) {
+                // One corrupt entry must not discard the rest of the stored themes — and it must
+                // not vanish on the next save either (round 18): its raw text is kept and written
+                // back, so a theme this version cannot parse is still there for the next one.
+                jsonArray.optString(index, null)?.let { unparsedThemes += it }
+                Log.e(TAG, "Keeping unparseable stored theme at index $index as it is", e)
+                null
+            }
         }
     }
 
@@ -282,10 +313,21 @@ class CustomThemeManager(private val context: Context) {
             themes.forEach { theme ->
                 jsonArray.put(theme.toJson())
             }
+            // Entries that could not be parsed this time go back exactly as they were stored.
+            unparsedThemes.forEach { raw ->
+                runCatching { jsonArray.put(JSONObject(raw)) }.onFailure { jsonArray.put(raw) }
+            }
 
-            prefs.edit()
-                .putString(KEY_THEMES, jsonArray.toString())
-                .apply()
+            // Round 18: `apply()` reported nothing, so a write the store did not take showed the
+            // theme as saved and it was gone after a restart. The copy of a list that could not
+            // be read goes in the SAME editor, so the two can never disagree on disk.
+            val editor = prefs.edit()
+            unreadableStoredJson?.let { editor.putString(KEY_THEMES_UNREADABLE, it) }
+            editor.putString(KEY_THEMES, jsonArray.toString())
+            if (!editor.commit()) {
+                Log.e(TAG, "The store did not take ${themes.size} custom themes; nothing was saved")
+                return false
+            }
             true
         } catch (e: Exception) {
             Log.e(TAG, "Failed to persist ${themes.size} custom themes to preferences", e)

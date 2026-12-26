@@ -13,6 +13,40 @@ import kotlinx.coroutines.withContext
 
 
 /**
+ * Which words a search query finds in the main dictionary (round 18).
+ *
+ * The search box used to answer from a 1..3-character PREFIX index, filtered by `contains`, so a
+ * query only found words that both started with its first three characters and contained the
+ * whole query. Typing `berry` found `berry` and never `strawberry`, and `play` never found
+ * `display`.
+ *
+ * The rule now: a query of one or two letters matches at the start of a word (every word contains
+ * a single letter somewhere, and a list of 60,000 rows is not an answer); from three letters on
+ * it matches anywhere in the word. Below [SUBSTRING_FROM] the prefix index is both correct and
+ * cheap; from there the cached list is scanned once, off the main thread.
+ */
+internal object WordSearch {
+
+    /** The length from which a query may match inside a word. */
+    const val SUBSTRING_FROM = 3
+
+    /** Whether [query] has to be looked for anywhere in a word, not only at its start. */
+    fun needsWholeList(query: String): Boolean = query.length >= SUBSTRING_FROM
+
+    /** Whether [word] is a hit for [query], which must already be lowercase. */
+    fun matches(word: String, query: String): Boolean =
+        if (needsWholeList(query)) word.contains(query, ignoreCase = true)
+        else word.startsWith(query, ignoreCase = true)
+
+    /** Every word of [words] that [query] finds, in the order they were given. */
+    fun filter(words: List<DictionaryWord>, query: String): List<DictionaryWord> {
+        val hits = ArrayList<DictionaryWord>()
+        for (word in words) if (matches(word.word, query)) hits.add(word)
+        return hits
+    }
+}
+
+/**
  * Interface for dictionary data sources
  */
 interface DictionaryDataSource {
@@ -216,11 +250,20 @@ class MainDictionarySource(
         if (prefixIndex == null) getAllWords()
 
         // Narrow via the index on the first PREFIX_INDEX_MAX_LENGTH chars (the index maps
-        // 1..3-char prefixes; take() returns the whole string when shorter), then
-        // substring-filter the candidates so mid-word queries still match.
+        // 1..3-char prefixes; take() returns the whole string when shorter).
         val prefix = lowerQuery.take(PREFIX_INDEX_MAX_LENGTH)
-        val candidates = prefixIndex?.get(prefix) ?: emptyList()
-        return candidates.filter { it.word.contains(lowerQuery, ignoreCase = true) }
+        val candidates: List<DictionaryWord> = prefixIndex?.get(prefix) ?: emptyList()
+        val words: List<DictionaryWord> = if (WordSearch.needsWholeList(lowerQuery)) {
+            // A query that can sit INSIDE a word cannot be answered from a prefix index: the
+            // index of "berry" holds the words that START with "ber", so "strawberry" was never
+            // a candidate and a search for it found nothing (round 18). The cached list is
+            // already in memory; the scan is ~98k substring checks, so it runs off the main
+            // thread like the load does.
+            withContext(Dispatchers.IO) { WordSearch.filter(cachedWords ?: emptyList(), lowerQuery) }
+        } else {
+            candidates.filter { WordSearch.matches(it.word, lowerQuery) }
+        }
+        return words
     }
 
     /**
