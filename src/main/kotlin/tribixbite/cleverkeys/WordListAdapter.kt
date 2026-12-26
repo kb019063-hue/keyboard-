@@ -49,11 +49,11 @@ class WordToggleAdapter(
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        // Use bindingAdapterPosition to get stable position (avoids stale position bugs)
-        val adapterPosition = holder.bindingAdapterPosition
-        if (adapterPosition != RecyclerView.NO_POSITION) {
-            (holder as ToggleViewHolder).bind(currentList[adapterPosition], onToggle)
-        }
+        // Bind the row the framework asked for (round 23). The holder's own remembered adapter
+        // position is NO_POSITION before it is attached and stale after notifyDataSetChanged, so
+        // indexing the list with it could run past the end. See [WordRowPolicy].
+        val word = WordRowPolicy.wordAt(currentList, position) ?: return
+        (holder as ToggleViewHolder).bind(word, onToggle)
     }
 
     class ToggleViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -111,17 +111,13 @@ class WordEditableAdapter(
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        // Use bindingAdapterPosition to get stable position (avoids stale position bugs)
-        val adapterPosition = holder.bindingAdapterPosition
-        if (adapterPosition == RecyclerView.NO_POSITION) return
-
+        // Same rule as the toggle adapter: the `position` argument, never the holder's remembered
+        // one. Row 0 is the "+ Add word" button ([WordRowPolicy]).
         when (holder) {
             is AddViewHolder -> holder.bind(onAdd)
             is EditableViewHolder -> {
-                // Position 0 is Add button, actual words start at position 1
-                if (adapterPosition > 0 && adapterPosition - 1 < currentList.size) {
-                    holder.bind(currentList[adapterPosition - 1], onEdit, onDelete)
-                }
+                val word = WordRowPolicy.wordForEditableRow(currentList, position) ?: return
+                holder.bind(word, onEdit, onDelete)
             }
         }
     }
