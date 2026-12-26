@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import tribixbite.cleverkeys.AtomicFileWrite
 import tribixbite.cleverkeys.R
 import tribixbite.cleverkeys.SettingsActivity
 import tribixbite.cleverkeys.clipboard.sanitize.RulesetParser
@@ -79,8 +80,15 @@ internal fun SettingsActivity.notifySanitizationRulesChanged() {
  *   - JSON malformed    → status text + Toast, on-disk copy untouched
  *   - 0 providers       → status text only (R.string.clipboard_rules_zero_providers),
  *                         on-disk copy untouched (parser accepted but content useless)
+ *   - Copy fails        → status text + Toast (R.string.clipboard_rules_save_failed),
+ *                         on-disk copy untouched (round 22: the write is atomic)
  *
- * In every failure case the previous valid file (if any) is retained.
+ * In every failure case the previous valid file (if any) is retained — including a failure
+ * *during* the copy itself, which is why that copy is atomic (round 22): the old code truncated
+ * the file first, so a killed process or a full disk left a half-written ruleset and destroyed
+ * the valid one. A failed copy now says so (`clipboard_rules_save_failed`) and leaves the old
+ * rules in force; the chosen URI is still recorded, so the sanitizer keeps reading it directly
+ * while its grant lasts.
  */
 internal fun SettingsActivity.handleCustomRulesPicked(uri: Uri) {
     val _self = this
@@ -108,11 +116,22 @@ internal fun SettingsActivity.handleCustomRulesPicked(uri: Uri) {
             }
 
             // Copy to app-private dir for resilience against SAF grant revocation.
-            // CRITICAL: parent dir doesn't exist by default — must mkdirs() first.
+            // Round 22: all-or-nothing (AtomicFileWrite), not writeText. writeText truncated the
+            // target before writing, so a process kill or a full disk between the two left a
+            // truncated ruleset and destroyed the valid one this copy exists to protect — the
+            // opposite of the promise in this function's KDoc. A failed copy now leaves the
+            // previous ruleset in place and says so, instead of silently disabling the user's
+            // clipboard sanitisation.
             val customFile = SanitizationConfig.customFile(_self)
-            withContext(Dispatchers.IO) {
-                customFile.parentFile?.mkdirs()
-                customFile.writeText(json)
+            val copied = withContext(Dispatchers.IO) {
+                AtomicFileWrite.writeText(customFile, json)
+            }
+            if (!copied) {
+                // The chosen file is still recorded as the URI below, so the sanitizer keeps
+                // reading it directly while the grant lasts; only the private copy is missing.
+                clipboardCustomRulesStatus = getString(R.string.clipboard_rules_save_failed)
+                Toast.makeText(_self, R.string.clipboard_rules_save_failed, Toast.LENGTH_LONG).show()
+                return@launch
             }
 
             // Persist URI for diagnostics + reload.
