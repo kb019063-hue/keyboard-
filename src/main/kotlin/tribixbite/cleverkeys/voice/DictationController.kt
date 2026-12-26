@@ -203,6 +203,19 @@ internal class DictationController(
     /** The user tapped the key to end this session and its result is awaited. */
     private var stopRequested = false
 
+    /** Number of utterances already committed in the current mic session. */
+    private var committedUtterances = 0
+
+    /** True while `continueListening` is queued between two utterances of the same session. */
+    private var pendingContinuation = false
+
+    /** Re-opens the recogniser after a committed phrase so dictation survives short pauses. */
+    private val continueListening = Runnable {
+        pendingContinuation = false
+        if (!sessionActive || stopRequested) return@Runnable
+        startListeningWithNegotiatedLanguage()
+    }
+
     /**
      * The tags this recogniser could not work with, for the rest of the process: a session that
      * failed with the tag and then again without it ([VoiceLanguagePolicy.blamesLanguage]).
@@ -265,8 +278,10 @@ internal class DictationController(
                 sessionActive = true
                 retriedWithDefault = false
                 stopRequested = false
+                committedUtterances = 0
                 forcedLanguage = null
                 bestPartial = null
+                main.removeCallbacks(continueListening)
                 // Arm the watchdog at the press, not only when listening starts (2026-11-11
                 // part 2, D-c): the first press of a process defers the actual start behind
                 // the language-support query, and a recogniser that hangs THERE used to leave
@@ -305,6 +320,9 @@ internal class DictationController(
         if (!sessionActive && recognizer == null && !focusHeld) return
         sessionActive = false
         main.removeCallbacks(watchdog)
+        main.removeCallbacks(continueListening)
+        pendingContinuation = false
+        committedUtterances = 0
         bestPartial = null
         abandonAudioFocus()
         main.post {
@@ -320,6 +338,9 @@ internal class DictationController(
     fun destroy() {
         sessionActive = false
         main.removeCallbacks(watchdog)
+        main.removeCallbacks(continueListening)
+        pendingContinuation = false
+        committedUtterances = 0
         bestPartial = null
         sink = null
         abandonAudioFocus()
@@ -381,11 +402,17 @@ internal class DictationController(
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
-            // 2026-11-04: the three *_SPEECH_INPUT_*_MILLIS extras are GONE. They asked the
-            // recogniser to end the utterance after 1.0 s of speech and 1.5 s of silence, which
-            // is shorter than a normal dictated sentence takes; a session cut off mid-sentence
-            // ends in ERROR_NO_MATCH, i.e. "couldn't catch that" while the speaker was talking.
-            // The recogniser's own endpointing is the behaviour Gboard gets, so use it.
+            // Generous silence hints so aggressive OEM endpointing does not cut off after a
+            // short pause or two words. MINIMUM_LENGTH stays unset so users are never stuck
+            // waiting after they finish speaking.
+            putExtra(
+                RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS,
+                DictationPolicy.POSSIBLY_COMPLETE_SILENCE_MS
+            )
+            putExtra(
+                RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,
+                DictationPolicy.COMPLETE_SILENCE_MS
+            )
             //
             // Dictate in the language the user is typing -- negotiated against what the service
             // advertises, so an unsupported region (en-GH) becomes a tag it can actually decode.
@@ -416,11 +443,15 @@ internal class DictationController(
     }
 
     private fun stopListening() {
+        // Cancel any queued continuation between utterances so tapping stop ends immediately.
+        val hadPendingContinuation = pendingContinuation
+        main.removeCallbacks(continueListening)
+        pendingContinuation = false
         // 2026-11-21: a STOP that arrives before the recogniser exists (the first press defers
         // the start behind an async language query) used to fall through `?.` and leave
         // `sessionActive` true, which is what let the deferred start open the microphone. Ending
         // the session here is enough: startListeningWithNegotiatedLanguage refuses to revive one.
-        if (recognizer == null) {
+        if (recognizer == null || hadPendingContinuation) {
             endSession()
             return
         }
@@ -542,7 +573,8 @@ internal class DictationController(
         when (DictationPolicy.onTranscript(heard, isFinal, active)) {
             DictationPolicy.Delivery.COMMIT -> {
                 commit(heard!!.trim())
-                endSession()
+                committedUtterances++
+                continueOrEndSession()
             }
             DictationPolicy.Delivery.DISCARD -> {
                 if (isFinal && active) {
@@ -550,18 +582,38 @@ internal class DictationController(
                     // whole transcript through partials and then finish like this; the partial
                     // is committed rather than reporting "didn't catch that" after hearing it.
                     val partial = bestPartial
-                    endSession()
                     if (DictationPolicy.onSessionFailed(
                             DictationPolicy.Failure.NOTHING_HEARD, partial
                         ) == DictationPolicy.EndOfSession.COMMIT_PARTIAL
                     ) {
                         Log.w(TAG, "blank final result; committing best partial (${partial!!.length} chars)")
                         commit(partial)
+                        committedUtterances++
+                        continueOrEndSession()
+                    } else if (DictationPolicy.shouldEndQuietlyOnSilence(
+                            DictationPolicy.Failure.NOTHING_HEARD, committedUtterances, partial
+                        )
+                    ) {
+                        endSession()
                     } else {
+                        endSession()
                         sink?.showMessage(context.getString(R.string.voice_typing_nothing_heard))
                     }
                 }
             }
+        }
+    }
+
+    private fun continueOrEndSession() {
+        if (DictationPolicy.shouldContinueAfterCommit(stopRequested, committedUtterances)) {
+            bestPartial = null
+            retriedWithDefault = false
+            pendingContinuation = true
+            armWatchdog()
+            main.removeCallbacks(continueListening)
+            main.postDelayed(continueListening, DictationPolicy.CONTINUATION_DELAY_MS)
+        } else {
+            endSession()
         }
     }
 
@@ -593,6 +645,9 @@ internal class DictationController(
     private fun endSession() {
         sessionActive = false
         main.removeCallbacks(watchdog)
+        main.removeCallbacks(continueListening)
+        pendingContinuation = false
+        committedUtterances = 0
         abandonAudioFocus()
         bestPartial = null
     }
@@ -641,6 +696,13 @@ internal class DictationController(
         // reports as ERROR_CLIENT used to show "voice input could not start" AFTER the user had
         // moved on) nor condemn the fresh recogniser the next press is about to build.
         if (!sessionActive) return
+        // If at least one phrase was already committed in this session, silence during the
+        // follow-up listening window means the speaker finished — end quietly instead of retrying
+        // or flashing "Didn't catch that".
+        if (DictationPolicy.shouldEndQuietlyOnSilence(failure, committedUtterances, bestPartial)) {
+            endSession()
+            return
+        }
         // One silent retry, only when a language tag was forced AND the failure is one a language
         // mismatch produces. The microphone stays open from the user's point of view: the bar
         // keeps saying "Listening…" rather than failing a session they can see.
