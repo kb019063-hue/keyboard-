@@ -7,8 +7,8 @@ import android.net.Uri
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import tribixbite.cleverkeys.AtomicFileWrite
 import java.io.File
-import java.io.FileOutputStream
 import java.io.InputStream
 
 /**
@@ -117,32 +117,26 @@ class GifAssetManager private constructor(private val context: Context) {
 
     /**
      * Save a downloaded animation to the full dir.
+     *
+     * All-or-nothing (round 22, [tribixbite.cleverkeys.AtomicFileWrite]): `insertGif` treats any
+     * non-empty file as the animation, so a write cut short by a killed process or a full disk
+     * used to be inserted as a broken image instead of falling back to the link.
      */
     suspend fun cacheFullAnimation(gif: Gif, data: ByteArray): Boolean = withContext(Dispatchers.IO) {
         val file = fullFile(gif)
-        try {
-            file.parentFile?.mkdirs()
-            FileOutputStream(file).use { it.write(data) }
-            true
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to cache animation: ${gif.fileName}", e)
-            false
-        }
+        val written = AtomicFileWrite.write(file) { out -> out.write(data) }
+        if (!written) Log.e(TAG, "Failed to cache animation: ${gif.fileName}")
+        written
     }
 
     /**
-     * Save a downloaded animation from InputStream.
+     * Save a downloaded animation from InputStream, all-or-nothing (see the ByteArray overload).
      */
     suspend fun cacheFullAnimation(gif: Gif, input: InputStream): Boolean = withContext(Dispatchers.IO) {
         val file = fullFile(gif)
-        try {
-            file.parentFile?.mkdirs()
-            FileOutputStream(file).use { output -> input.copyTo(output) }
-            true
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to cache animation: ${gif.fileName}", e)
-            false
-        }
+        val written = AtomicFileWrite.write(file) { output -> input.copyTo(output) }
+        if (!written) Log.e(TAG, "Failed to cache animation: ${gif.fileName}")
+        written
     }
 
     /**

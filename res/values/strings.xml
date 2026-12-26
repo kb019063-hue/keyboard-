@@ -1893,6 +1893,7 @@
     <string name="clipboard_rules_saved_malformed">Saved file is malformed: %1$s</string>
     <string name="clipboard_rules_uri_no_copy">URI persisted but no copy on disk yet.</string>
     <string name="clipboard_rules_zero_providers">File parsed but contained 0 providers.</string>
+    <string name="clipboard_rules_save_failed">Could not save a copy of the rules file. The rules already in use are unchanged.</string>
     <string name="clipboard_rules_invalid_detail">Invalid rules file: %1$s</string>
     <string name="clipboard_rules_invalid">Invalid rules file</string>
     <string name="clipboard_rules_open_failed">Could not open the selected file</string>
