@@ -764,6 +764,9 @@ tasks.register('runPureTests', JavaExec) {
     // Round 22: writeText truncates first, so an interrupted write destroyed the file it was
     // replacing (the custom clipboard ruleset, the cached GIF animation).
     'tribixbite.cleverkeys.AtomicFileWriteTest',
+    // Round 23: the Dictionary Manager's adapters bound rows from the holder's remembered
+    // position, so a narrowed list could be indexed past its end.
+    'tribixbite.cleverkeys.WordRowPolicyTest',
     // 2026-12-17 audit: "Key Repeat Enabled" also gates hold-to-navigate and short-swipe-then-hold
     // selection; the switch said neither, so turning repeat off silently killed both gestures.
     'tribixbite.cleverkeys.KeyRepeatDependencyTest',
