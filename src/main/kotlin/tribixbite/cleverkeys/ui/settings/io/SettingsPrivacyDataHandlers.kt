@@ -149,27 +149,32 @@ internal fun SettingsActivity.performPerfStatsExport(uri: Uri) {
     val _self = this
     lifecycleScope.launch {
         try {
-            contentResolver.openForExport(uri).use { outputStream ->
-                val stats = SwipePerformanceStats.getInstance(_self)
-                val json = org.json.JSONObject().apply {
-                    put("export_timestamp", System.currentTimeMillis())
-                    put("total_predictions", stats.getTotalPredictions())
-                    put("total_inference_time_ms", stats.getTotalInferenceTime())
-                    put("average_inference_time_ms", stats.getAverageInferenceTime())
-                    put("total_selections", stats.getTotalSelections())
-                    put("top1_selections", stats.getTop1Selections())
-                    put("top3_selections", stats.getTop3Selections())
-                    put("top1_accuracy_pct", stats.getTop1Accuracy())
-                    put("top3_accuracy_pct", stats.getTop3Accuracy())
-                    put("model_load_time_ms", stats.getModelLoadTime())
-                    put("days_tracked", stats.getDaysSinceStart())
-                    put("first_stat_timestamp", stats.getFirstStatTimestamp())
+            // Round 18: this opened the file, gathered the numbers and wrote them on the MAIN
+            // thread, so slow or full storage froze Settings while the export ran. The file work
+            // is the I/O; the toast stays on the main thread.
+            withContext(Dispatchers.IO) {
+                contentResolver.openForExport(uri).use { outputStream ->
+                    val stats = SwipePerformanceStats.getInstance(_self)
+                    val json = org.json.JSONObject().apply {
+                        put("export_timestamp", System.currentTimeMillis())
+                        put("total_predictions", stats.getTotalPredictions())
+                        put("total_inference_time_ms", stats.getTotalInferenceTime())
+                        put("average_inference_time_ms", stats.getAverageInferenceTime())
+                        put("total_selections", stats.getTotalSelections())
+                        put("top1_selections", stats.getTop1Selections())
+                        put("top3_selections", stats.getTop3Selections())
+                        put("top1_accuracy_pct", stats.getTop1Accuracy())
+                        put("top3_accuracy_pct", stats.getTop3Accuracy())
+                        put("model_load_time_ms", stats.getModelLoadTime())
+                        put("days_tracked", stats.getDaysSinceStart())
+                        put("first_stat_timestamp", stats.getFirstStatTimestamp())
+                    }
+                    java.io.OutputStreamWriter(outputStream, Charsets.UTF_8).use { writer ->
+                        writer.write(json.toString(2))
+                    }
                 }
-                java.io.OutputStreamWriter(outputStream, Charsets.UTF_8).use { writer ->
-                    writer.write(json.toString(2))
-                }
-                Toast.makeText(_self, R.string.privacy_perf_stats_exported, Toast.LENGTH_SHORT).show()
             }
+            Toast.makeText(_self, R.string.privacy_perf_stats_exported, Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             toastExportFailed(e)
         }

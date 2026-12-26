@@ -48,6 +48,22 @@ class SettingsStartAndBackgroundWorkTest {
     }
 
     @Test
+    fun thePerformanceStatisticsExportWritesOffTheMainThread() {
+        // Round 18: the export opened the file and wrote it on the main thread, so a slow or
+        // full store froze Settings while it ran.
+        val handlers = source("src/main/kotlin/tribixbite/cleverkeys/ui/settings/io/SettingsPrivacyDataHandlers.kt")
+        val body = bodyOf(handlers, "fun SettingsActivity.performPerfStatsExport(uri: Uri)")
+
+        assertWithMessage("the file work must be handed to the IO dispatcher")
+            .that(body).contains("withContext(Dispatchers.IO) {")
+        assertWithMessage("and the export must still be inside it")
+            .that(body).contains("contentResolver.openForExport(uri)")
+        val io = body.substring(body.indexOf("withContext(Dispatchers.IO) {"))
+        assertWithMessage("the toast is shown after the write, on the main thread again")
+            .that(io.indexOf("privacy_perf_stats_exported")).isGreaterThan(io.indexOf("writer.write"))
+    }
+
+    @Test
     fun onlyTheFirstStartOfSettingsImportsASharedGifPack() {
         val activity = source("src/main/kotlin/tribixbite/cleverkeys/activities/SettingsActivity.kt")
 
