@@ -683,6 +683,15 @@ class Pointers(
         if (latched != null) { // Already latched
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "Path: Already latched, latched.flags=0x${latched.flags.toString(16)}")
             removePtr(ptr) // Remove duplicate
+            // Gboard parity: when text is selected and Shift is only auto-cap latched (FLAG_P_FAKE),
+            // a standalone Shift tap cycles the selection's case instead of locking Caps Lock.
+            if (isShiftKey(ptr_value) && latched.hasFlagsAny(FLAG_P_FAKE) &&
+                _handler.onShiftTapWithSelection()
+            ) {
+                removePtr(latched)
+                _handler.onPointerFlagsChanged(null)
+                return
+            }
             // Toggle lockable key, except if it's a fake pointer
             if ((latched.flags and (FLAG_P_FAKE or FLAG_P_DOUBLE_TAP_LOCK)) == FLAG_P_DOUBLE_TAP_LOCK) {
                 if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "Path: Locking pointer (double-tap)")
@@ -693,6 +702,14 @@ class Pointers(
                 _handler.onPointerUp(ptr_value, ptr.modifiers)
             }
         } else if ((ptr.flags and FLAG_P_LATCHABLE) != 0) {
+            // Gboard parity: a standalone Shift tap with text selected cycles lower → Title → UPPER
+            // and leaves Shift unlatched so repeated taps keep cycling. Chords (Shift + letter/arrow)
+            // already cleared FLAG_P_LATCHABLE via clearLatched() before Shift lifted.
+            if (isShiftKey(ptr_value) && _handler.onShiftTapWithSelection()) {
+                removePtr(ptr)
+                _handler.onPointerFlagsChanged(null)
+                return
+            }
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "Path: Latchable key - will latch")
             // Latchable but non-special keys must clear latched.
             if ((ptr.flags and FLAG_P_CLEAR_LATCHED) != 0) {
@@ -1221,6 +1238,9 @@ class Pointers(
     private fun removePtr(ptr: Pointer) {
         _ptrs.remove(ptr)
     }
+
+    private fun isShiftKey(kv: KeyValue?): Boolean =
+        kv != null && kv.getKind() == KeyValue.Kind.Modifier && kv.getModifier() == KeyValue.Modifier.SHIFT
 
     private fun getLatched(target: Pointer): Pointer? {
         return getLatched(target.key, target.value)
@@ -2437,6 +2457,9 @@ class Pointers(
         /** Flags changed because latched or locked keys or cancelled pointers.
          *  @param hapticEvent The haptic event to trigger, or null for no haptic feedback. */
         fun onPointerFlagsChanged(hapticEvent: HapticEvent?)
+
+        /** Standalone Shift tap with active selection: returns true if it cycled the selection's case. */
+        fun onShiftTapWithSelection(): Boolean = false
 
         /** Key is repeating. */
         fun onPointerHold(k: KeyValue, mods: Modifiers)

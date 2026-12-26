@@ -57,4 +57,28 @@ class CaseCycleTest {
     fun separatorsAreKept() {
         assertEquals("Line One\nLine-Two", CaseCycle.next("line one\nline-two", en))
     }
+
+    @Test
+    fun shiftTapCyclesOnlyWhenSelectionHasCasedLetters() {
+        org.junit.Assert.assertTrue(CaseCycle.shouldCycleOnShiftTap("hello", en))
+        org.junit.Assert.assertTrue(CaseCycle.shouldCycleOnShiftTap("Hello", en))
+        org.junit.Assert.assertTrue(CaseCycle.shouldCycleOnShiftTap("HELLO", en))
+        org.junit.Assert.assertTrue(CaseCycle.shouldCycleOnShiftTap("iPhone", en))
+        org.junit.Assert.assertFalse(CaseCycle.shouldCycleOnShiftTap(null, en))
+        org.junit.Assert.assertFalse(CaseCycle.shouldCycleOnShiftTap("", en))
+        org.junit.Assert.assertFalse(CaseCycle.shouldCycleOnShiftTap("1234", en))
+        org.junit.Assert.assertFalse(CaseCycle.shouldCycleOnShiftTap("— 42 —", en))
+        org.junit.Assert.assertFalse(CaseCycle.shouldCycleOnShiftTap("漢字", en))
+    }
+
+    @Test
+    fun shiftTapIsWiredThroughPointersAndViewOutsidePreviewMode() {
+        val pointers = java.io.File("src/main/kotlin/tribixbite/cleverkeys/Pointers.kt").readText()
+        val view = java.io.File("src/main/kotlin/tribixbite/cleverkeys/Keyboard2View.kt").readText()
+        val handler = java.io.File("src/main/kotlin/tribixbite/cleverkeys/KeyEventHandler.kt").readText()
+        org.junit.Assert.assertTrue(pointers.contains("_handler.onShiftTapWithSelection()"))
+        org.junit.Assert.assertTrue(view.contains("!_previewMode && (_config.handler?.onShiftTapWithSelection() == true)"))
+        org.junit.Assert.assertTrue(handler.contains("override fun onShiftTapWithSelection(): Boolean"))
+        org.junit.Assert.assertTrue(handler.contains("if (isInlineFieldActive() || isTerminalStyleEditor()) return false"))
+    }
 }
