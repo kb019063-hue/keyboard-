@@ -45,7 +45,7 @@ object SmartAutoSpace {
      *
      * Straight quotes `"` and `'` are ambiguous. Disambiguation by the char
      * BEFORE the quote ([charBeforePrev]):
-     * - start of field, whitespace, or another opener → opening quote
+     * - start of field, whitespace, an invisible break, or another opener → opening quote
      *   (`He said "` + swipe → `He said "word`)
      * - anything else (letter/digit/closer) → possessive or closing quote —
      *   keep the space (`kids'` + swipe → `kids' toys`, `said."` → `said." Next`)
@@ -54,7 +54,7 @@ object SmartAutoSpace {
         if (prevChar in UNAMBIGUOUS_OPENERS) return true
         if (prevChar == '"' || prevChar == '\'') {
             return charBeforePrev == null ||
-                charBeforePrev.isWhitespace() ||
+                TextSpaces.isWordSeparator(charBeforePrev) ||
                 charBeforePrev in UNAMBIGUOUS_OPENERS
         }
         return false
@@ -67,7 +67,7 @@ object SmartAutoSpace {
      * by the callers BEFORE consulting this.)
      */
     fun needsLeadingSpace(prevChar: Char, charBeforePrev: Char?): Boolean =
-        !prevChar.isWhitespace() && !isOpeningPunctuation(prevChar, charBeforePrev)
+        !TextSpaces.isWordSeparator(prevChar) && !isOpeningPunctuation(prevChar, charBeforePrev)
 
     /** Feature B: closing punctuation that attaches to the previous word. */
     fun isClosingPunctuation(c: Char): Boolean = c in CLOSING_PUNCTUATION
@@ -164,8 +164,7 @@ object SmartAutoSpace {
      */
     fun hasSpaceAfterCursor(textAfter: CharSequence?): Boolean {
         val ch = textAfter?.firstOrNull() ?: return false
-        return ch == ' ' || ch == '\t' || ch == '\u00A0' ||
-            Character.getType(ch).toByte() == Character.SPACE_SEPARATOR
+        return TextSpaces.isHorizontalSpace(ch)
     }
 
     /**

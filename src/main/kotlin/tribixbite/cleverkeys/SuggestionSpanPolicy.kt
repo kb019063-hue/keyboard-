@@ -62,7 +62,7 @@ object SuggestionSpanPolicy {
             val parsed = Suggestion.parse(candidate) as? Suggestion.Word ?: continue
             val alternative = parsed.text.removePrefix(SuggestionHandler.RAW_PREFIX).trim()
             if (alternative.isEmpty() || alternative.length > MAX_WORD_LENGTH) continue
-            if (alternative.any { it.isWhitespace() } || alternative == word) continue
+            if (alternative.any { TextSpaces.isWordSeparator(it) } || alternative == word) continue
             suggestions += alternative
             if (suggestions.size == MAX_SUGGESTIONS) break
         }

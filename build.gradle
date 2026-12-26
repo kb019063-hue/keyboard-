@@ -1485,6 +1485,11 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.EmojiTooltipPlacementTest',
     'tribixbite.cleverkeys.MoreToolsPanelTest',
     'tribixbite.cleverkeys.TextFontStyleTest',
+    // Round 19: one reader for "does this character end a word". The invisible format characters
+    // that pasted web/Word text carries (zero width space, soft hyphen, BOM) are whitespace to
+    // nobody, so each word test used to read "hello\u200Bworld" as one word. The no-break spaces,
+    // by contrast, are ALREADY whitespace to Kotlin (`Char.isWhitespace` adds isSpaceChar).
+    'tribixbite.cleverkeys.TextSpacesTest',
     'tribixbite.cleverkeys.TextEditPanelTest',
     'tribixbite.cleverkeys.OneHandedConfigTest',
     'tribixbite.cleverkeys.SuggestionStripPolicyTest',

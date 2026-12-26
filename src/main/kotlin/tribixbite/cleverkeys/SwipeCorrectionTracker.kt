@@ -209,16 +209,23 @@ class SwipeCorrectionTracker(private val clock: () -> Long = System::currentTime
          *
          * [anchor] shorter than [ANCHOR_WINDOW] was the whole field before the cursor, so the text
          * before the word must match it exactly; a full-window anchor is compared as a suffix.
+         *
+         * "Whitespace" here is [TextSpaces.isWordSeparator], not `trimEnd()`'s `isWhitespace()`: a
+         * word typed after an invisible break (zero width space, soft hyphen — pasted text, a web
+         * field) is still the same word, and the offer used to be refused as if the text had
+         * changed (round 19).
          */
         fun editorContinuesAnchor(anchor: String, editor: String, word: String): Boolean {
             if (word.isEmpty()) return false
-            var rest = editor.trimEnd()
-            if (rest.isNotEmpty() && !rest.last().isLetterOrDigit()) rest = rest.dropLast(1).trimEnd()
+            var rest = editor.trimEnd { TextSpaces.isWordSeparator(it) }
+            if (rest.isNotEmpty() && !rest.last().isLetterOrDigit()) {
+                rest = rest.dropLast(1).trimEnd { TextSpaces.isWordSeparator(it) }
+            }
             if (!rest.endsWith(word, ignoreCase = true)) return false
             val beforeWord = rest.dropLast(word.length)
-            val before = beforeWord.trimEnd()
+            val before = beforeWord.trimEnd { TextSpaces.isWordSeparator(it) }
             val separated = before.length < beforeWord.length
-            val expected = anchor.trimEnd()
+            val expected = anchor.trimEnd { TextSpaces.isWordSeparator(it) }
             if (!before.endsWith(expected)) return false
             if (anchor.length < ANCHOR_WINDOW && before.length != expected.length) return false
             // "fix" + "git" with nothing between is a different word ("fixgit"), not a replacement.

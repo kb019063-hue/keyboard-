@@ -94,6 +94,21 @@ class TextFontStyleTest {
         assertEquals("\u2102\u210D\u2115\u2119\u211A\u211D\u2124", TextFontStyle.apply("CHNPQRZ", TextFontStyle.Style.DOUBLE_STRUCK))
     }
 
+    /** Round 19: an invisible break never gets a mark, so no marked invisible character is left. */
+    @Test
+    fun `combining styles leave an invisible break unmarked`() {
+        val input = "a\u200Bb"
+        val struck = TextFontStyle.apply(input, TextFontStyle.Style.STRIKETHROUGH)
+        assertEquals("a\u0336\u200Bb\u0336", struck)
+        assertEquals(input, TextFontStyle.reverseToPlain(struck))
+
+        val noBreak = "a\u00A0b"
+        assertEquals(
+            "a\u0336\u00A0b\u0336",
+            TextFontStyle.apply(noBreak, TextFontStyle.Style.STRIKETHROUGH)
+        )
+    }
+
     @Test
     fun `combining styles skip whitespace and preserve emoji`() {
         val input = "a b \uD83D\uDE00"

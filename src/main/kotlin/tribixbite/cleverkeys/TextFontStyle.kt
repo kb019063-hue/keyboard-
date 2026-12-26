@@ -433,7 +433,7 @@ object TextFontStyle {
 
     private fun appendCombining(sb: StringBuilder, ch: Char, mark: Char) {
         sb.append(ch)
-        if (!ch.isWhitespace() && !ch.isSurrogate() && !isCombiningMark(ch)) {
+        if (!TextSpaces.isWordSeparator(ch) && !ch.isSurrogate() && !isCombiningMark(ch)) {
             sb.append(mark)
         }
     }
