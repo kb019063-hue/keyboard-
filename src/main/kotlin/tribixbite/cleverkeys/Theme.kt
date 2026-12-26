@@ -422,6 +422,13 @@ class Theme {
          */
         @JvmField
         val key_enter: Key
+        /**
+         * Pressed frame for the enter/action key: a slightly darkened shade of `colorKeyEnter`
+         * when the theme gives enter its own colour (so pressing Gboard's blue pill deepens it
+         * instead of flashing translucent white), or [key_activated] on every other theme.
+         */
+        @JvmField
+        val key_enter_pressed: Key
 
         init {
             // Rows height is proportional to the keyboard height, meaning it doesn't
@@ -457,7 +464,20 @@ class Theme {
             key_locked = Key(theme, config, keyWidth, true, theme.colorKeyLocked)
             key_modifier = Key(theme, config, keyWidth, false, theme.colorKeyModifier)
             key_special = Key(theme, config, keyWidth, false, theme.colorKeySpecial)
-            key_enter = Key(theme, config, keyWidth, false, theme.colorKeyEnter)
+            val hasDistinctEnter = theme.colorKeyEnter != theme.colorKeySpecial
+            key_enter = Key(
+                theme, config, keyWidth, false, theme.colorKeyEnter,
+                preserveFillAlpha = hasDistinctEnter
+            )
+            key_enter_pressed = if (hasDistinctEnter) {
+                Key(
+                    theme, config, keyWidth, true,
+                    ActionKeyStyle.pressedEnterColor(theme.colorKeyEnter),
+                    preserveFillAlpha = true
+                )
+            } else {
+                key_activated
+            }
             indication_paint = init_label_paint(config, null).apply {
                 color = theme.subLabelColor
             }
@@ -489,7 +509,12 @@ class Theme {
              * convention the rest of the theme plumbing uses). Border treatment still
              * follows [activated].
              */
-            bgColorOverride: Int = 0
+            bgColorOverride: Int = 0,
+            /**
+             * Keep the fill's own alpha instead of multiplying by the user's keyOpacity slider
+             * (used for Gboard's solid blue enter/action pill so it stays vivid on glass themes).
+             */
+            preserveFillAlpha: Boolean = false
         ) {
             @JvmField
             val bg_paint = Paint()
@@ -526,10 +551,14 @@ class Theme {
                     border_width = if (activated) theme.keyBorderWidthActivated else theme.keyBorderWidth
                 }
 
-                bg_paint.alpha = KeyFillAlpha.of(
-                    fill,
-                    if (activated) config.keyActivatedOpacity else config.keyOpacity
-                )
+                bg_paint.alpha = if (preserveFillAlpha) {
+                    (fill ushr 24) and 0xFF
+                } else {
+                    KeyFillAlpha.of(
+                        fill,
+                        if (activated) config.keyActivatedOpacity else config.keyOpacity
+                    )
+                }
                 // H-4: the activated frame's border uses the Theme-Creator's "Border
                 // Activated" colour (XML themes default it to keyBorderColorTop).
                 border_paint = init_border_paint(
