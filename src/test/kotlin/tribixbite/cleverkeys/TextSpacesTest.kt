@@ -49,7 +49,7 @@ class TextSpacesTest {
 
     @Test
     fun `letters, digits, punctuation and emoji are word characters`() {
-        for (c in listOf('a', 'Z', '9', 'é', '\u0301', '\'', '-', '😀')) {
+        for (c in listOf('a', 'Z', '9', 'é', '\u0301', '\'', '-', '\uDE00')) {
             assertThat(TextSpaces.isWordSeparator(c)).isFalse()
         }
         // Half an emoji is a surrogate unit, not a separator.
