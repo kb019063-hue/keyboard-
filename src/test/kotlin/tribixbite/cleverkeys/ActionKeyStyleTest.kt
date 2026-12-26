@@ -74,6 +74,24 @@ class ActionKeyStyleTest {
     }
 
     @Test
+    fun actionIconForLabel_matchesLocalizedStandardStringsOnly() {
+        val standard = mapOf(
+            ActionKeyStyle.ActionIcon.SEARCH to "Search",
+            ActionKeyStyle.ActionIcon.SEND to "Send",
+            ActionKeyStyle.ActionIcon.DONE to "Done",
+            ActionKeyStyle.ActionIcon.GO to "Go",
+            ActionKeyStyle.ActionIcon.NEXT to "Next",
+            ActionKeyStyle.ActionIcon.PREV to "Prev",
+        )
+        assertThat(ActionKeyStyle.actionIconForLabel("Search", standard))
+            .isEqualTo(ActionKeyStyle.ActionIcon.SEARCH)
+        assertThat(ActionKeyStyle.actionIconForLabel("Send", standard))
+            .isEqualTo(ActionKeyStyle.ActionIcon.SEND)
+        assertThat(ActionKeyStyle.actionIconForLabel("Subscribe", standard)).isNull()
+        assertThat(ActionKeyStyle.actionIconForLabel("Tweet", standard)).isNull()
+    }
+
+    @Test
     fun pressedEnterColor_darkensRgbAndPreservesAlpha() {
         val gboardBlue = 0xFF1A73E8.toInt()
         val pressed = ActionKeyStyle.pressedEnterColor(gboardBlue)

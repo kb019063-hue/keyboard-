@@ -2271,9 +2271,28 @@ class Keyboard2View @JvmOverloads constructor(
     }
 
     private val _actionIconCache = HashMap<ActionKeyStyle.ActionIcon, Drawable?>()
+    private var _actionIconLabels: Map<ActionKeyStyle.ActionIcon, String>? = null
+    private var _actionIconLocaleTag: String? = null
 
     /** True for Enter, numpad Enter, and swapped IME action keys (`Event.ACTION`). */
     private fun isEnterKey(kv: KeyValue?): Boolean = ActionKeyStyle.isEnterOrAction(kv)
+
+    private fun standardActionLabels(): Map<ActionKeyStyle.ActionIcon, String> {
+        val localeTag = resources.configuration.locales.toLanguageTags()
+        val cached = _actionIconLabels
+        if (cached != null && localeTag == _actionIconLocaleTag) return cached
+        val labels = mapOf(
+            ActionKeyStyle.ActionIcon.SEARCH to resources.getString(R.string.key_action_search),
+            ActionKeyStyle.ActionIcon.SEND to resources.getString(R.string.key_action_send),
+            ActionKeyStyle.ActionIcon.DONE to resources.getString(R.string.key_action_done),
+            ActionKeyStyle.ActionIcon.GO to resources.getString(R.string.key_action_go),
+            ActionKeyStyle.ActionIcon.NEXT to resources.getString(R.string.key_action_next),
+            ActionKeyStyle.ActionIcon.PREV to resources.getString(R.string.key_action_prev),
+        )
+        _actionIconLabels = labels
+        _actionIconLocaleTag = localeTag
+        return labels
+    }
 
     private fun actionIconDrawable(icon: ActionKeyStyle.ActionIcon): Drawable? =
         _actionIconCache.getOrPut(icon) {
@@ -2336,9 +2355,7 @@ class Keyboard2View @JvmOverloads constructor(
         if (modifiedKv.getKind() == KeyValue.Kind.Event &&
             modifiedKv.getEvent() == KeyValue.Event.ACTION
         ) {
-            val actionId = _config.actionId
-            val expected = EditorInfoHelper.actionLabelFor(actionId, resources)
-            val icon = ActionKeyStyle.actionIconFor(actionId, label, expected)
+            val icon = ActionKeyStyle.actionIconForLabel(label, standardActionLabels())
             val drawable = icon?.let { actionIconDrawable(it) }
             if (drawable != null) {
                 val innerW = (keyW - tc.gap).coerceAtLeast(0f)
@@ -2348,24 +2365,24 @@ class Keyboard2View @JvmOverloads constructor(
                 val cx = x.toInt()
                 val cy = (y + keyH / 2f).toInt()
                 drawable.setBounds(cx - half, cy - half, cx + (size - half), cy + (size - half))
-                val alphaBits = (_config.labelBrightness and 0xFF) shl 24
-                drawable.setTint((color and 0x00FFFFFF) or alphaBits)
+                // tc.label_paint applies Theme's labelBrightness alpha without touching live Config.
+                drawable.setTint(tc.label_paint(false, color, 1f).color)
                 drawable.draw(canvas)
                 return size.toFloat()
             }
         }
 
-        val baseSize = scaleTextSize(modifiedKv, true)
+        val textSize = scaleTextSize(modifiedKv, true)
         val specialFont = modifiedKv.hasFlagsAny(KeyValue.FLAG_KEY_FONT)
-        val p = tc.label_paint(specialFont, color, baseSize)
+        val p = tc.label_paint(specialFont, color, textSize)
         val maxW = ActionKeyStyle.maxMainLabelWidth(keyW, keyH, tc.gap, isPill)
         val measured = p.measureText(label)
-        val fittedSize = SubLabelSizing.fitToWidth(baseSize, measured, maxW)
-        if (fittedSize != baseSize) {
+        val fittedSize = SubLabelSizing.fitToWidth(textSize, measured, maxW)
+        if (fittedSize != textSize) {
             p.textSize = fittedSize
         }
         canvas.drawText(label, x, (keyH - p.ascent() - p.descent()) / 2f + y, p)
-        return if (fittedSize != baseSize) p.measureText(label) else measured
+        return if (fittedSize != textSize) p.measureText(label) else measured
     }
 
     /**

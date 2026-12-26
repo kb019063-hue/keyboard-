@@ -51,6 +51,17 @@ object ActionKeyStyle {
     }
 
     /**
+     * Choose the vector icon for a standard IME action label matched against localized
+     * `R.string.key_action_*` strings, or `null` when the label should be drawn as text
+     * (e.g. a custom app `actionLabel` such as "Tweet" or "Continue").
+     */
+    @JvmStatic
+    fun actionIconForLabel(
+        keyLabel: String,
+        standardLabels: Map<ActionIcon, String>,
+    ): ActionIcon? = standardLabels.entries.firstOrNull { it.value == keyLabel }?.key
+
+    /**
      * Choose the vector icon for a standard IME action, or `null` when the label should be
      * drawn as text (e.g. a custom app `actionLabel` such as "Tweet" or "Continue").
      */
