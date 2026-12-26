@@ -75,9 +75,10 @@ class WordSearchTest {
         assertWithMessage("the extension reuses the shorter query's hits").that(base).isNotNull()
         assertWithMessage("and they are fewer than the whole dictionary")
             .that(base!!.size).isLessThan(corpus.size)
+        val narrowed = WordSearch.filter(base, "bert").map { it.word }
         assertWithMessage("the result is what a full scan would have found")
-            .that(WordSearch.filter(base, "bert").map { it.word })
-            .isEqualTo(WordSearch.filter(corpus, "bert").map { it.word })
+            .that(narrowed).isEqualTo(WordSearch.filter(corpus, "bert").map { it.word })
+        assertWithMessage("which is both words that carry it").that(narrowed)
             .isEqualTo(listOf("bert", "bertie"))
     }
 
