@@ -162,8 +162,10 @@ object SmartAutoSpace {
      * in a multi-line or WebView field suppressed the trailing space and jammed the
      * next typed word straight onto it.
      */
-    fun hasSpaceAfterCursor(textAfter: CharSequence?): Boolean =
-        TextSpaces.isHorizontalSpace(textAfter?.firstOrNull() ?: return false)
+    fun hasSpaceAfterCursor(textAfter: CharSequence?): Boolean {
+        val ch = textAfter?.firstOrNull() ?: return false
+        return TextSpaces.isHorizontalSpace(ch)
+    }
 
     /**
      * Whether the commit actually added a trailing space (used to arm the
