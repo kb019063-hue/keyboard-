@@ -110,17 +110,21 @@ class CustomThemeDamagedStoreTest {
     }
 
     @Test
-    fun theWholeListIsNotLostWhenTheCopyCannotBeWritten() {
+    fun aSaveTheStoreDoesNotTakeIsNotReportedAsSaved() {
+        // The copy of the unreadable list and the new list go into ONE editor, so a store that
+        // takes neither leaves the old text under the key: a later start reads it again and tries
+        // again. What can be asserted here is the answer the user gets — a failed commit still
+        // shows its values in memory (docs/TEST-PITFALLS.md, pitfall 14), so reading the key back
+        // would only prove that.
         prefs.putRaw("themes", "this is not a JSON array")
         val manager = manager()
         prefs.failCommits = 1
 
         val saved = manager.saveCustomTheme(theme("dark-one"))
 
-        assertWithMessage("the store took neither the copy nor the list")
-            .that(saved).isFalse()
-        assertWithMessage("the unreadable list is still exactly as it was")
-            .that(prefs.getString("themes", null)).isEqualTo("this is not a JSON array")
+        assertWithMessage("the store took neither the copy nor the list").that(saved).isFalse()
+        assertWithMessage("and the screens are not told the theme is there")
+            .that(manager.customThemes.value).isEmpty()
     }
 
     // ------------------------------------------------------------------ helpers

@@ -56,10 +56,6 @@ class CustomThemeManager(private val context: Context) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
 
-    // Reactive list of custom themes
-    private val _customThemes = MutableStateFlow<List<CustomTheme>>(loadCustomThemes())
-    val customThemes: StateFlow<List<CustomTheme>> = _customThemes.asStateFlow()
-
     /**
      * The raw text of stored entries that could not be parsed, re-written on every save.
      *
@@ -73,6 +69,10 @@ class CustomThemeManager(private val context: Context) {
 
     /** The stored list when none of it could be read, or null. Copied aside before a write. */
     private var unreadableStoredJson: String? = null
+
+    // Reactive list of custom themes
+    private val _customThemes = MutableStateFlow<List<CustomTheme>>(loadCustomThemes())
+    val customThemes: StateFlow<List<CustomTheme>> = _customThemes.asStateFlow()
 
     companion object {
         private const val TAG = "CustomThemeManager"
