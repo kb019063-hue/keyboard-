@@ -100,7 +100,7 @@ class WordSearchTest {
         val text = source.readText()
         val at = text.indexOf("override suspend fun searchWords(query: String)")
         check(at >= 0) { "MainDictionarySource.searchWords not found — was it renamed?" }
-        val body = text.substring(at, minOf(at + 2000, text.length))
+        val body = text.substring(at, minOf(at + 3000, text.length))
 
         assertWithMessage("a query that can sit inside a word scans the whole cached list")
             .that(body).contains("WordSearch.needsWholeList(lowerQuery)")
