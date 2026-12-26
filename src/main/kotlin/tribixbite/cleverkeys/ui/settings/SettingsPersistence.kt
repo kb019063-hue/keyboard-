@@ -22,7 +22,7 @@ import tribixbite.cleverkeys.SettingsRanges
 import tribixbite.cleverkeys.autocorrect.AutocorrectTuning
 import tribixbite.cleverkeys.ui.settings.sections.setPrivateCopyToolbarComponentEnabled
 import tribixbite.cleverkeys.voice.VoiceTypingConfig
-import tribixbite.cleverkeys.ui.settings.io.detectAvailableV2Dictionaries
+import tribixbite.cleverkeys.ui.settings.io.refreshAvailableSecondaryLanguages
 import tribixbite.cleverkeys.ui.settings.io.recomputeCustomRulesStatus
 import tribixbite.cleverkeys.ui.settings.io.refreshInstalledGifPacks
 import tribixbite.cleverkeys.ui.settings.io.refreshBoundLayoutLanguages
@@ -525,8 +525,9 @@ internal fun SettingsActivity.loadCurrentSettings() {
         primaryLanguageAlt = prefs.getSafeString("pref_primary_language_alt", Defaults.PRIMARY_LANGUAGE_ALT)
         secondaryLanguageAlt = prefs.getSafeString("pref_secondary_language_alt", Defaults.SECONDARY_LANGUAGE_ALT)
 
-        // Detect available V2 dictionaries for secondary language options
-        availableSecondaryLanguages = detectAvailableV2Dictionaries()
+        // Detect available V2 dictionaries for secondary language options. Lists assets and
+        // installed pack directories, so it refreshes off the main thread (round 21).
+        refreshAvailableSecondaryLanguages()
 
         // Load installed language packs
         refreshInstalledLanguagePacks()

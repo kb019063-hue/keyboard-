@@ -758,6 +758,9 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.SettingsFaqClaimTest',
     'tribixbite.cleverkeys.SettingsFollowsChangesElsewhereTest',
     'tribixbite.cleverkeys.SettingsStartAndBackgroundWorkTest',
+    // Round 21: the Settings screen read four disk-backed summaries (one of them a walk over
+    // every GIF thumbnail) on the main thread while it opened.
+    'tribixbite.cleverkeys.SettingsStartupDiskWorkTest',
     // 2026-12-17 audit: "Key Repeat Enabled" also gates hold-to-navigate and short-swipe-then-hold
     // selection; the switch said neither, so turning repeat off silently killed both gestures.
     'tribixbite.cleverkeys.KeyRepeatDependencyTest',

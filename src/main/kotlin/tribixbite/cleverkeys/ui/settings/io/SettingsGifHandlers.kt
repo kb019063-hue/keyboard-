@@ -4,7 +4,9 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tribixbite.cleverkeys.R
 import tribixbite.cleverkeys.ResourcesResultText
 import tribixbite.cleverkeys.ResultText
@@ -177,13 +179,29 @@ internal fun SettingsActivity.performGifRemoveAll() {
     }
 }
 
+/**
+ * Read the installed packs and the GIF store's size, off the main thread (round 21).
+ *
+ * `GifPackManager.getTotalStorageUsed()` walks every thumbnail and every cached animation —
+ * `walkTopDown()` over the whole `gifs/` tree, one `isFile()`/`length()` syscall per entry,
+ * tens of thousands of files for a full pack — and `getInstalledPacks()` queries the SQLite
+ * index. Both used to run inline: this is called from `loadCurrentSettings()`, which
+ * `SettingsActivity` runs on the main thread when the screen opens, and again from every
+ * import/remove path. On a phone with a full GIF pack that walk is a visible stall before the
+ * settings list appears (and the same walk repeated per import). The disk reads now happen on
+ * [Dispatchers.IO]; the Compose state is still assigned on the caller's (main) thread.
+ */
 internal fun SettingsActivity.refreshInstalledGifPacks() {
-    try {
-        val manager = tribixbite.cleverkeys.gif.GifPackManager.getInstance(this)
-        installedGifPacks = manager.getInstalledPacks()
-        gifStorageUsed = manager.getTotalStorageUsed()
-    } catch (e: Exception) {
-        installedGifPacks = emptyList()
-        gifStorageUsed = 0L
+    lifecycleScope.launch {
+        val loaded = withContext(Dispatchers.IO) {
+            try {
+                val manager = tribixbite.cleverkeys.gif.GifPackManager.getInstance(this@refreshInstalledGifPacks)
+                manager.getInstalledPacks() to manager.getTotalStorageUsed()
+            } catch (e: Exception) {
+                emptyList<tribixbite.cleverkeys.gif.InstalledPackInfo>() to 0L
+            }
+        }
+        installedGifPacks = loaded.first
+        gifStorageUsed = loaded.second
     }
 }
