@@ -9,6 +9,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -94,8 +95,10 @@ class CustomThemeDamagedStoreTest {
 
     @Test
     fun aDamagedEntryIsWrittenBackInsteadOfBeingDroppedByTheNextSave() {
-        val good = theme("dark-one").toJson().toString()
-        prefs.putRaw("themes", JSONArray().apply { put(good); put("{\"name\":\"half a theme\"}") }.toString())
+        // One theme this version can parse, and one object it cannot (no colours).
+        val good = theme("dark-one").toJson()
+        val half = JSONObject().put("name", "half a theme")
+        prefs.putRaw("themes", JSONArray().apply { put(good); put(half) }.toString())
         val manager = manager()
         assertWithMessage("the readable theme is loaded")
             .that(manager.customThemes.value.map { it.id }).containsExactly("dark-one")
