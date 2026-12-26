@@ -1501,6 +1501,7 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.clipboard.PrivateClipboardExposureGateTest',
     // 2026-12-17: sticky-private lookup can't be shadowed; backup exports can't drop the gate.
     'tribixbite.cleverkeys.clipboard.ClipboardLegacyImportCopyTest',
+    'tribixbite.cleverkeys.clipboard.ClipboardTextLimitTest',
     'tribixbite.cleverkeys.clipboard.ClipboardPrivacyInvariantTest',
     // 2026-12-17 audit: the size-based history limit deleted the NEWEST clips (inverted
     // running total); the eviction direction is now a pure policy with its survivors pinned.
@@ -1831,6 +1832,7 @@ tasks.register('runMockTests', JavaExec) {
     'tribixbite.cleverkeys.WordEditableAdapterCountTest',
     // 2026-09-26 user report: typo-tolerant tap-typing bar (pka/pkay → play) over the
     // real 98k dictionary — ranking guards, provenance, secondary language, latency bound.
+    'tribixbite.cleverkeys.WordSearchTest',
     'tribixbite.cleverkeys.WordPredictorFuzzyTypingTest',
     // Audit remediation (2026-07-17) — new MockK tests
     'tribixbite.cleverkeys.InputCoordinatorReplayGuardTest',
@@ -1914,6 +1916,9 @@ tasks.register('runMockTests', JavaExec) {
     // decorative_ theme ids fall back to the default palette instead of throwing into
     // Keyboard2View's constructor (the IME crash-loop after deleting the active theme).
     'tribixbite.cleverkeys.theme.ThemeProviderFallbackTest',
+    // Round 18: a custom theme the store refused to write is no longer reported as saved, and a
+    // theme this version cannot parse is written back instead of being erased by the next save.
+    'tribixbite.cleverkeys.theme.CustomThemeDamagedStoreTest',
     // Audit 2026-09-06 W7 (H-2 activity layer + H-4 mechanical half): deleting the ACTIVE
     // custom theme resets the theme pref BEFORE the store delete; saving the ACTIVE theme
     // re-syncs swipe_trail_color (previously synced only at select time).

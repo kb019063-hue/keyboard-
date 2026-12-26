@@ -24,6 +24,7 @@ import tribixbite.cleverkeys.clipboard.ClipboardCatchUp
 import tribixbite.cleverkeys.clipboard.ClipboardCleanResult
 import tribixbite.cleverkeys.clipboard.ClipboardCopyResult
 import tribixbite.cleverkeys.clipboard.ClipboardRetentionPolicy
+import tribixbite.cleverkeys.clipboard.ClipboardTextLimit
 import tribixbite.cleverkeys.clipboard.sanitize.SanitizationConfig
 import tribixbite.cleverkeys.clipboard.sanitize.systemClipboardRewrite
 import java.io.InputStreamReader
@@ -1098,7 +1099,10 @@ class ClipboardHistoryService private constructor(ctx: Context) {
                     if (sb.length * 2 > maxSizeBytes) {
                         android.util.Log.w("ClipboardHistory",
                             "Text URI content too large (>${maxSizeKb}KB), truncating")
-                        return sb.substring(0, maxSizeBytes / 2).toString()
+                        // Never keep half of a surrogate pair: the clip used to end in a lone
+                        // high surrogate, so half an emoji travelled with every later paste,
+                        // To-do and backup of it (round 18).
+                        return ClipboardTextLimit.cut(sb, maxSizeBytes / 2).toString()
                     }
                     charsRead = reader.read(buffer)
                 }
