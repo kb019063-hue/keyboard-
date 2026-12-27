@@ -210,11 +210,13 @@ class EmojiSearchManager {
         searchActive = false
         if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Search active = false")
 
-        // Clear search state when pane closes
+        // Clear search state when pane closes, then let go of the pane's views: the pane is about
+        // to be removed from the container, and this manager outlives it.
         searchInput?.setText("")
         searchInput?.clearFocus()
         clearButton?.visibility = View.GONE
         showGrid()
+        releasePaneViews()
         if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Pane closed, search reset")
     }
 
@@ -357,10 +359,20 @@ class EmojiSearchManager {
     }
 
     /**
-     * Clean up resources.
+     * Drop every view reference this manager holds.
+     *
+     * This manager is a service-lifetime singleton (#41 v5: it persists across
+     * `onStartInputView`), but the pane it binds to is inflated fresh on every open and removed on
+     * every close. Nothing used to release them, so closing the pane left the singleton holding its
+     * whole detached tree — the grid and its adapter, the search field, the buttons, the
+     * no-results view — until the pane was opened again or the process died, and left
+     * [isInitialized] claiming a pane that no longer exists (so [onEmojiInserted] could re-enable
+     * search routing onto a field that is not on screen).
+     *
+     * The next [initialize] re-binds everything, so this is safe on every close.
      */
-    fun cleanup() {
-        textWatcher?.let { searchInput?.removeTextChangedListener(it) }
+    private fun releasePaneViews() {
+        textWatcher?.let { watcher -> searchInput?.removeTextChangedListener(watcher) }
         textWatcher = null
         searchInput = null
         clearButton = null
@@ -368,10 +380,18 @@ class EmojiSearchManager {
         noResultsView = null
         emojiGrid = null
         groupButtonsBar = null
+        isInitialized = false
+    }
+
+    /**
+     * Clean up resources. Called when the IME itself is torn down; a pane close only needs
+     * [releasePaneViews] (via [onPaneClosed]).
+     */
+    fun cleanup() {
+        releasePaneViews()
         onCloseCallback = null
         onBrowseCallback = null
         searchActive = false
-        isInitialized = false
         if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "EmojiSearchManager cleaned up")
     }
 
