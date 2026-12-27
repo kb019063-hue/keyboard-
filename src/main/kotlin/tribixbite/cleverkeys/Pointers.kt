@@ -686,7 +686,7 @@ class Pointers(
             // Gboard parity: when text is selected and Shift is only auto-cap latched (FLAG_P_FAKE),
             // a standalone Shift tap cycles the selection's case instead of locking Caps Lock.
             if (isShiftKey(ptr_value) && latched.hasFlagsAny(FLAG_P_FAKE) &&
-                _handler.onShiftTapWithSelection()
+                !hasOtherActiveFinger(ptr) && _handler.onShiftTapWithSelection()
             ) {
                 removePtr(latched)
                 _handler.onPointerFlagsChanged(null)
@@ -704,8 +704,11 @@ class Pointers(
         } else if ((ptr.flags and FLAG_P_LATCHABLE) != 0) {
             // Gboard parity: a standalone Shift tap with text selected cycles lower → Title → UPPER
             // and leaves Shift unlatched so repeated taps keep cycling. Chords (Shift + letter/arrow)
-            // already cleared FLAG_P_LATCHABLE via clearLatched() before Shift lifted.
-            if (isShiftKey(ptr_value) && _handler.onShiftTapWithSelection()) {
+            // already cleared FLAG_P_LATCHABLE via clearLatched() on release, and
+            // hasOtherActiveFinger() guards rollover chords where Shift lifts before the letter.
+            if (isShiftKey(ptr_value) && !hasOtherActiveFinger(ptr) &&
+                _handler.onShiftTapWithSelection()
+            ) {
                 removePtr(ptr)
                 _handler.onPointerFlagsChanged(null)
                 return
@@ -1241,6 +1244,9 @@ class Pointers(
 
     private fun isShiftKey(kv: KeyValue?): Boolean =
         kv != null && kv.getKind() == KeyValue.Kind.Modifier && kv.getModifier() == KeyValue.Modifier.SHIFT
+
+    private fun hasOtherActiveFinger(ptr: Pointer): Boolean =
+        _ptrs.any { it !== ptr && it.pointerId != -1 }
 
     private fun getLatched(target: Pointer): Pointer? {
         return getLatched(target.key, target.value)

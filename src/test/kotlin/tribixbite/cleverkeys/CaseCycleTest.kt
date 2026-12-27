@@ -77,8 +77,12 @@ class CaseCycleTest {
         val view = java.io.File("src/main/kotlin/tribixbite/cleverkeys/Keyboard2View.kt").readText()
         val handler = java.io.File("src/main/kotlin/tribixbite/cleverkeys/KeyEventHandler.kt").readText()
         org.junit.Assert.assertTrue(pointers.contains("_handler.onShiftTapWithSelection()"))
+        org.junit.Assert.assertTrue(pointers.contains("!hasOtherActiveFinger(ptr)"))
         org.junit.Assert.assertTrue(view.contains("!_previewMode && (_config.handler?.onShiftTapWithSelection() == true)"))
         org.junit.Assert.assertTrue(handler.contains("override fun onShiftTapWithSelection(): Boolean"))
         org.junit.Assert.assertTrue(handler.contains("if (isInlineFieldActive() || isTerminalStyleEditor()) return false"))
+        org.junit.Assert.assertTrue(handler.contains("LearningGate.isPasswordInputType(editor.inputType)"))
+        org.junit.Assert.assertTrue(handler.contains("EditorTextWindowReader.MAX_SELECTION"))
+        org.junit.Assert.assertTrue(handler.contains("return cycleCase(showFailureFeedback = false)"))
     }
 }
