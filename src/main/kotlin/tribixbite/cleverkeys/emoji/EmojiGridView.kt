@@ -86,7 +86,7 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         onItemClickListener = this
         onItemLongClickListener = this  // Long-press shows emoji name in tooltip
         loadLastUsed()
-        setEmojiGroup(if (lastUsed.isEmpty()) 0 else GROUP_LAST_USE)
+        showBrowseEntry()
         setupScrollListener()  // v1.2.6: Dismiss tooltip on scroll
     }
 
@@ -147,6 +147,20 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         }
     }
 
+    /** Whether anything has been used yet — recents is only a real group once it is. */
+    fun hasRecentEmojis(): Boolean = lastUsed.isNotEmpty()
+
+    /**
+     * Browse entry (pane open, cleared query, cleared search): recents when there is history, else
+     * the first group. The pane used to force recents from [EmojiSearchManager], so a user with no
+     * history — a fresh install, or after clearing app data — opened onto an empty grid with no
+     * explanation (the "No emoji found" view is only armed by a search). The rule is
+     * [EmojiBrowseEntryPolicy]'s, and it is applied here so every entry shares it.
+     */
+    fun showBrowseEntry() {
+        setEmojiGroup(GROUP_LAST_USE)
+    }
+
     /**
      * The group actually on screen.
      *
@@ -193,14 +207,24 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
     }
 
     fun setEmojiGroup(group: Int) {
-        shownGroup = group
+        // The recents chip exists from the first launch, when recents has nothing in it: painting
+        // it was a blank grid with no explanation (the "No emoji found" view is only armed by a
+        // search). Resolve it here, at the one funnel every browse entry and chip tap goes
+        // through, so no path can show an empty recents grid — see [EmojiBrowseEntryPolicy].
+        shownGroup = if (group == GROUP_LAST_USE && !hasRecentEmojis()) {
+            EmojiBrowseEntryPolicy.entryGroup(false, GROUP_LAST_USE, 0)
+        } else {
+            group
+        }
         shownQuery = null
-        emojiArray = if (group == GROUP_LAST_USE) {
+        // Keyed off the RESOLVED group: asking for recents with no history must paint the first
+        // group, not `getLastEmojis()` (which is empty — the blank pane this fixes).
+        emojiArray = if (shownGroup == GROUP_LAST_USE) {
             getLastEmojis()
-        } else if (group == GROUP_SEARCH) {
+        } else if (shownGroup == GROUP_SEARCH) {
             emptyList() // Will be populated by search
         } else {
-            Emoji.getEmojisByGroup(group)
+            Emoji.getEmojisByGroup(shownGroup)
         }
         emojiArray = emojiArray.filter(::isRenderable)
         adapter = EmojiViewAdapter(context, emojiArray, currentCellMetrics)

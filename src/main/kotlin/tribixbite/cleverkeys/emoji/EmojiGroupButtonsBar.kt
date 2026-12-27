@@ -36,7 +36,8 @@ class EmojiGroupButtonsBar(context: Context, attrs: AttributeSet) : LinearLayout
             addView(buttons.last(), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         }
 
-        // The pane opens on the last-used group, so mark it before the first tap.
+        // Provisional only: the pane re-syncs this from EmojiGridView.currentGroup() once the grid
+        // has resolved which group it can actually show (recents is empty before first use).
         setSelectedGroup(EmojiGridView.GROUP_LAST_USE)
     }
 
@@ -88,8 +89,12 @@ class EmojiGroupButtonsBar(context: Context, attrs: AttributeSet) : LinearLayout
             }
             // Clear search when category is selected
             searchManager?.onCategorySelected()
-            getEmojiGrid().setEmojiGroup(groupId)
-            setSelectedGroup(groupId)
+            val grid = getEmojiGrid()
+            grid.setEmojiGroup(groupId)
+            // Follow the group the grid actually shows: tapping recents before anything has been
+            // used resolves to the first group the same rule as EmojiBrowseEntryPolicy, and the bar
+            // must not highlight a group that is not on screen.
+            setSelectedGroup(grid.currentGroup())
             return true
         }
     }
