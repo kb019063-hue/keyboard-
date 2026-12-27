@@ -2587,4 +2587,5 @@
     <string name="cmd_one_handed_side_desc">Přesune zmenšenou klávesnici na druhou stranu obrazovky</string>
     <string name="voice_typing_spoken_punctuation_title">Vyslovovaná interpunkce</string>
     <string name="voice_typing_spoken_punctuation_desc">Během diktování mění slova “period”, “comma”, “question mark”, “new line” a podobná na interpunkci. Ve výchozím stavu vypnuto: “a period of rest” je věta, ne tečka.</string>
+    <plurals name="tools_style_summary"><item quantity="one">%1$s · %2$d sloupec · %3$s</item><item quantity="few">%1$s · %2$d sloupce · %3$s</item><item quantity="many">%1$s · %2$d sloupců · %3$s</item><item quantity="other">%1$s · %2$d sloupců · %3$s</item></plurals>
 </resources>

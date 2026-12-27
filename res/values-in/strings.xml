@@ -2464,4 +2464,5 @@
     <string name="cmd_one_handed_side_desc">Memindahkan keyboard yang diperkecil ke sisi layar lainnya</string>
     <string name="voice_typing_spoken_punctuation_title">Tanda Baca Terucap</string>
     <string name="voice_typing_spoken_punctuation_desc">Mengubah kata “period”, “comma”, “question mark”, “new line” dan sejenisnya menjadi tanda baca saat mendikte. Nonaktif secara bawaan karena “a period of rest” adalah kalimat, bukan titik.</string>
+    <plurals name="tools_style_summary"><item quantity="other">%1$s · %2$d kolom · %3$s</item></plurals>
 </resources>

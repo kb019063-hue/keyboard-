@@ -2542,4 +2542,5 @@
     <string name="cmd_one_handed_side_desc">Move o teclado reduzido para o outro lado do ecrã</string>
     <string name="voice_typing_spoken_punctuation_title">Pontuação ditada</string>
     <string name="voice_typing_spoken_punctuation_desc">Durante o ditado, transforma palavras como “period”, “comma”, “question mark” e “new line” em pontuação. Desativado por padrão: “a period of rest” é uma frase, não um ponto.</string>
+    <plurals name="tools_style_summary"><item quantity="one">%1$s · %2$d coluna · %3$s</item><item quantity="many">%1$s · %2$d colunas · %3$s</item><item quantity="other">%1$s · %2$d colunas · %3$s</item></plurals>
 </resources>

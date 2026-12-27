@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -73,7 +74,15 @@ internal fun toolsStyleSummary(style: MoreToolsPanelStyle): String {
     val preset = style.matchingPreset()
     val shapeName = preset?.let { presetLabel(it) } ?: shapeLabel(style.shape)
     val accentName = accentLabel(style.accent)
-    return "$shapeName · ${style.effectiveColumns} cols · $accentName"
+    // The count word lives in a translated <plurals>: a literal "cols" here stayed English on
+    // every locale and ignored the plural rules of cs/pl/ru/uk/lv.
+    return pluralStringResource(
+        R.plurals.tools_style_summary,
+        style.effectiveColumns,
+        shapeName,
+        style.effectiveColumns,
+        accentName,
+    )
 }
 
 /**

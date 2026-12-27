@@ -2508,4 +2508,5 @@
     <string name="cmd_one_handed_side_desc">Küçültülmüş klavyeyi ekranın diğer yanına taşır</string>
     <string name="voice_typing_spoken_punctuation_title">Sözlü Noktalama</string>
     <string name="voice_typing_spoken_punctuation_desc">Dikte sırasında “period”, “comma”, “question mark”, “new line” gibi sözcükleri noktalama işaretine dönüştürür. Varsayılan olarak kapalı, çünkü “a period of rest” bir cümledir, nokta değil.</string>
+    <plurals name="tools_style_summary"><item quantity="one">%1$s · %2$d sütun · %3$s</item><item quantity="other">%1$s · %2$d sütun · %3$s</item></plurals>
 </resources>
