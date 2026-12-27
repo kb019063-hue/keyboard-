@@ -188,12 +188,22 @@ class GifAssetManager private constructor(private val context: Context) {
      * Import full animated GIF files from an extracted pack directory.
      * Handles both flat layout (full/000001.webp) and partitioned layout (full/000/000001.webp).
      *
-     * @return number of full GIFs imported
+     * Audit E-11's other half: this used to return only a success count, so a copy that failed
+     * partway (disk full mid-pack) was indistinguishable from a complete one — the pack installed
+     * with animations missing, and every tap on those tiles fell back to "GIF media unavailable".
+     * Failures are counted now, exactly like [importThumbnails], so the caller can roll back, and
+     * the first exception is kept so the refusal can name the real reason.
+     *
+     * @return imported/failed counts and the first failure, if any
      */
-    suspend fun importFullGifs(sourceFullDir: File): Int = withContext(Dispatchers.IO) {
-        if (!sourceFullDir.exists() || !sourceFullDir.isDirectory) return@withContext 0
+    suspend fun importFullGifs(sourceFullDir: File): FullGifImportResult = withContext(Dispatchers.IO) {
+        if (!sourceFullDir.exists() || !sourceFullDir.isDirectory) {
+            return@withContext FullGifImportResult(0, 0, null)
+        }
 
         var count = 0
+        var failed = 0
+        var firstFailure: Exception? = null
         sourceFullDir.walkTopDown()
             .filter { it.isFile && it.extension == "webp" }
             .forEach { srcFile ->
@@ -205,11 +215,13 @@ class GifAssetManager private constructor(private val context: Context) {
                     copyWhole(srcFile, destFile)
                     count++
                 } catch (e: Exception) {
+                    failed++
+                    if (firstFailure == null) firstFailure = e
                     Log.w(TAG, "Failed to import full GIF $idStr: ${e.message}")
                 }
             }
-        Log.i(TAG, "Imported $count full GIFs from ${sourceFullDir.absolutePath}")
-        count
+        Log.i(TAG, "Imported $count full GIFs ($failed failed) from ${sourceFullDir.absolutePath}")
+        FullGifImportResult(count, failed, firstFailure)
     }
 
     /**
@@ -352,3 +364,14 @@ class GifAssetManager private constructor(private val context: Context) {
  * partial copy (disk full mid-pack) is detectable instead of masquerading as success.
  */
 data class ThumbnailImportResult(val imported: Int, val failed: Int)
+
+/**
+ * Audit E-11 (full animations): outcome of a full-GIF import — successes AND per-file failures,
+ * plus the first exception so a rollback can report the real cause (storage full, unreadable
+ * member) through the localized [tribixbite.cleverkeys.PackImportFailure].
+ */
+data class FullGifImportResult(
+    val imported: Int,
+    val failed: Int,
+    val firstFailure: Exception? = null,
+)

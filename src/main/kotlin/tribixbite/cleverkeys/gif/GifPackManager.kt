@@ -150,30 +150,51 @@ class GifPackManager private constructor(private val context: Context) {
             // known, so catch the same defect from the other side and UNDO the DB write rather
             // than leave rows the grid cannot render.
             //
+            // Step 9: Copy full animated GIFs if present
+            val fullResult = if (hasFullGifs) {
+                assetManager.importFullGifs(fullDir)
+            } else {
+                FullGifImportResult(0, 0, null)
+            }
+            val fullCount = fullResult.imported
+
             // Audit E-11: a PARTIAL copy (disk full mid-pack) is the same defect at k% — the
             // per-file failures used to be swallowed and only thumbCount == 0 rolled back, so
-            // a 10%-complete import returned Success with ~90% blank tiles. Any failed copy
-            // now rolls the import back too.
-            if (imported > 0 && (thumbCount == 0 || thumbResult.failed > 0)) {
+            // a 10%-complete import returned Success with ~90% blank tiles. That gate only ever
+            // looked at thumbnails, though: the full animations are copied above and their
+            // failures were discarded, so a pack whose animations were cut short installed
+            // silently and every tap on those tiles reported "GIF media unavailable". Both
+            // results are decided together now, by a pure policy with its own test.
+            val rollback = GifPackImportRollback.reasonFor(
+                importedRows = imported,
+                thumbnailsImported = thumbCount,
+                thumbnailsFailed = thumbResult.failed,
+                fullGifsFailed = fullResult.failed,
+            )
+            if (rollback != null) {
                 Log.w(
                     TAG,
                     "Pack '${manifest.packId}' imported $imported rows with $thumbCount thumbnails " +
-                        "(${thumbResult.failed} failed copies) — rolling back"
+                        "(${thumbResult.failed} failed) and $fullCount full GIFs " +
+                        "(${fullResult.failed} failed) — rolling back ($rollback)"
                 )
                 val removal = database.removePack(manifest.packId)
                 assetManager.removeThumbnails(removal.orphanedThumbIds)
                 assetManager.removeFullGifs(removal.orphanedFullIds)
                 return@withContext GifPackImportResult.Error(
-                    if (thumbResult.failed > 0) PackImportFailure.GifPartialThumbnails(ERROR_PARTIAL_THUMBNAILS)
-                    else PackImportFailure.GifNoThumbnails(ERROR_MISSING_THUMBNAILS)
+                    when (rollback) {
+                        GifPackImportRollback.Reason.NO_THUMBNAILS ->
+                            PackImportFailure.GifNoThumbnails(ERROR_MISSING_THUMBNAILS)
+                        GifPackImportRollback.Reason.PARTIAL_THUMBNAILS ->
+                            PackImportFailure.GifPartialThumbnails(ERROR_PARTIAL_THUMBNAILS)
+                        // Report the real cause (storage full, unreadable member) through the
+                        // already-translated IO reasons rather than inventing English-only copy.
+                        GifPackImportRollback.Reason.PARTIAL_FULL_GIFS ->
+                            fullResult.firstFailure
+                                ?.let { PackImportFailure.fromException(it) }
+                                ?: PackImportFailure.GifPartialThumbnails(ERROR_PARTIAL_THUMBNAILS)
+                    }
                 )
-            }
-
-            // Step 9: Copy full animated GIFs if present
-            val fullCount = if (hasFullGifs) {
-                assetManager.importFullGifs(fullDir)
-            } else {
-                0
             }
 
             Log.i(TAG, "Pack '${manifest.packId}' imported: $imported DB, $thumbCount thumbs, $fullCount full GIFs")

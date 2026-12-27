@@ -1158,6 +1158,7 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.gif.GifPackChangeSignalTest',
     'tribixbite.cleverkeys.gif.GifEmptyStatePolicyTest',
     'tribixbite.cleverkeys.gif.GifPagedQueryOrderDriftTest',
+    'tribixbite.cleverkeys.gif.GifPackImportRollbackTest',
     'tribixbite.cleverkeys.EmojiBrowseEntryPolicyTest',
     'tribixbite.cleverkeys.EmojiPaneReleaseDriftTest',
     'tribixbite.cleverkeys.swipe.ContractionOverlayTest',
