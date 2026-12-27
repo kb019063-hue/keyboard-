@@ -424,16 +424,24 @@
           android:maxLines="1"
           android:ellipsize="end"/>
 
-      <!-- Gboard's arrangement: two clip cards per row. The adapter keeps one position per
-           clip; GridView does the row-major placement. -->
+      <!-- Gboard's arrangement: two clip cards per row. GridView ignores layout_margin* on its
+           children (AbsListView.LayoutParams is not MarginLayoutParams), so the real card
+           gutters and outer padding live here. Transparent listSelector prevents a square
+           framework highlight from bleeding past the 12dp rounded card corners. -->
       <tribixbite.cleverkeys.ClipboardHistoryView
           android:id="@+id/clipboard_history_view"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:numColumns="2"
           android:stretchMode="columnWidth"
-          android:horizontalSpacing="0dp"
-          android:verticalSpacing="0dp"
+          android:horizontalSpacing="8dp"
+          android:verticalSpacing="8dp"
+          android:paddingStart="8dp"
+          android:paddingEnd="8dp"
+          android:paddingTop="4dp"
+          android:paddingBottom="8dp"
+          android:clipToPadding="false"
+          android:listSelector="@android:color/transparent"
           android:divider="@null"
           android:dividerHeight="0dp"/>
     </LinearLayout>
