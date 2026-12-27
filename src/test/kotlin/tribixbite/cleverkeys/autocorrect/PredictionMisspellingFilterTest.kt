@@ -26,11 +26,27 @@ import tribixbite.cleverkeys.WordPredictor
  *
  * Mock runner (`runMockTests`), not the pure one: `predictInternal` calls `android.util.Log` and
  * `android.os.Trace` unconditionally and the stub bodies throw.
+ *
+ * **Why these assertions are not vacuous.** `predictWords` returns at most
+ * `MAX_PREDICTIONS_TYPING = 3` of 98,181 words, so "the misspelling is absent" is only evidence if
+ * the misspelling *would* otherwise have been in those three. Every "absent" assertion below is
+ * paired with a measured premise read from the shipped asset itself:
+ *
+ *  - [theMisspellingIsTheOnlyWordUnderItsPrefix] — the prefix has exactly ONE dictionary word
+ *    under it, so before round 32 the strip had nothing else it could have shown;
+ *  - [misspellingsSharingAPrefixWithTheirCorrectionAreNotOffered] — the prefix's only words are
+ *    the misspellings (`accomo`), or the misspelling outranks its correct neighbours and ordinary
+ *    words under the same prefix are then shown untouched (`gramme`);
+ *  - [aDictionaryResidentMisspellingIsNotOffered] — `until` (rank 80) and `untill` (rank 180) are
+ *    the only two words under `unti`, and `until` is asserted present in the same call.
  */
 class PredictionMisspellingFilterTest {
 
     companion object {
         private lateinit var predictor: WordPredictor
+
+        /** The same map the predictor holds, kept separately so tests can state premises. */
+        private lateinit var dictionary: Map<String, Int>
 
         @JvmStatic
         @BeforeClass
@@ -45,7 +61,7 @@ class PredictionMisspellingFilterTest {
             every { android.os.Trace.beginSection(any()) } returns Unit
             every { android.os.Trace.endSection() } returns Unit
 
-            val dict = ShippedTapDictionary.frequencies()
+            dictionary = ShippedTapDictionary.frequencies()
             val config = org.objenesis.ObjenesisStd().newInstance(Config::class.java)
             config.autocorrect_enabled = true
             config.autocorrect_min_word_length = 2
@@ -55,7 +71,7 @@ class PredictionMisspellingFilterTest {
             config.autocorrect_prefix_length = 0
 
             predictor = org.objenesis.ObjenesisStd().newInstance(WordPredictor::class.java)
-            setField("dictionary", AtomicReference(dict))
+            setField("dictionary", AtomicReference(HashMap(dictionary)))
             setField("prefixIndex", AtomicReference(ShippedTapDictionary.prefixIndex()))
             setField("contractionAliases", emptyMap<String, String>())
             setField("customAndUserWords", emptySet<String>())
@@ -78,6 +94,10 @@ class PredictionMisspellingFilterTest {
             field.isAccessible = true
             field.set(predictor, value)
         }
+
+        /** Every dictionary word starting with [prefix], rarest last order does not matter here. */
+        private fun wordsUnder(prefix: String): List<String> =
+            dictionary.keys.filter { it.startsWith(prefix) }
     }
 
     @Before
@@ -87,27 +107,52 @@ class PredictionMisspellingFilterTest {
 
     @Test
     fun aDictionaryResidentMisspellingIsNotOffered() {
-        // The premise: both are words in the shipped dictionary, and `until` is the far more
-        // frequent one — so the strip is where the user would meet the wrong one.
+        // The premise: `until` (rank 80) and `untill` (rank 180) are the only two words under
+        // `unti`, and `until` is the far more frequent one — so the strip is where the user would
+        // meet the wrong one, next to the right one.
+        assertThat(wordsUnder("unti")).containsExactly("until", "untill")
+
         val words = predictor.predictWords("unti")
         assertThat(words).contains("until")
         assertThat(words).doesNotContain("untill")
     }
 
     @Test
-    fun theOtherMeasuredMisspellingsAreNotOfferedEither() {
-        for ((prefix, correct, wrong) in listOf(
-            Triple("ocur", "occurred", "occured"),
-            Triple("occurr", "occurring", "occuring"),
-            Triple("accomod", "accommodate", "accomodate"),
-            Triple("wier", "weird", "wierd"),
-            Triple("tommor", "tomorrow", "tommorow"),
-            Triple("publical", "publicly", "publically"),
+    fun theMisspellingIsTheOnlyWordUnderItsPrefix() {
+        for ((prefix, wrong) in listOf(
+            "occure" to "occured",
+            "occurin" to "occuring",
+            "accomodatio" to "accomodation",
+            "tommo" to "tommorow",
+            "wier" to "wierd",
+            "publicall" to "publically",
+            "dissapointe" to "dissapointed",
+            "embarasse" to "embarassed",
+            "milleniu" to "millenium",
+            "prefered" to "prefered",
         )) {
-            val words = predictor.predictWords(prefix)
-            assertThat(words).contains(correct)
-            assertThat(words).doesNotContain(wrong)
+            // Premise from the shipped asset: exactly one word under this prefix, so before
+            // round 32 the strip could not have shown anything else — it showed the misspelling.
+            assertThat(wordsUnder(prefix)).containsExactly(wrong)
+            assertThat(predictor.predictWords(prefix)).doesNotContain(wrong)
         }
+    }
+
+    @Test
+    fun misspellingsSharingAPrefixWithTheirCorrectionAreNotOffered() {
+        // `accomo` has two dictionary words and BOTH are misspellings: nothing genuine is lost by
+        // dropping them, and nothing genuine can explain the absence.
+        assertThat(wordsUnder("accomo")).containsExactly("accomodate", "accomodation")
+        val accomo = predictor.predictWords("accomo")
+        assertThat(accomo).doesNotContain("accomodate")
+        assertThat(accomo).doesNotContain("accomodation")
+
+        // `gramme` has three: the misspelling outranks both real words, so it was in the three
+        // slots — and the two real ones must survive, which is what the filter is scoped to.
+        assertThat(wordsUnder("gramme")).containsExactly("grammer", "grammes", "gramme")
+        val gramme = predictor.predictWords("gramme")
+        assertThat(gramme).doesNotContain("grammer")
+        assertThat(gramme).containsAtLeast("grammes", "gramme")
     }
 
     @Test
@@ -119,7 +164,18 @@ class PredictionMisspellingFilterTest {
 
     @Test
     fun ordinaryCompletionsAreUntouched() {
-        assertThat(predictor.predictWords("hel")).contains("hello")
+        // Measured against the asset: `hell` (rank 99) and `hello` (114) are the two most frequent
+        // of the 34 words under this prefix, and `the` is the most frequent word in the dictionary.
+        assertThat(wordsUnder("hell")).containsAtLeast("hell", "hello")
+        assertThat(predictor.predictWords("hell")).containsAtLeast("hell", "hello")
         assertThat(predictor.predictWords("the")).contains("the")
+    }
+
+    @Test
+    fun theCorrectSpellingsAreStillOffered() {
+        // The filter removes the wrong spelling, not the word family: `until` is the only word
+        // left under `until`, and `accomm` keeps the real spellings a user needs.
+        assertThat(predictor.predictWords("until")).contains("until")
+        assertThat(predictor.predictWords("accomm")).containsAtLeast("accommodation", "accommodate")
     }
 }

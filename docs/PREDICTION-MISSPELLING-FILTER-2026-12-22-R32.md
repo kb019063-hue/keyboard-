@@ -34,14 +34,30 @@ would otherwise keep, and it needs it to be able to correct it.
 
 New `PredictionMisspellingFilterTest` (mock runner — `predictInternal` calls `android.util.Log` and
 `android.os.Trace` unconditionally), driving the **real** `WordPredictor` over the **real** shipped
-dictionary and prefix index, the same fixture the autocorrect harness uses:
+dictionary and prefix index, the same fixture the autocorrect harness uses.
 
-- `unti` offers `until` and **not** `untill` — the positive assertion is there so a broken harness
-  cannot pass vacuously;
-- the same for `ocur`/`occurred`, `occurr`/`occurring`, `accomod`/`accommodate`, `wier`/`weird`,
-  `tommor`/`tomorrow`, `publical`/`publicly`;
-- a hand-added `untill` **is** offered again (the user's decision wins);
-- ordinary completions are untouched (`hel` → `hello`, `the` → `the`).
+The first CI run of this class was red, and the reason is worth keeping: **`predictWords` returns at
+most three** of 98,181 words (`MAX_PREDICTIONS_TYPING`), so "the misspelling is not offered" proves
+nothing unless the misspelling would otherwise have been in those three — and my first draft asserted
+completions that rank fourth (`hel` → `hello`, behind `help`, `held`, `hell`) and "corrections" that
+do not share the typed prefix at all (`accomod` → `accommodate`; the real spelling is `accomm…`).
+Both read as failures of the filter and were failures of the test.
+
+Every absence assertion is now paired with a premise read from the shipped asset in the same test:
+
+- `theMisspellingIsTheOnlyWordUnderItsPrefix` — ten prefixes (`occure`, `occurin`, `accomodatio`,
+  `tommo`, `wier`, `publicall`, `dissapointe`, `embarasse`, `milleniu`, `prefered`) have **exactly
+  one** dictionary word under them, and it is the misspelling. Before round 32 the strip had nothing
+  else it could have shown; `containsExactly(wrong)` pins that premise first.
+- `aDictionaryResidentMisspellingIsNotOffered` — `until` (rank 80) and `untill` (180) are the only
+  two words under `unti`; `until` is asserted present in the same call.
+- `misspellingsSharingAPrefixWithTheirCorrectionAreNotOffered` — under `accomo` **both** words are
+  misspellings; under `gramme` the misspelling outranks the two real words, and `grammes`/`gramme`
+  are asserted to survive, which is what scopes the filter.
+- `theCorrectSpellingsAreStillOffered` — `until`→`until`, `accomm`→`accommodation`/`accommodate`.
+- `ordinaryCompletionsAreUntouched` — `hell`→`hell`/`hello` (the two most frequent of the 34 words
+  under it) and `the`→`the`.
+- `theUsersOwnWordIsStillOffered` — a hand-added `untill` comes back.
 
 ## Seen, not changed
 
