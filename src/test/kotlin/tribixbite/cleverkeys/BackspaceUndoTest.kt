@@ -1,6 +1,7 @@
 package tribixbite.cleverkeys
 
 import com.google.common.truth.Truth.assertThat
+import tribixbite.cleverkeys.autocorrect.BackspaceUndoPlan
 import org.junit.Test
 import java.io.File
 
@@ -91,6 +92,101 @@ class BackspaceUndoTest {
 
         assertThat(tracker.getLastAutoInsertedWord()).isNull()
         assertThat(tracker.getLastAutocorrectOriginalWord()).isNull()
+    }
+
+    // =========================================================================
+    // Round 30: the character that finished the corrected word
+    // =========================================================================
+
+    @Test
+    fun `the trigger is tracked and cleared with the correction`() {
+        val tracker = PredictionContextTracker()
+        tracker.setLastAutoInsertedWord("the")
+        tracker.setLastAutocorrectOriginalWord("tbe")
+        tracker.setLastAutocorrectTrigger('(')
+
+        assertThat(tracker.getLastAutocorrectTrigger()).isEqualTo('(')
+
+        tracker.clearAutocorrectTracking()
+        assertThat(tracker.getLastAutocorrectTrigger()).isNull()
+    }
+
+    @Test
+    fun `clearAll drops the trigger too`() {
+        val tracker = PredictionContextTracker()
+        tracker.setLastAutocorrectTrigger(' ')
+        tracker.clearAll()
+
+        assertThat(tracker.getLastAutocorrectTrigger()).isNull()
+    }
+
+    @Test
+    fun `the space path is unchanged`() {
+        assertThat(BackspaceUndoPlan.forCorrection("go the ", "the", ' '))
+            .isEqualTo(BackspaceUndoPlan.Plan.Undo(4, ' '))
+        // gh #151: the editor dropped the space — only the word goes.
+        assertThat(BackspaceUndoPlan.forCorrection("go the", "the", ' '))
+            .isEqualTo(BackspaceUndoPlan.Plan.Undo(3, null))
+        // Nothing recorded (an older correction): both space shapes still work.
+        assertThat(BackspaceUndoPlan.forCorrection("go the ", "the", null))
+            .isEqualTo(BackspaceUndoPlan.Plan.Undo(4, ' '))
+        assertThat(BackspaceUndoPlan.forCorrection("go the", "the", null))
+            .isEqualTo(BackspaceUndoPlan.Plan.Undo(3, null))
+    }
+
+    @Test
+    fun `a punctuation-carried correction undoes in one press`() {
+        // "the(" → delete the word and its bracket, write the typed word back without it.
+        assertThat(BackspaceUndoPlan.forCorrection("see the(", "the", '('))
+            .isEqualTo(BackspaceUndoPlan.Plan.Undo(4, null))
+        assertThat(BackspaceUndoPlan.forCorrection("the.", "the", '.'))
+            .isEqualTo(BackspaceUndoPlan.Plan.Undo(4, null))
+        assertThat(BackspaceUndoPlan.forCorrection("the!", "the", '!'))
+            .isEqualTo(BackspaceUndoPlan.Plan.Undo(4, null))
+    }
+
+    @Test
+    fun `the tracked correction cannot fire once its own character is gone`() {
+        // The bracket was deleted by an earlier press: the word is no longer this correction's
+        // business, and reverting it here is the surprise round 30 removes.
+        assertThat(BackspaceUndoPlan.forCorrection("see the", "the", '('))
+            .isEqualTo(BackspaceUndoPlan.Plan.Nothing)
+        assertThat(BackspaceUndoPlan.forCorrection("see the ", "the", '('))
+            .isEqualTo(BackspaceUndoPlan.Plan.Nothing)
+        // A different character stands where the trigger was.
+        assertThat(BackspaceUndoPlan.forCorrection("see the)", "the", '('))
+            .isEqualTo(BackspaceUndoPlan.Plan.Nothing)
+    }
+
+    @Test
+    fun `other text and unreadable editors do nothing`() {
+        assertThat(BackspaceUndoPlan.forCorrection("a dog ", "the", ' '))
+            .isEqualTo(BackspaceUndoPlan.Plan.Nothing)
+        assertThat(BackspaceUndoPlan.forCorrection("", "the", ' '))
+            .isEqualTo(BackspaceUndoPlan.Plan.Nothing)
+        assertThat(BackspaceUndoPlan.forCorrection(null, "the", '('))
+            .isEqualTo(BackspaceUndoPlan.Plan.Nothing)
+        assertThat(BackspaceUndoPlan.forCorrection("the ", "", ' '))
+            .isEqualTo(BackspaceUndoPlan.Plan.Nothing)
+    }
+
+    @Test
+    fun `the handler asks the plan with the recorded trigger`() {
+        val handler = readSource("KeyEventHandler.kt")
+        assertThat(handler).contains("BackspaceUndoPlan.forCorrection(")
+        assertThat(handler).contains("trigger = recv.getLastAutocorrectTrigger()")
+        assertThat(handler).contains("if (plan !is BackspaceUndoPlan.Plan.Undo) return false")
+        assertThat(handler).contains("deleteBeforeCursor(conn, plan.deleteCount)")
+
+        val decl = readSource("KeyEventHandler.kt")
+        assertThat(decl).contains("fun getLastAutocorrectTrigger(): Char? = null")
+
+        assertThat(readSource("KeyboardReceiver.kt"))
+            .contains("override fun getLastAutocorrectTrigger(): Char? = contextTracker.getLastAutocorrectTrigger()")
+        assertThat(readSource("wiring/KeyEventReceiverBridge.kt"))
+            .contains("override fun getLastAutocorrectTrigger(): Char?")
+        assertThat(readSource("SuggestionHandler.kt"))
+            .contains("contextTracker.setLastAutocorrectTrigger(text.getOrNull(0))")
     }
 
     @Test

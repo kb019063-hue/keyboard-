@@ -1669,6 +1669,8 @@ class KeyboardReceiver(
 
     // #110: Backspace undo autocorrect — expose autocorrect state to KeyEventHandler
     override fun getLastAutocorrectOriginalWord(): String? = contextTracker.getLastAutocorrectOriginalWord()
+
+    override fun getLastAutocorrectTrigger(): Char? = contextTracker.getLastAutocorrectTrigger()
     override fun clearAutocorrectUndoState() {
         contextTracker.clearAutocorrectTracking()
         contextTracker.clearLastAutoInsertedWord()

@@ -350,6 +350,15 @@ class PredictionContextTracker {
     private var lastAutocorrectOriginalWord: String? = null
 
     /**
+     * The character that finished the word when that autocorrect happened: `' '` for the space
+     * bar, `'('`, `.` and friends for a word finished by punctuation (round 27), null when it was
+     * never recorded. Backspace undo needs it: the corrected word is followed by THIS character,
+     * so a `' '`-only check silently found nothing for `the(` and left the undo state live until
+     * a later press reverted a correction the user had already moved past (round 30).
+     */
+    private var lastAutocorrectTrigger: Char? = null
+
+    /**
      * Appends text to the current partial word.
      * Used when user types individual characters.
      *
@@ -545,6 +554,18 @@ class PredictionContextTracker {
      */
     fun clearAutocorrectTracking() {
         lastAutocorrectOriginalWord = null
+        lastAutocorrectTrigger = null
+    }
+
+    /**
+     * The character that finished the autocorrected word (`' '` for the space bar, `'('` for a
+     * word finished by punctuation), or null when no autocorrect is being tracked.
+     */
+    fun getLastAutocorrectTrigger(): Char? = lastAutocorrectTrigger
+
+    /** Record the character that carried the correction; see [getLastAutocorrectTrigger]. */
+    fun setLastAutocorrectTrigger(trigger: Char?) {
+        lastAutocorrectTrigger = trigger
     }
 
     /**
@@ -559,6 +580,7 @@ class PredictionContextTracker {
         lastAutoInsertedWord = null
         lastCommitSource = PredictionSource.UNKNOWN
         lastAutocorrectOriginalWord = null
+        lastAutocorrectTrigger = null
         rawPrefixForDeletion = ""
         rawSuffixForDeletion = ""
         wasSyncedFromCursor = false

@@ -229,6 +229,10 @@ class KeyEventReceiverBridge(
         return receiver?.getLastAutocorrectOriginalWord()
     }
 
+    override fun getLastAutocorrectTrigger(): Char? {
+        return receiver?.getLastAutocorrectTrigger()
+    }
+
     override fun clearAutocorrectUndoState() {
         receiver?.clearAutocorrectUndoState()
     }
