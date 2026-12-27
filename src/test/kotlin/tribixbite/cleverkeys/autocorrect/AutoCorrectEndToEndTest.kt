@@ -102,6 +102,22 @@ class AutoCorrectEndToEndTest {
     }
 
     // ─────────────────────────────────────────────────────────────────────
+    // The owner's report (2026-12-22): "tbe" + space must commit "the"
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * `tbe` is one wrong key in `the` (b for h). It is the owner's own example, on the real
+     * shipped dictionary, through the same entry point the space bar calls — so this pins that the
+     * correction the space path asks for exists at all, independently of which character triggered
+     * it (`CommitTrigger` extends the trigger to punctuation; the answer for the word is this).
+     */
+    @Test
+    fun theOwnersTypo_correctsOnSpace() {
+        assertEquals("the", predictor.autoCorrect("tbe"))
+        assertEquals("The", predictor.autoCorrect("Tbe"))
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
     // AC-4: possessive-typo — correct the BASE, re-append the suffix
     // ─────────────────────────────────────────────────────────────────────
 

@@ -66,6 +66,26 @@ class WordAtCaretTest {
         assertEquals(4, WordAtCaret.deletionOf(editor(null), "the", withSpace = true))
     }
 
+    /**
+     * Round 27: a correction carried by punctuation leaves `the(` in the field. The undo has to
+     * take that character with the word and put it back — the space path would delete nothing here.
+     */
+    @Test
+    fun deletionOfWordBeforePunctuation_takesTheCharacterAndHandsItBack() {
+        assertEquals(4 to '(', WordAtCaret.deletionOfWordBeforePunctuation(editor("see the("), "the"))
+        assertEquals(4 to '!', WordAtCaret.deletionOfWordBeforePunctuation(editor("see the!"), "the"))
+        assertEquals(4 to '}', WordAtCaret.deletionOfWordBeforePunctuation(editor("THE}"), "the"))
+    }
+
+    @Test
+    fun deletionOfWordBeforePunctuation_refusesEverythingElse() {
+        // A space is the older path's business, not a punctuation trigger.
+        assertNull(WordAtCaret.deletionOfWordBeforePunctuation(editor("see the "), "the"))
+        assertNull(WordAtCaret.deletionOfWordBeforePunctuation(editor("see them("), "the"))
+        assertNull(WordAtCaret.deletionOfWordBeforePunctuation(editor("see the@"), "the"))
+        assertNull(WordAtCaret.deletionOfWordBeforePunctuation(editor("see the"), "the"))
+    }
+
     @Test
     fun lastWordDeletion_takesTheWordAndTheSpacesAfterIt() {
         assertEquals(5, WordAtCaret.lastWordDeletion("hello world"))

@@ -773,6 +773,9 @@ tasks.register('runPureTests', JavaExec) {
     // Round 26: a clipboard media-path scan that could not finish returned a PARTIAL set, and the
     // orphan sweep deletes whatever the set does not name — a failed table deleted its images.
     'tribixbite.cleverkeys.clipboard.MediaReferenceScanTest',
+    // Round 27: autocorrect only ran when the SPACE bar finished a word, so typing "tbe(" left
+    // "tbe(" — the owner's report that a bracket should correct it like a space does.
+    'tribixbite.cleverkeys.autocorrect.CommitTriggerTest',
     // 2026-12-17 audit: "Key Repeat Enabled" also gates hold-to-navigate and short-swipe-then-hold
     // selection; the switch said neither, so turning repeat off silently killed both gestures.
     'tribixbite.cleverkeys.KeyRepeatDependencyTest',
