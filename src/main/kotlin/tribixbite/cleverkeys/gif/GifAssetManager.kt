@@ -17,7 +17,7 @@ import java.io.InputStream
  *
  * Storage layout (partitioned by id÷1000 to stay under 1000 files/dir):
  * - {filesDir}/gifs/thumbs/{partition}/{id}.webp  (static first-frame thumbnails)
- * - {filesDir}/gifs/full/{partition}/{id}.webp    (animated WebP, cached on use)
+ * - {filesDir}/gifs/full/{partition}/{id}.webp    (animated WebP, imported from the pack)
  *
  * No assets bundled in APK — all data imported from user-downloaded pack ZIPs.
  */
@@ -53,7 +53,7 @@ class GifAssetManager private constructor(private val context: Context) {
 
     /**
      * Get the URI for the thumbnail (for image loaders like Coil).
-     * Returns null if thumbnail not downloaded yet.
+     * Returns null if the thumbnail has not been imported.
      */
     fun getThumbnailUri(gif: Gif): Uri? {
         val file = thumbFile(gif)
@@ -116,29 +116,12 @@ class GifAssetManager private constructor(private val context: Context) {
         }
     }
 
-    /**
-     * Save a downloaded animation to the full dir.
-     *
-     * All-or-nothing (round 22, [tribixbite.cleverkeys.AtomicFileWrite]): `insertGif` treats any
-     * non-empty file as the animation, so a write cut short by a killed process or a full disk
-     * used to be inserted as a broken image instead of falling back to the link.
-     */
-    suspend fun cacheFullAnimation(gif: Gif, data: ByteArray): Boolean = withContext(Dispatchers.IO) {
-        val file = fullFile(gif)
-        val written = AtomicFileWrite.write(file) { out -> out.write(data) }
-        if (!written) Log.e(TAG, "Failed to cache animation: ${gif.fileName}")
-        written
-    }
-
-    /**
-     * Save a downloaded animation from InputStream, all-or-nothing (see the ByteArray overload).
-     */
-    suspend fun cacheFullAnimation(gif: Gif, input: InputStream): Boolean = withContext(Dispatchers.IO) {
-        val file = fullFile(gif)
-        val written = AtomicFileWrite.write(file) { output -> input.copyTo(output) }
-        if (!written) Log.e(TAG, "Failed to cache animation: ${gif.fileName}")
-        written
-    }
+    // TOMBSTONE (2026-12-17): `cacheFullAnimation(gif, ByteArray)` and
+    // `cacheFullAnimation(gif, InputStream)` lived here. Nothing called either one, in this app or
+    // in any test: the only thing that ever puts an animation into `gifs/full/` is the pack import
+    // ([importFullGifs]), and a tap hands `insertGif` the imported file directly. Their KDoc said
+    // "save a downloaded animation", which is what kept them looking like live plumbing on an
+    // on-demand fetch path that does not exist. Do not restore them without that fetch.
 
     /**
      * Import thumbnails from an extracted pack directory.

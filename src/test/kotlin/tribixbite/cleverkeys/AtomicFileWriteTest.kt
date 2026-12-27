@@ -122,11 +122,17 @@ class AtomicFileWriteTest {
     }
 
     @Test
-    fun theAnimationCacheIsAllOrNothing() {
+    fun noGifFileWriterBypassesTheHelper() {
+        // Retargeted 2026-12-17: the two `cacheFullAnimation` overloads this used to count were
+        // deleted (no callers — see DeadPlumbingDriftTest). The invariant they were pinned for is
+        // about WRITERS, not about that one function: every GIF file write must go through the
+        // all-or-nothing helper, because `insertGif`/the grid treat any non-empty file as usable.
         val src = File("src/main/kotlin/tribixbite/cleverkeys/gif/GifAssetManager.kt").readText()
-        assertWithMessage("both cacheFullAnimation overloads use the helper")
-            .that(src.split("AtomicFileWrite.write(file)").size - 1).isEqualTo(2)
-        assertWithMessage("neither writes straight into the animation file any more")
-            .that(src.contains("FileOutputStream(file)")).isFalse()
+        assertWithMessage("the import copies still go through AtomicFileWrite")
+            .that(src).contains("AtomicFileWrite.write(")
+        assertWithMessage("nothing writes straight into a GIF file any more")
+            .that(src.contains("FileOutputStream(")).isFalse()
+        assertWithMessage("nothing truncates a GIF destination before the copy finishes")
+            .that(src.contains("copyTo(destFile, overwrite = true)")).isFalse()
     }
 }
