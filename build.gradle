@@ -776,6 +776,10 @@ tasks.register('runPureTests', JavaExec) {
     // Round 27: autocorrect only ran when the SPACE bar finished a word, so typing "tbe(" left
     // "tbe(" — the owner's report that a bracket should correct it like a space does.
     'tribixbite.cleverkeys.autocorrect.CommitTriggerTest',
+    // Round 28: the bundled tap dictionary carries common misspellings as words, so step 1
+    // ("in the dictionary → keep it") made "untill"/"occured"/"wierd" uncorrectable at any
+    // boundary. A curated table now answers those 13; the tests pin the size and the exclusions.
+    'tribixbite.cleverkeys.autocorrect.KnownMisspellingsTest',
     // 2026-12-17 audit: "Key Repeat Enabled" also gates hold-to-navigate and short-swipe-then-hold
     // selection; the switch said neither, so turning repeat off silently killed both gestures.
     'tribixbite.cleverkeys.KeyRepeatDependencyTest',

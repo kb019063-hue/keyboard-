@@ -172,6 +172,72 @@ class AutoCorrectEndToEndTest {
     }
 
     // ─────────────────────────────────────────────────────────────────────
+    // Misspellings the bundled dictionary contains (round 28)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Every entry in [KnownMisspellings] is a word in `en_enhanced.bin`, so without the table step
+     * 1 keeps it and no boundary can correct it. This is the whole table on the real dictionary.
+     */
+    @Test
+    fun knownMisspellings_theDictionaryCarries_areCorrected() {
+        val wrong = KnownMisspellings.entries().mapNotNull { (typed, canonical) ->
+            val got = predictor.autoCorrect(typed)
+            if (got == canonical) null else "'$typed' → '$got' (expected '$canonical')"
+        }
+        assertWithMessage("dictionary-resident misspellings the keyboard still cannot correct")
+            .that(wrong).isEmpty()
+        // Capitalisation rides along, including all caps.
+        assertEquals("Until", predictor.autoCorrect("Untill"))
+        assertEquals("UNTIL", predictor.autoCorrect("UNTILL"))
+        assertEquals("Occurred", predictor.autoCorrect("Occured"))
+    }
+
+    /**
+     * The deliberate exclusions, pinned: real words are never rewritten by the table, and the
+     * keyboard leaves them exactly as they are (they are valid vocabulary, so step 1 keeps them).
+     */
+    @Test
+    fun realWordsThatAreAlsoCommonMisspellings_areKept() {
+        assertEquals("calender", predictor.autoCorrect("calender"))
+        assertEquals("wether", predictor.autoCorrect("wether"))
+        assertEquals("everytime", predictor.autoCorrect("everytime"))
+    }
+
+    /** A word the user added by hand wins over the table, as it does over the contraction aliases. */
+    @Test
+    fun aHandAddedWord_winsOverTheTable() {
+        setField("customAndUserWords", setOf("untill"))
+        try {
+            assertEquals("untill", predictor.autoCorrect("untill"))
+        } finally {
+            setField("customAndUserWords", emptySet<String>())
+        }
+    }
+
+    /** The user disabled the canonical spelling: do not offer it back at them. */
+    @Test
+    fun aDisabledCanonicalSpelling_isNotOffered() {
+        setField("disabledWords", mutableSetOf("until"))
+        try {
+            assertEquals("untill", predictor.autoCorrect("untill"))
+        } finally {
+            setField("disabledWords", mutableSetOf<String>())
+        }
+    }
+
+    /** Autocorrect off means off — the table is part of autocorrect, not a separate feature. */
+    @Test
+    fun autocorrectOff_keepsTheMisspelling() {
+        config.autocorrect_enabled = false
+        try {
+            assertEquals("untill", predictor.autoCorrect("untill"))
+        } finally {
+            config.autocorrect_enabled = true
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
     // AC-4: possessive-typo — correct the BASE, re-append the suffix
     // ─────────────────────────────────────────────────────────────────────
 

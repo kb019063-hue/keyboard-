@@ -195,6 +195,10 @@ notice (`anr first-dialog`).
 - Autocorrect at a boundary — a word finished by punctuation corrects like one finished by
   space (2026-12-22, owner: "if I type a single delimiter like a bracket, it fixes it too"):
   [`AUTOCORRECT-ON-DELIMITER-2026-12-22-R27.md`](AUTOCORRECT-ON-DELIMITER-2026-12-22-R27.md).
+- Typing mistakes in general — which slip classes the space bar already corrects, and the
+  misspellings the bundled dictionary contained so that nothing could (2026-12-22, owner: "what I
+  fully want is that the keyboard correct typos and mistakes"):
+  [`AUTOCORRECT-MISSPELLINGS-IN-DICTIONARY-2026-12-22-R28.md`](AUTOCORRECT-MISSPELLINGS-IN-DICTIONARY-2026-12-22-R28.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner
