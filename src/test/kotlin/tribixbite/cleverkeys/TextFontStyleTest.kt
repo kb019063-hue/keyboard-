@@ -188,6 +188,27 @@ class TextFontStyleTest {
     }
 
     @Test
+    fun `style grid is balanced and new styles map uniquely`() {
+        assertEquals(30, TextFontStyle.Style.entries.size)
+        assertEquals(0, TextFontStyle.Style.entries.size % 2)
+        // Ensure all combining styles report usesCombiningMark and their mark is recognized.
+        val combiningStyles = TextFontStyle.Style.entries.filter { it.usesCombiningMark }
+        assertEquals(9, combiningStyles.size)
+        for (style in combiningStyles) {
+            val applied = TextFontStyle.apply("a", style)
+            assertEquals("${style.id} must emit 1 base char + 1 combining mark", 2, applied.length)
+            assertTrue("${style.id} mark must satisfy isCombiningMark", TextFontStyle.isCombiningMark(applied[1]))
+            assertEquals("a", TextFontStyle.reverseToPlain(applied))
+            assertEquals(2, TextFontStyle.rawLengthForPlainSuffix(applied, 1))
+            assertEquals(2, TextFontStyle.rawLengthForPlainPrefix(applied, 1))
+        }
+        // Dark bubble and parenthesized digits map cleanly.
+        assertEquals("\u24FF\u2776\u277E", TextFontStyle.apply("019", TextFontStyle.Style.CIRCLED_FILLED))
+        assertEquals("0\u2474\u247C", TextFontStyle.apply("019", TextFontStyle.Style.PARENTHESIZED))
+        assertEquals("\u2070\u00B9\u2079", TextFontStyle.apply("019", TextFontStyle.Style.SUPERSCRIPT))
+    }
+
+    @Test
     fun `reverseToPlain returns plain input unchanged without allocating`() {
         assertSame(sampleSentence, TextFontStyle.reverseToPlain(sampleSentence))
     }
