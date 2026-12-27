@@ -753,6 +753,8 @@
     <string name="appearance_border_radius_desc" formatted="false">Corner radius for keys, as % of the key width</string>
     <string name="appearance_border_line_width_title">Border Line Width</string>
     <string name="appearance_border_line_width_desc">Width of key borders (dp)</string>
+    <string name="appearance_emoji_grid_columns_title">Emoji Grid Size</string>
+    <string name="appearance_emoji_grid_columns_desc">Emojis per row (fewer = larger emojis)</string>
 
     <!-- AutoCorrectionSection -->
     <string name="autocorrect_enable_title">Enable Auto-Correction</string>
@@ -1224,6 +1226,11 @@
     <plurals name="gif_grid_columns_display">
         <item quantity="one">%1$d column</item>
         <item quantity="other">%1$d columns</item>
+    </plurals>
+    <!-- %1$d = number of emojis shown per row in the emoji picker -->
+    <plurals name="appearance_emoji_grid_columns_display">
+        <item quantity="one">%1$d per row</item>
+        <item quantity="other">%1$d per row</item>
     </plurals>
     <string name="gif_remove_all">Remove All GIF Data</string>
     <string name="gif_remove_all_title">Remove All GIF Data?</string>

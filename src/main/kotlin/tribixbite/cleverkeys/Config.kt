@@ -531,6 +531,7 @@ object Defaults {
     // Split keyboard (phase 3 part 4): two halves with a gap between them.
     const val SPLIT_ENABLED = SplitConfig.DEFAULT_ENABLED
     const val SPLIT_GAP_PERCENT = SplitConfig.DEFAULT_GAP_PERCENT
+    const val EMOJI_GRID_COLUMNS = EmojiGridDensity.DEFAULT_COLUMNS
     // Voice typing (phase 4 part 1): the mic key dictates in-process by default, and the legacy
     // voice-IME switch stays one setting away. Keys, values and parsing live in VoiceTypingConfig;
     // these mirror its defaults the way every other Defaults entry mirrors its owner.
@@ -757,6 +758,9 @@ object SettingsRanges {
 
     /** GIF picker grid columns (`gif_thumbnail_columns`). Missing from validation before M8. */
     val GIF_THUMBNAIL_COLUMNS: IntRange = 2..5
+
+    /** Emoji picker grid columns (`emoji_grid_columns`, 5–9 per row). */
+    val EMOJI_GRID_COLUMNS: IntRange = EmojiGridDensity.RANGE
 
     /**
      * CTC commit-phase beam width (`ctc_beam_width`): settings slider, CTC settings loader,
@@ -1176,6 +1180,7 @@ class Config private constructor(
     @JvmField var floating_y_fraction = Defaults.FLOATING_Y_FRACTION
     @JvmField var split_enabled = Defaults.SPLIT_ENABLED
     @JvmField var split_gap_percent = Defaults.SPLIT_GAP_PERCENT
+    @JvmField var emoji_grid_columns = Defaults.EMOJI_GRID_COLUMNS
 
     // The five preferences incognito suspends, folded at read time (IncognitoPolicy). Behaviour
     // code reads these; the Settings UI reads the raw fields, so what the user sees is always
@@ -1586,6 +1591,8 @@ class Config private constructor(
         floating_y_fraction = safeGetFloat(_prefs, FloatingConfig.PREF_Y_FRACTION, Defaults.FLOATING_Y_FRACTION)
         split_enabled = _prefs.getBoolean(SplitConfig.PREF_ENABLED, Defaults.SPLIT_ENABLED)
         split_gap_percent = safeGetInt(_prefs, SplitConfig.PREF_GAP_PERCENT, Defaults.SPLIT_GAP_PERCENT)
+        emoji_grid_columns = safeGetInt(_prefs, EmojiGridDensity.PREF_KEY, Defaults.EMOJI_GRID_COLUMNS)
+            .coerceIn(SettingsRanges.EMOJI_GRID_COLUMNS)
         on_device_learning_enabled = _prefs.getBoolean("on_device_learning_enabled", Defaults.ON_DEVICE_LEARNING_ENABLED)
         next_word_prediction_enabled = _prefs.getBoolean("next_word_prediction_enabled", Defaults.NEXT_WORD_PREDICTION_ENABLED)
         context_source = safeGetString(_prefs, "context_source", Defaults.CONTEXT_SOURCE)

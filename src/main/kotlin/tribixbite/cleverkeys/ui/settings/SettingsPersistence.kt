@@ -1,5 +1,6 @@
 package tribixbite.cleverkeys.ui.settings
 
+import tribixbite.cleverkeys.EmojiGridDensity
 import tribixbite.cleverkeys.FloatingConfig
 import tribixbite.cleverkeys.SplitConfig
 import tribixbite.cleverkeys.KeyboardHeightPrefs
@@ -322,6 +323,8 @@ internal fun SettingsActivity.loadCurrentSettings() {
         floatingWidthPercent = prefs.getSafeInt(FloatingConfig.PREF_WIDTH_PERCENT, Defaults.FLOATING_WIDTH_PERCENT).toFloat()
         splitEnabled = prefs.getSafeBoolean(SplitConfig.PREF_ENABLED, Defaults.SPLIT_ENABLED)
         splitGapPercent = prefs.getSafeInt(SplitConfig.PREF_GAP_PERCENT, Defaults.SPLIT_GAP_PERCENT).toFloat()
+        emojiGridColumns = prefs.getSafeInt(EmojiGridDensity.PREF_KEY, Defaults.EMOJI_GRID_COLUMNS)
+            .coerceIn(SettingsRanges.EMOJI_GRID_COLUMNS)
         voiceTypingModeIndex = VoiceTypingConfig.indexOf(
             VoiceTypingConfig.modeOf(prefs.getSafeString(VoiceTypingConfig.PREF_MODE, Defaults.VOICE_TYPING_MODE))
         )
@@ -445,6 +448,8 @@ internal fun SettingsActivity.loadCurrentSettings() {
         floatingWidthPercent = prefs.getSafeInt(FloatingConfig.PREF_WIDTH_PERCENT, Defaults.FLOATING_WIDTH_PERCENT).toFloat()
         splitEnabled = prefs.getSafeBoolean(SplitConfig.PREF_ENABLED, Defaults.SPLIT_ENABLED)
         splitGapPercent = prefs.getSafeInt(SplitConfig.PREF_GAP_PERCENT, Defaults.SPLIT_GAP_PERCENT).toFloat()
+        emojiGridColumns = prefs.getSafeInt(EmojiGridDensity.PREF_KEY, Defaults.EMOJI_GRID_COLUMNS)
+            .coerceIn(SettingsRanges.EMOJI_GRID_COLUMNS)
         voiceTypingModeIndex = VoiceTypingConfig.indexOf(
             VoiceTypingConfig.modeOf(prefs.getSafeString(VoiceTypingConfig.PREF_MODE, Defaults.VOICE_TYPING_MODE))
         )

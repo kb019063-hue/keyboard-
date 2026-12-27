@@ -1,5 +1,6 @@
 package tribixbite.cleverkeys.backup
 
+import tribixbite.cleverkeys.EmojiGridDensity
 import tribixbite.cleverkeys.FloatingConfig
 import tribixbite.cleverkeys.OneHandedConfig
 import tribixbite.cleverkeys.SettingsRanges
@@ -405,6 +406,7 @@ object SettingsValidation {
         // Clipboard pane height and GIF grid columns (M8: both were accepted unvalidated).
         put("clipboard_pane_height_percent", SettingsRanges.CLIPBOARD_PANE_HEIGHT_PERCENT)
         put("gif_thumbnail_columns", SettingsRanges.GIF_THUMBNAIL_COLUMNS)
+        put(EmojiGridDensity.PREF_KEY, SettingsRanges.EMOJI_GRID_COLUMNS)
 
         // Auto-correction parameters
         put("autocorrect_min_word_length", SettingsRanges.AUTOCORRECT_MIN_WORD_LENGTH)

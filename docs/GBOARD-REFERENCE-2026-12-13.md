@@ -703,7 +703,7 @@ Every item below was checked against this repository (`AndroidManifest.xml`, `Co
 
 **E. Visual and layout customisation**
 - **Theme background / custom photo images** (also recorded in [`HELIBOARD-GAP-ANALYSIS.md`](HELIBOARD-GAP-ANALYSIS.md))
-- **Emoji size / row-density slider** (Gboard beta 18.0.3: 5–9 per row; the fork's `emoji_pane.xml` uses a fixed `columnWidth="45sp"`)
+- **Emoji size / row-density slider** — *implemented 2026-12-27*: Appearance → **Emoji Grid Size** slider (5–9 per row, default 8) backed by `EmojiGridDensity.kt`, scaling glyph size, cell height, padding, and kaomoji size to the grid width.
 - **Hide comma / hide period** bottom-row toggles (Gboard 16.0+)
 - **Interactive drag-to-resize & vertical reposition handle** (lift keyboard above the bottom edge for thumb reach; the fork configures height via Settings sliders, and only has a width-resize corner knob in floating mode)
 - **In-keyboard drag-and-drop toolbar customiser** (the fork lets you configure up to 12 buttons in Settings instead of dragging on the keyboard)
@@ -752,8 +752,8 @@ Because Gboard feature lists frequently assume third-party forks lack these, it 
 | **Dictionary & predictions** | Text-expansion shortcuts (`SHORTCUT`), Smart Compose, Grammar check, Suggest Contacts, offensive-word filter, system `SpellCheckerService` | Local lexicon, bigrams, `UserDictionary` words/frequencies only (no `SHORTCUT`), no contacts/grammar/spell-checker service | Gboard integrates deeper with OS services and phrase-level rewriting. |
 | **Autofill** | Inline chips + dedicated *Autofill with Google* browser panel (passwords & cards) | Inline chips only (API 30+ `InlineAutofillUtils`) | Fork lacks an on-demand credential/card browser panel. |
 | **OCR & extra input** | Scan Text (camera OCR), stylus "Write in text fields", Morse Code, physical-keyboard toolbar, minimisable Voice Toolbar | None (no `CAMERA` permission; no stylus ink, Morse, or voice/hardware mini-toolbars) | Major accessibility and hardware-input gaps outside tap/glide/voice. |
-| **Emoji & GIFs** | Emoji search, inline emoji suggestions, Emoji Kitchen, stickers/Pixel Studio, 3D emoji (Android 17), cloud GIF search, emoji-size slider | Emoji search, recents, skin tones, kaomoji group; local offline GIF ZIP packs; fixed `45sp` column width | Gboard is a cloud media ecosystem; fork is fully local. |
-| **Appearance & chrome** | Font size (85–200%), emoji size (5–9/row), drag-to-resize & reposition, hide comma/period, drag-and-drop toolbar (up to 5 visible), M3 Expressive pills | `character_size` (0.5–2.0×), 4 height sliders (foldable-aware), key borders, Settings-configured toolbar (7 default, up to 12) | Both scale text/height; Gboard adds in-keyboard resizing, emoji density & row-key toggles. |
+| **Emoji & GIFs** | Emoji search, inline emoji suggestions, Emoji Kitchen, stickers/Pixel Studio, 3D emoji (Android 17), cloud GIF search, emoji-size slider | Emoji search, recents, skin tones, kaomoji group; local offline GIF ZIP packs; configurable emoji grid density (5–9/row) | Gboard is a cloud media ecosystem; fork is fully local. |
+| **Appearance & chrome** | Font size (85–200%), emoji size (5–9/row), drag-to-resize & reposition, hide comma/period, drag-and-drop toolbar (up to 5 visible), M3 Expressive pills | `character_size` (0.5–2.0×), emoji grid density (5–9/row), 4 height sliders (foldable-aware), key borders, Settings-configured toolbar (7 default, up to 12) | Both scale text, emoji density & height; Gboard adds in-keyboard resizing & row-key toggles. |
 | **Language coverage** | 916 Android language varieties; feature support varies | ~23 UI locales; 89 XML layouts | Counts measure different things; do not compare directly. |
 | **Update cadence** | Frequent stable releases; public beta | CI builds on push; rolling debug release | Gboard's cadence is consumer-grade; the fork's is development-grade. |
 
@@ -1124,7 +1124,7 @@ not that the feature is necessarily better or worse.
 | Customisation | Preset themes | Large curated gallery | 43 predefined themes | Shared category; breadth differs |
 | Customisation | Custom photo background | Yes | No | Gboard-only; recorded gap |
 | Customisation | Key borders & label/font size scaling | Yes (font size 85–200% in 16.0+) | Yes (`border_config`, `character_size` 0.5–2.0×) | Shared |
-| Customisation | Emoji size / row-density slider | Yes (beta 18.0.3: 5–9 per row) | No (fixed `columnWidth="45sp"`) | Gboard-only |
+| Customisation | Emoji size / row-density slider | Yes (beta 18.0.3: 5–9 per row) | Yes, since 2026-12-27 (5–9 per row, `EmojiGridDensity.kt`) | Shared |
 | Customisation | Hide comma / period bottom-row toggles | Yes (16.0+, Oct 2025) | No | Gboard-only |
 | Customisation | Adjustable keyboard height | Yes (Settings + interactive Resize/reposition handle) | Yes (4 foldable-aware sliders; floating width knob only) | Shared; Gboard adds drag/lift handle |
 | Customisation | Toolbar customisation | Drag-and-drop in overflow sheet (up to 5 visible) | Settings list (7 default, up to 12 in `ToolbarConfig`) | Different UX and slot cap |

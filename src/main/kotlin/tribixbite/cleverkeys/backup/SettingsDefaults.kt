@@ -1,6 +1,7 @@
 package tribixbite.cleverkeys.backup
 
 import tribixbite.cleverkeys.Defaults
+import tribixbite.cleverkeys.EmojiGridDensity
 import tribixbite.cleverkeys.FloatingConfig
 import tribixbite.cleverkeys.KeyboardHeightPrefs
 import tribixbite.cleverkeys.OneHandedConfig
@@ -173,6 +174,7 @@ internal val SETTINGS_DEFAULTS: Map<String, PrefValue> = mapOf(
     FloatingConfig.PREF_Y_FRACTION to PrefValue.FloatV(Defaults.FLOATING_Y_FRACTION),
     SplitConfig.PREF_ENABLED to PrefValue.Bool(Defaults.SPLIT_ENABLED),
     SplitConfig.PREF_GAP_PERCENT to PrefValue.IntV(Defaults.SPLIT_GAP_PERCENT),
+    EmojiGridDensity.PREF_KEY to PrefValue.IntV(Defaults.EMOJI_GRID_COLUMNS),
     VoiceTypingConfig.PREF_MODE to PrefValue.Str(Defaults.VOICE_TYPING_MODE),
     VoiceTypingConfig.PREF_SELF_TEST to PrefValue.Bool(Defaults.VOICE_TYPING_SELF_TEST),
     VoiceTypingConfig.PREF_SPOKEN_PUNCTUATION to

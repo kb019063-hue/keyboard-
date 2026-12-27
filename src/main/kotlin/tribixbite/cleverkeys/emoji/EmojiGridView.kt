@@ -93,6 +93,59 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
     // What the grid shows now, so it can be re-filtered once EmojiCompat finishes loading.
     private var shownGroup = GROUP_LAST_USE
     private var shownQuery: String? = null
+    private var configuredColumns = EmojiGridDensity.DEFAULT_COLUMNS
+    private var currentCellMetrics: EmojiGridDensity.CellMetrics? = null
+    private val defaultEmojiTextSizePx: Float by lazy {
+        context.resources.getDimension(R.dimen.emoji_text_size)
+    }
+
+    init {
+        applyGridDensity(
+            runCatching { Config.globalConfig().emoji_grid_columns }
+                .getOrDefault(EmojiGridDensity.DEFAULT_COLUMNS)
+        )
+    }
+
+    /**
+     * Apply the user's preferred emojis-per-row setting (5–9) and scale cell dimensions so
+     * larger rows grow crisply and narrower screens avoid clipping.
+     */
+    fun applyGridDensity(columns: Int) {
+        val clamped = EmojiGridDensity.clampColumns(columns)
+        val metrics = EmojiGridDensity.cellMetrics(
+            gridWidthPx = width,
+            horizontalSpacingPx = horizontalSpacing,
+            density = resources.displayMetrics.density,
+            defaultTextSizePx = defaultEmojiTextSizePx,
+            columns = clamped
+        )
+        val changed = configuredColumns != clamped || currentCellMetrics != metrics
+        configuredColumns = clamped
+        currentCellMetrics = metrics
+        if (numColumns != clamped) {
+            numColumns = clamped
+        }
+        if (changed) {
+            (adapter as? EmojiViewAdapter)?.updateCellMetrics(metrics)
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w > 0 && w != oldw) {
+            val metrics = EmojiGridDensity.cellMetrics(
+                gridWidthPx = w,
+                horizontalSpacingPx = horizontalSpacing,
+                density = resources.displayMetrics.density,
+                defaultTextSizePx = defaultEmojiTextSizePx,
+                columns = configuredColumns
+            )
+            if (currentCellMetrics != metrics) {
+                currentCellMetrics = metrics
+                (adapter as? EmojiViewAdapter)?.updateCellMetrics(metrics)
+            }
+        }
+    }
 
     /**
      * The group actually on screen.
@@ -150,7 +203,7 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
             Emoji.getEmojisByGroup(group)
         }
         emojiArray = emojiArray.filter(::isRenderable)
-        adapter = EmojiViewAdapter(context, emojiArray)
+        adapter = EmojiViewAdapter(context, emojiArray, currentCellMetrics)
     }
 
     /**
@@ -166,7 +219,7 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
             Emoji.searchByName(query)
         }
         emojiArray = emojiArray.filter(::isRenderable)
-        adapter = EmojiViewAdapter(context, emojiArray)
+        adapter = EmojiViewAdapter(context, emojiArray, currentCellMetrics)
         return emojiArray.size
     }
 
@@ -304,6 +357,7 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
     class EmojiView(context: Context) : AppCompatTextView(context) {
         private var defaultTextSize: Float = 0f
         private val density = context.resources.displayMetrics.density
+        private var activeMetrics: EmojiGridDensity.CellMetrics? = null
 
         init {
             // Store the default text size from theme for regular emojis
@@ -322,6 +376,24 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
             // high-DPI / custom-font devices don't collapse to "…".
         }
 
+        fun applyMetrics(metrics: EmojiGridDensity.CellMetrics?) {
+            activeMetrics = metrics
+            if (metrics != null) {
+                setPadding(
+                    metrics.horizontalPaddingPx,
+                    metrics.verticalPaddingPx,
+                    metrics.horizontalPaddingPx,
+                    metrics.verticalPaddingPx
+                )
+                minHeight = metrics.minHeightPx
+            } else {
+                val verticalPadding = (4 * density).toInt()
+                val horizontalPadding = (2 * density).toInt()
+                setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding)
+                minHeight = (36 * density).toInt()
+            }
+        }
+
         fun setEmoji(emoji: Emoji) {
             val emojiStr = emoji.kv().getString()
             text = emojiStr
@@ -332,20 +404,21 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
             val isTextEmoticon = isEmoticon(emojiStr)
 
             if (isTextEmoticon) {
-                // Scale text size based on emoticon length to fit in cell
-                // Column width is ~45sp, emoticons can be 2-20+ chars
+                // Scale text size based on emoticon length and configured column density
                 val len = emojiStr.length
-                val scaledSize = when {
+                val baseSize = when {
                     len <= 3 -> 14f   // Short: :) :D
                     len <= 6 -> 11f   // Medium: ;-) :-P
                     len <= 10 -> 8f   // Long: (╯°□°)
                     else -> 6f        // Very long: ¯\_(ツ)_/¯
                 }
+                val scaledSize = baseSize * (activeMetrics?.emoticonScale ?: 1f)
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, scaledSize)
                 ellipsize = android.text.TextUtils.TruncateAt.END
             } else {
-                // Regular emoji - use default size from theme
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, defaultTextSize)
+                // Regular emoji - scale from density metrics when configured, else theme default
+                val sizePx = activeMetrics?.textSizePx ?: defaultTextSize
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
                 // #118: clip wider-than-cell emoji glyphs instead of collapsing
                 // them to "…" on high-DPI / custom-font devices.
                 ellipsize = null
@@ -378,10 +451,17 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
 
     class EmojiViewAdapter(
         context: Context,
-        private val emojiArray: List<Emoji>?
+        private val emojiArray: List<Emoji>?,
+        private var cellMetrics: EmojiGridDensity.CellMetrics? = null
     ) : BaseAdapter() {
 
         private val buttonContext = ContextThemeWrapper(context, R.style.emojiGridButton)
+
+        fun updateCellMetrics(metrics: EmojiGridDensity.CellMetrics?) {
+            if (cellMetrics == metrics) return
+            cellMetrics = metrics
+            notifyDataSetChanged()
+        }
 
         override fun getCount(): Int {
             return emojiArray?.size ?: 0
@@ -395,6 +475,7 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
 
         override fun getView(pos: Int, convertView: View?, parent: ViewGroup): View {
             val view = (convertView as? EmojiView) ?: EmojiView(buttonContext)
+            view.applyMetrics(cellMetrics)
             emojiArray?.get(pos)?.let { view.setEmoji(it) }
             return view
         }

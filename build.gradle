@@ -923,6 +923,7 @@ tasks.register('runPureTests', JavaExec) {
     // user's space before the word — the "+1" is gated on the real trailing-space decision.
     'tribixbite.cleverkeys.SwipeReplaceDeleteCountTest',
     'tribixbite.cleverkeys.Issue118EmojiOverflowTest',
+    'tribixbite.cleverkeys.EmojiGridDensityTest',
     // ARC-106 (2026-09-01): nameToEmoji literal has no silently-overwritten duplicate keys;
     // emoji own bare names, displaced emoticons keep a qualified key containing the bare name.
     'tribixbite.cleverkeys.EmojiNameMapDriftTest',

@@ -6,7 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import tribixbite.cleverkeys.EmojiGridDensity
 import tribixbite.cleverkeys.FloatingConfig
 import tribixbite.cleverkeys.SplitConfig
 import tribixbite.cleverkeys.FoldStateTracker
@@ -364,6 +366,24 @@ internal fun SettingsActivity.AppearanceSection() {
                         saveSetting("key_horizontal_margin", keyHorizontalMargin / 100f)
                     },
                     displayValue = "${keyHorizontalMargin / 100f}%"
+                )
+
+                SettingsSlider(
+                    title = stringResource(R.string.appearance_emoji_grid_columns_title),
+                    description = stringResource(R.string.appearance_emoji_grid_columns_desc),
+                    value = emojiGridColumns.toFloat(),
+                    valueRange = SettingsRanges.EMOJI_GRID_COLUMNS.toSliderRange(),
+                    increment = 1f,
+                    onValueChange = {
+                        emojiGridColumns = it.roundToInt()
+                        saveSetting(EmojiGridDensity.PREF_KEY, emojiGridColumns)
+                        config.edit { emoji_grid_columns = emojiGridColumns }
+                    },
+                    displayValue = pluralStringResource(
+                        R.plurals.appearance_emoji_grid_columns_display,
+                        emojiGridColumns,
+                        emojiGridColumns
+                    )
                 )
 
                 SettingsSwitch(
