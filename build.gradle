@@ -1138,6 +1138,8 @@ tasks.register('runPureTests', JavaExec) {
     // grek_qwerty.xml shipped declaring latin; the fix landed in srcs/layouts/, which no build
     // task reads (PHASE_O §3.3 makes this a prerequisite for multi-script work).
     'tribixbite.cleverkeys.swipe.LayoutScriptDeclarationTest',
+    // Gif/emoji panel pass 2026-12-17: only the newest GIF-grid load may paint its result.
+    'tribixbite.cleverkeys.gif.GifGridLoadGateTest',
     'tribixbite.cleverkeys.swipe.ContractionOverlayTest',
     // 2026-09-26: geometric <-> CTC promotion parity (same en_enhanced.json base frequencies).
     'tribixbite.cleverkeys.swipe.PairingBaseFrequenciesTest',
