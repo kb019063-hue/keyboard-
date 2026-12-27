@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tribixbite.cleverkeys.AtomicFileWrite
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 
 /**
@@ -166,7 +167,13 @@ class GifAssetManager private constructor(private val context: Context) {
                 val destFile = thumbFileById(id)
                 destFile.parentFile?.mkdirs()
                 try {
-                    srcFile.copyTo(destFile, overwrite = true)
+                    // All-or-nothing (round 24). `copyTo(overwrite = true)` truncated the
+                    // destination first, so a copy cut short — a process kill mid-import, a full
+                    // disk, an unreadable source — left a truncated .webp where a working
+                    // thumbnail had been, and the grid rendered it as a blank tile. The sibling
+                    // full-animation import right below already copied through a helper; this one
+                    // did not.
+                    copyThumbnail(srcFile, destFile)
                     count++
                 } catch (e: Exception) {
                     failed++
@@ -284,6 +291,20 @@ class GifAssetManager private constructor(private val context: Context) {
     }
 
     companion object {
+        /**
+         * Copy one thumbnail to [dest] all-or-nothing: the old thumbnail survives a failed copy
+         * instead of being replaced by a truncated one (round 24, [AtomicFileWrite]).
+         *
+         * Throws on failure so [importThumbnails]' existing per-file catch still counts it —
+         * `GifPackManager` rolls the whole import back when any copy failed (audit E-11).
+         */
+        internal fun copyThumbnail(src: File, dest: File) {
+            val written = AtomicFileWrite.write(dest) { out ->
+                src.inputStream().use { it.copyTo(out) }
+            }
+            if (!written) throw IOException("could not copy ${src.name} to ${dest.name}")
+        }
+
         /**
          * Copy [src] to [dest], leaving nothing at [dest] when the copy fails. What was written
          * before the failure (usually storage full) is a cut-off file, and any non-empty file

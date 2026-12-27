@@ -13,6 +13,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import tribixbite.cleverkeys.AtomicFileWrite
 
 /**
  * Audit E-11 (2026-09-06) — a PARTIAL thumbnail copy must be visible to the caller.
@@ -110,6 +111,57 @@ class GifAssetManagerPartialImportTest {
 
         GifAssetManager.copyWhole(src, dest)
         assertThat(dest.length()).isEqualTo(64L)
+    }
+
+    @Test
+    fun aFailedThumbnailCopyKeepsTheInstalledThumbnail() {
+        // Round 24: the importer used `copyTo(overwrite = true)`, which truncates the destination
+        // first — so a copy cut short replaced a working thumbnail with a truncated one, and the
+        // grid drew a blank tile. The old thumbnail must survive instead.
+        val src = File(root, "7.webp").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val dest = File(filesDir, "7.webp").apply { writeBytes(byteArrayOf(9, 9, 9, 9)) }
+        // Make the atomic write's scratch path unusable: the same catch branch ENOSPC lands in.
+        File(filesDir, "7.webp" + AtomicFileWrite.SCRATCH_SUFFIX).mkdirs()
+
+        val failure = runCatching { GifAssetManager.copyThumbnail(src, dest) }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(java.io.IOException::class.java)
+        assertWithMessage("the thumbnail that was on screen is still the one on screen")
+            .that(dest.readBytes()).isEqualTo(byteArrayOf(9, 9, 9, 9))
+    }
+
+    @Test
+    fun aFailedThumbnailCopyWithNoDestinationLeavesNoFile() {
+        val src = File(root, "8.webp").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val dest = File(filesDir, "8.webp")
+        File(filesDir, "8.webp" + AtomicFileWrite.SCRATCH_SUFFIX).mkdirs()
+
+        runCatching { GifAssetManager.copyThumbnail(src, dest) }
+
+        assertWithMessage("a cut-off thumbnail would still be drawn, as a blank tile")
+            .that(dest.exists()).isFalse()
+        assertWithMessage("and no scratch file was left behind")
+            .that(File(filesDir, "8.webp" + AtomicFileWrite.SCRATCH_SUFFIX).isFile).isFalse()
+    }
+
+    @Test
+    fun aCleanThumbnailCopyIsByteForByte() {
+        val bytes = ByteArray(256) { (it % 251).toByte() }
+        val src = File(root, "9.webp").apply { writeBytes(bytes) }
+        val dest = File(filesDir, "9.webp")
+        GifAssetManager.copyThumbnail(src, dest)
+        assertThat(dest.readBytes()).isEqualTo(bytes)
+        assertWithMessage("no scratch file is left beside it")
+            .that(File(filesDir, "9.webp" + AtomicFileWrite.SCRATCH_SUFFIX).exists()).isFalse()
+    }
+
+    @Test
+    fun theImporterNoLongerCopiesThumbnailsInPlace() {
+        val src = File("src/main/kotlin/tribixbite/cleverkeys/gif/GifAssetManager.kt").readText()
+        assertWithMessage("thumbnails are copied through the all-or-nothing helper")
+            .that(src).contains("copyThumbnail(srcFile, destFile)")
+        assertWithMessage("and no in-place overwrite of a thumbnail is left")
+            .that(src.contains("srcFile.copyTo(")).isFalse()
     }
 
     @Test

@@ -125,7 +125,7 @@ class AtomicFileWriteTest {
     fun theAnimationCacheIsAllOrNothing() {
         val src = File("src/main/kotlin/tribixbite/cleverkeys/gif/GifAssetManager.kt").readText()
         assertWithMessage("both cacheFullAnimation overloads use the helper")
-            .that(src.split("AtomicFileWrite.write(").size - 1).isEqualTo(2)
+            .that(src.split("AtomicFileWrite.write(file)").size - 1).isEqualTo(2)
         assertWithMessage("neither writes straight into the animation file any more")
             .that(src.contains("FileOutputStream(file)")).isFalse()
     }
