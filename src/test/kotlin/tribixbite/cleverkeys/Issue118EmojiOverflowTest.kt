@@ -68,8 +68,15 @@ class Issue118EmojiOverflowTest {
     @Test
     fun categoriesRecentsAndSearchUseTheSameDisplayFilter() {
         val source = readSource("emoji/EmojiGridView.kt")
-        assertThat(Regex("emojiArray = emojiArray\\.filter\\(::isRenderable\\)")
-            .findAll(source).count()).isEqualTo(2)
+        // 2026-12-17: the two `emojiArray = emojiArray.filter(::isRenderable)` copies moved into the
+        // shared funnels (applyGroup / applySearch) when the grid stopped rebuilding its adapter per
+        // update — the rule Issue 118 pinned is unchanged: recents, categories and search all go
+        // through ONE display predicate.
+        val groupFunnel = source.substringAfter("private fun applyGroup(").substringBefore("\n    }")
+        val searchFunnel = source.substringAfter("private fun applySearch(").substringBefore("\n    }")
+        assertThat(groupFunnel).contains(".filter(::isRenderable)")
+        assertThat(searchFunnel).contains(".filter(::isRenderable)")
+        assertThat(Regex("filter\\(::isRenderable\\)").findAll(source).count()).isEqualTo(2)
         // Filtering the view must not remove a recent entry from persistent storage.
         assertThat(source).doesNotContain("lastUsed.remove")
     }

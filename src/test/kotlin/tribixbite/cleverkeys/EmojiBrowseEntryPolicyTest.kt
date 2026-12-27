@@ -83,15 +83,22 @@ class EmojiBrowseEntryPolicyTest {
         val entryBody = lines.drop(entry).takeWhile { it != "    }" }.joinToString("\n")
         assertThat(entryBody).contains("setEmojiGroup(GROUP_LAST_USE)")
 
+        // 2026-12-17: `setEmojiGroup` now delegates to `applyGroup` (the grid keeps one adapter and
+        // swaps its list), so the resolution lives in the funnel both entry points share.
         val setGroup = lines.indexOfFirst { it.contains("fun setEmojiGroup(group: Int)") }
         assertThat(setGroup).isAtLeast(0)
         val setGroupBody = lines.drop(setGroup).takeWhile { it != "    }" }.joinToString("\n")
-        // The resolution lives here, so a chip tap and a pane open share it…
-        assertThat(setGroupBody).contains("EmojiBrowseEntryPolicy.entryGroup(")
-        assertThat(setGroupBody).contains("hasRecentEmojis()")
-        // …and the array is chosen from the RESOLVED group, or the funnel would still paint recents.
-        assertThat(setGroupBody).contains("if (shownGroup == GROUP_LAST_USE)")
-        assertThat(setGroupBody).doesNotContain("if (group == GROUP_LAST_USE) {")
+        assertThat(setGroupBody).contains("applyGroup(group, ")
+
+        val applyGroup = lines.indexOfFirst { it.contains("private fun applyGroup(") }
+        assertThat(applyGroup).isAtLeast(0)
+        val groupBody = lines.drop(applyGroup).takeWhile { it != "    }" }.joinToString("\n")
+        // The resolution lives in the funnel every chip tap and pane open goes through…
+        assertThat(groupBody).contains("EmojiBrowseEntryPolicy.entryGroup(")
+        assertThat(groupBody).contains("hasRecentEmojis()")
+        // …and the list is chosen from the RESOLVED group, or the funnel would still paint recents.
+        assertThat(groupBody).contains("if (shownGroup == GROUP_LAST_USE)")
+        assertThat(groupBody).doesNotContain("if (group == GROUP_LAST_USE) {")
     }
 
     @Test
