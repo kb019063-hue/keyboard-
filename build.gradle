@@ -783,6 +783,9 @@ tasks.register('runPureTests', JavaExec) {
     // Round 29: alot, aswell, ofcourse are two-word slips that no single-word correction can
     // answer — the sweep committed alot as lot. SplitCorrections answers at the boundary.
     'tribixbite.cleverkeys.autocorrect.SplitCorrectionsTest',
+    // Round 31: a typo sent with the message — the last word often never gets a space, so Enter
+    // and the IME action correct it first (finish still never rewrites text).
+    'tribixbite.cleverkeys.autocorrect.ActionBoundaryCorrectionTest',
     // 2026-12-17 audit: "Key Repeat Enabled" also gates hold-to-navigate and short-swipe-then-hold
     // selection; the switch said neither, so turning repeat off silently killed both gestures.
     'tribixbite.cleverkeys.KeyRepeatDependencyTest',

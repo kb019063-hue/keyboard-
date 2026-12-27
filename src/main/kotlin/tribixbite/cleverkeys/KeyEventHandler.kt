@@ -22,6 +22,13 @@ class KeyEventHandler(
     private val recv: IReceiver
 ) : Config.IKeyEventHandler, ClipboardHistoryService.ClipboardPasteCallback {
 
+    /**
+     * The editor the keys are going into — `EditorInfo.packageName` is what the terminal and
+     * font-style policies read. Exposed for the suggestion handler's boundary correction, which
+     * runs from a hook that only carries the [InputConnection].
+     */
+    fun currentEditorInfo(): EditorInfo? = recv.getCurrentEditorInfo()
+
     private val autocap: Autocapitalisation = Autocapitalisation(
         recv.getHandler(),
         AutocapitalisationCallback()

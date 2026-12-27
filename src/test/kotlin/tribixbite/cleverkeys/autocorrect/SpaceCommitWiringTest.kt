@@ -33,10 +33,13 @@ class SpaceCommitWiringTest {
         // One call into the pure resolver, in the helper both consumers share.
         assertWithMessage("a second SpaceCommitResolver.resolve call is a second decision")
             .that(Regex("SpaceCommitResolver\\.resolve\\(").findAll(source).count()).isEqualTo(1)
-        // And exactly two consumers: the space press and the bar highlight.
+        // And every consumer goes through that one helper: the space press, the bar highlight and
+        // (round 31) the word Enter / the IME action is about to send. A consumer calling
+        // `SpaceCommitResolver.resolve` directly is the failure this guards, not the count itself.
         val callSites = Regex("resolveSpaceCommit\\(").findAll(source).count()
-        assertWithMessage("expected the helper, the space path and the bar (3 occurrences, one a declaration)")
-            .that(callSites).isEqualTo(3)
+        assertWithMessage("expected the helper, the space path, the bar and the action boundary " +
+            "(4 occurrences, one a declaration)")
+            .that(callSites).isEqualTo(4)
     }
 
     @Test

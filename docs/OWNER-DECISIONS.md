@@ -205,6 +205,10 @@ notice (`anr first-dialog`).
 - Backspace right after a correction — one press undoes it whether a space or a bracket finished
   the word (2026-12-22, the wart round 27 named and left):
   [`AUTOCORRECT-BACKSPACE-UNDO-2026-12-22-R30.md`](AUTOCORRECT-BACKSPACE-UNDO-2026-12-22-R30.md).
+- The word you send — Enter and the IME action correct it before the newline/action goes out;
+  finishing the field still never rewrites text (2026-12-22, narrowing round 27's
+  "Enter/finish must not rewrite" to its finish half):
+  [`AUTOCORRECT-BEFORE-SEND-2026-12-22-R31.md`](AUTOCORRECT-BEFORE-SEND-2026-12-22-R31.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner

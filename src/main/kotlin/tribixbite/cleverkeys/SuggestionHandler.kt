@@ -3150,6 +3150,59 @@ class SuggestionHandler(
     }
 
     /**
+     * Round 31: correct the word that Enter / the IME action is about to send.
+     *
+     * [flushPendingTypedWord]'s contract is "Enter/finish must not rewrite text", and that is kept
+     * for **finish** — closing the keyboard or leaving the field edits nothing. Enter and the IME
+     * action are the other half: the user is still writing this sentence, the newline or the send
+     * goes out *after* this hook returns, and the editor still ends with the word, so a typo typed
+     * and sent would otherwise reach the app uncorrected in exactly the flow where nothing else
+     * can catch it (no space, no delimiter, no suggestion tap).
+     *
+     * The same single decision answers it ([resolveSpaceCommit], memoized, so the bar's answer is
+     * reused), and every guard the typing path has applies: nothing in a password field or a
+     * terminal, nothing for an unmerged joiner tail, nothing in a non-prose token, nothing when the
+     * editor's text is not the tracked word. No undo state is recorded — a backspace after Enter
+     * belongs to the next line, and offering to revert a word on the previous one would be wrong.
+     *
+     * @return true when the editor was rewritten
+     */
+    private fun correctWordBeforeAction(ic: InputConnection?): Boolean {
+        val typed = pendingTypedWord ?: return false
+        if (ic == null || isPasswordMode) return false
+        // W7: an unmerged joiner tail ("don'" + "t") is not a whole word.
+        if (pendingJoinerStem != null) return false
+        // The tracker re-syncs to whatever the cursor is on; only its own word may be rewritten.
+        if (contextTracker.getCurrentWord() != typed) return false
+        val editorInfo = keyeventhandler.currentEditorInfo()
+        if (isTerminalEditor(editorInfo)) return false
+
+        // The same 72-character window the typing path's lazy non-prose read uses.
+        val commit = resolveSpaceCommit(typed, inTerminal = false, stemUnmerged = false) {
+            AutocorrectContextGuard.isNonProseContext(ic.getTextBeforeCursor(72, 0))
+        }
+        if (!commit.replaces) return false
+
+        val fontStyle = activeTextFontStyle(editorInfo)
+        val editorTyped = TextFontStyle.apply(typed, fontStyle)
+        // The editor must still end with the word as tracked; a moved caret or an app-side edit
+        // leaves it alone (the same check the space path makes before rewriting).
+        if (WordAtCaret.check(ic, editorTyped) == WordAtCaret.Match.OTHER_TEXT) return false
+        val editorCorrected = TextFontStyle.apply(commit.commit, fontStyle)
+        if (!WordAtCaret.replace(ic, editorTyped.length, editorCorrected)) return false
+
+        pendingTypedWord = null
+        pendingJoinerStem = null
+        contextTracker.clearCurrentWord()
+        vlog { "AUTOCORRECT before action: '$typed' → '${commit.commit}'" }
+
+        // Learn what was actually sent, and let it answer a swipe undo, exactly as a space would.
+        updateContext(commit.commit)
+        noteTypedWordCommitted(commit.commit, ic, editorInfo)?.let { deferSwipeOffer(it) }
+        return true
+    }
+
+    /**
      * W5 (learning-system audit 2026-09-26): send the typed-but-not-yet-learned word through
      * the ordinary learn funnel ([updateContext] → gated `addWordToContext`) and forget it.
      *
@@ -3157,9 +3210,14 @@ class SuggestionHandler(
      * branch: Enter / the IME action ([onEditorWordBoundary]), leaving the field
      * ([flushTypedWordOnFinishInput]) and a swipe that terminates manual typing. Every learn
      * gate still applies — the master pref, the per-field incognito flag (both inside the
-     * predictor's funnel) and password mode (here). No autocorrect runs: Enter/finish must not
-     * rewrite text, so the word is learned as typed, like a space-completed word autocorrect
-     * left alone.
+     * predictor's funnel) and password mode (here).
+     *
+     * This function never rewrites text, and neither does FINISH (closing the keyboard, leaving
+     * the field): both learn the word as it stands. ENTER and the IME action are corrected first,
+     * by [correctWordBeforeAction] — round 31 narrowed round 27's "Enter/finish must not rewrite"
+     * to its finish half, because a typo sent with the message is the one slip no space, delimiter
+     * or tap can reach. When that rewrite happened this function finds nothing pending and learns
+     * nothing: the corrected word was already learned.
      *
      * Cannot double-learn: [pendingTypedWord] is cleared by every path that learned or replaced
      * the word, and the flush requires it to still equal the tracker's current word (a cursor
@@ -3224,6 +3282,9 @@ class SuggestionHandler(
     }
 
     override fun onEditorWordBoundary(ic: InputConnection?) {
+        // Enter and the IME action end the sentence the user is writing, not the session: the word
+        // they are about to send gets the correction a space or a bracket would have given it.
+        correctWordBeforeAction(ic)
         flushPendingTypedWord(ic)
         predictionCoordinator.getWordPredictor()?.onSentenceBoundary()
         // Swipe corrections resolved here are recorded; the offer is not shown now (the editor is
