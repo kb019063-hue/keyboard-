@@ -40,10 +40,12 @@ class SpaceCommitWiringTest {
     }
 
     @Test
-    fun theSpacePathCommitsWhatTheResolverDecided() {
+    fun theWordFinishingPathCommitsWhatTheResolverDecided() {
         val source = handler()
-        // The space branch asks the resolver for the word it just completed…
-        assertThat(source).contains("val spaceCommit = if (text == \" \") {")
+        // The branch asks the resolver for the word the character just finished — the space bar, or
+        // the punctuation CommitTrigger accepts (round 27: `tbe(` used to skip this entirely,
+        // because the gate was the literal `text == " "`).
+        assertThat(source).contains("val spaceCommit = if (CommitTrigger.mayCarryCorrection(text)) {")
         assertThat(source).contains(
             "resolveSpaceCommit(completedWord, inTermuxApp, stemUnmerged) { inNonProseToken }"
         )

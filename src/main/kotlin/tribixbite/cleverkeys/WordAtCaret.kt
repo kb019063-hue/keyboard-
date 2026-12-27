@@ -1,6 +1,7 @@
 package tribixbite.cleverkeys
 
 import android.view.inputmethod.InputConnection
+import tribixbite.cleverkeys.autocorrect.CommitTrigger
 
 /**
  * What stands before the caret, checked before a word there is deleted or replaced.
@@ -46,6 +47,19 @@ internal object WordAtCaret {
             withSpace && match(before, word) == Match.MATCHES -> word.length
             else -> null
         }
+    }
+
+    /**
+     * [deletionOf] for a correction carried by punctuation instead of a space (`the(` — round 27).
+     *
+     * Returns how many characters to delete and the character to put back, or null when the text
+     * in front of the caret is not exactly [word] followed by a correction-carrying punctuation
+     * character.
+     */
+    fun deletionOfWordBeforePunctuation(ic: InputConnection, word: String): Pair<Int, Char>? {
+        val before = read(ic, word.length + 1)
+        val closing = CommitTrigger.closingTriggerOf(before, word) ?: return null
+        return (word.length + 1) to closing
     }
 
     /**

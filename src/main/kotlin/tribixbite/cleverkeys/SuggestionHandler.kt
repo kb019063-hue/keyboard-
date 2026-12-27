@@ -15,6 +15,7 @@ import tribixbite.cleverkeys.autocorrect.AutocorrectContextGuard
 import tribixbite.cleverkeys.autocorrect.AutocorrectMemo
 import tribixbite.cleverkeys.autocorrect.AutocorrectTuning
 import tribixbite.cleverkeys.autocorrect.BarHighlightPlanner
+import tribixbite.cleverkeys.autocorrect.CommitTrigger
 import tribixbite.cleverkeys.autocorrect.SpaceCommit
 import tribixbite.cleverkeys.autocorrect.SpaceCommitResolver
 import tribixbite.cleverkeys.swipe.SwipeContextRescorer
@@ -3001,12 +3002,29 @@ class SuggestionHandler(
                 val fontStyle = activeTextFontStyle(editorInfo)
                 val editorCorrected = TextFontStyle.apply(correctedWord, fontStyle)
                 val editorTapped = TextFontStyle.apply(tappedWord, fontStyle)
-                val deleteCount = WordAtCaret.deletionOf(inputConnection, editorCorrected, withSpace = true)
+                var deleteCount = WordAtCaret.deletionOf(inputConnection, editorCorrected, withSpace = true)
                     ?: if (editorCorrected != correctedWord) {
                         WordAtCaret.deletionOf(inputConnection, correctedWord, withSpace = true)
                     } else {
                         null
                     }
+                // Round 27: the correction may have been carried by punctuation rather than by a
+                // space (`the(`), in which case the word is closed by that character and must be
+                // put back with it — otherwise this undo tile would do nothing at all.
+                var trailing = " "
+                if (deleteCount == null) {
+                    val closedByPunctuation = WordAtCaret.deletionOfWordBeforePunctuation(
+                        inputConnection, editorCorrected,
+                    ) ?: if (editorCorrected != correctedWord) {
+                        WordAtCaret.deletionOfWordBeforePunctuation(inputConnection, correctedWord)
+                    } else {
+                        null
+                    }
+                    if (closedByPunctuation != null) {
+                        deleteCount = closedByPunctuation.first
+                        trailing = closedByPunctuation.second.toString()
+                    }
+                }
                 if (deleteCount == null) {
                     // The correction is no longer before the caret: nothing here to undo.
                     vlog { "AUTOCORRECT UNDO: other text at the caret, nothing written" }
@@ -3017,7 +3035,7 @@ class SuggestionHandler(
                     suggestionBar?.clearSuggestions()
                     return
                 }
-                WordAtCaret.replace(inputConnection, deleteCount, "$editorTapped ")
+                WordAtCaret.replace(inputConnection, deleteCount, "$editorTapped$trailing")
             }
 
             // Learning rollback (2026-08-06): the REJECTED correction was already
@@ -3379,19 +3397,25 @@ class SuggestionHandler(
                         AutocorrectContextGuard.isNonProseContext(ic?.getTextBeforeCursor(72, 0))
                     }
 
-                    // What space commits — the SAME decision the bar highlighted for this word
-                    // (2026-10-11), reusing the bar's memoized correction when it is still valid.
-                    // Issue #72 I-word capitalization comes first (works even with autocorrect
-                    // off); autocorrect is skipped in terminals, non-prose tokens and joiner
-                    // fragments. Only a space triggers either.
+                    // What the character that just finished this word commits — the SAME decision
+                    // the bar highlighted for it (2026-10-11), reusing the bar's memoized
+                    // correction when it is still valid. Issue #72 I-word capitalization comes
+                    // first (works even with autocorrect off); autocorrect is skipped in
+                    // terminals, non-prose tokens and joiner fragments.
+                    //
+                    // The trigger is the space bar OR the punctuation that also ends a word
+                    // (`(` `.` `,` `!` …; see [CommitTrigger]) — typing `tbe(` used to leave
+                    // `tbe(` because only a space asked the question. Either way the character is
+                    // already in the field and must be put back unchanged after the correction.
                     val fontStyle = activeTextFontStyle(editorInfo)
                     val editorCompleted = TextFontStyle.apply(completedWord, fontStyle)
-                    val spaceCommit = if (text == " ") {
+                    val spaceCommit = if (CommitTrigger.mayCarryCorrection(text)) {
                         val resolved = resolveSpaceCommit(completedWord, inTermuxApp, stemUnmerged) { inNonProseToken }
-                        // Both rewrites delete the word and its space. If the app changed the text
-                        // meanwhile, that would delete something else: leave it as it is.
+                        // Both rewrites delete the word and the character after it. If the app
+                        // changed the text meanwhile, that would delete something else: leave it.
                         if (resolved.kind != SpaceCommit.Kind.KEEP && ic != null &&
-                            WordAtCaret.check(ic, "$editorCompleted ") == WordAtCaret.Match.OTHER_TEXT
+                            WordAtCaret.check(ic, CommitTrigger.replaceWith(editorCompleted, text)) ==
+                            WordAtCaret.Match.OTHER_TEXT
                         ) {
                             SpaceCommit(SpaceCommit.Kind.KEEP, completedWord)
                         } else {
@@ -3401,12 +3425,27 @@ class SuggestionHandler(
                         SpaceCommit(SpaceCommit.Kind.KEEP, completedWord)
                     }
 
+                    // A sentence-final trigger ends the sentence whether or not the word is being
+                    // rewritten: both rewrites below return here, before the bookkeeping at the end
+                    // of this branch would have told the predictor (audit §4.6 — no bigram across a
+                    // sentence end). Space and the other delimiters end nothing.
+                    val noteSentenceEndIfFinal = {
+                        if (text.length == 1 && (text[0] == '.' || text[0] == '?' || text[0] == '!')) {
+                            predictionCoordinator.getWordPredictor()?.onSentenceBoundary()
+                        }
+                    }
+
                     if (spaceCommit.kind == SpaceCommit.Kind.CAPITALIZE_I) {
                         val capitalizedWord = spaceCommit.commit
                         val editorCapitalized = TextFontStyle.apply(capitalizedWord, fontStyle)
                         ic?.let { inputConnection ->
-                            // Replace the typed word + space (already committed)
-                            WordAtCaret.replace(inputConnection, editorCompleted.length + 1, "$editorCapitalized ")
+                            // Replace the typed word + the character already committed after it
+                            WordAtCaret.replace(
+                                inputConnection,
+                                editorCompleted.length + 1,
+                                CommitTrigger.replaceWith(editorCapitalized, text),
+                            )
+                            noteSentenceEndIfFinal()
                             if (typedThisSession) updateContext(capitalizedWord)
                             noteTypedWordCommitted(capitalizedWord, inputConnection, editorInfo)
                                 ?.let { deferSwipeOffer(it) }
@@ -3426,21 +3465,26 @@ class SuggestionHandler(
                         ic?.let { inputConnection ->
                             // At this point:
                             // - The typed word "thid" has been committed via KeyEventHandler.send_text()
-                            // - The space " " has ALSO been committed via handle_text_typed(" ")
-                            // - Editor contains "thid "
-                            // - We need to delete both the word AND the space, then insert corrected word + space
+                            // - The character that finished it (" " or "(" etc.) has ALSO been
+                            //   committed via handle_text_typed(...)
+                            // - Editor contains "thid " or "thid("
+                            // - Delete the word AND that character, then insert the corrected word
+                            //   followed by the SAME character.
 
-                            // Replace the typed word + space with the corrected word and its space, the
+                            // Replace the typed word + trigger with the corrected word + trigger, the
                             // typed word offered back through the editor's Replace popup.
                             WordAtCaret.replace(
                                 inputConnection,
                                 editorCompleted.length + 1,
                                 withSuggestionSpan(
-                                    "$editorCorrected ", correctedWord, listOf(completedWord), editorInfo,
+                                    CommitTrigger.replaceWith(editorCorrected, text),
+                                    correctedWord, listOf(completedWord), editorInfo,
                                     excluded = isPasswordMode || SuggestionBar.isPasswordField(editorInfo) ||
                                         fontStyle != TextFontStyle.Style.NORMAL,
                                 ),
                             )
+
+                            noteSentenceEndIfFinal()
 
                             // Update context with corrected word (learn-once: typed words only)
                             if (typedThisSession) updateContext(correctedWord)
@@ -3458,7 +3502,7 @@ class SuggestionHandler(
                             contextTracker.setLastCommitSource(PredictionSource.AUTOCORRECT)
                             contextTracker.setLastAutocorrectOriginalWord(completedWord)
 
-                            vlog { "AUTOCORRECT: '$completedWord' → '$correctedWord' (tracking for undo)" }
+                            vlog { "AUTOCORRECT on '$text': '$completedWord' → '$correctedWord' (tracking for undo)" }
 
                             // v1.2.6 FIX: Cancel pending prediction task and set flag to prevent overwriting
                             predictionTasks.cancelCurrent()

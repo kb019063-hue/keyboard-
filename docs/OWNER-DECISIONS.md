@@ -192,6 +192,9 @@ notice (`anr first-dialog`).
 - Suggestion strip spacing (2026-11-25): [`SUGGESTION-STRIP-2026-11-25.md`](SUGGESTION-STRIP-2026-11-25.md).
 - One row above the keys, no pill, dividers, circular mic (2026-11-25, owner's Gboard
   comparison): [`SUGGESTION-ROW-2026-11-25.md`](SUGGESTION-ROW-2026-11-25.md).
+- Autocorrect at a boundary — a word finished by punctuation corrects like one finished by
+  space (2026-12-22, owner: "if I type a single delimiter like a bracket, it fixes it too"):
+  [`AUTOCORRECT-ON-DELIMITER-2026-12-22-R27.md`](AUTOCORRECT-ON-DELIMITER-2026-12-22-R27.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner
