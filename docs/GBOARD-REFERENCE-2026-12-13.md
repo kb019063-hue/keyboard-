@@ -1,6 +1,6 @@
 # Gboard reference and difference map
 
-**Public research as of 13 December 2026 (gap audit expanded 25 December 2026), compared with this repository's keyboard.**
+**Public research as of 13 December 2026 (gap audit expanded 25 December 2026; updated 27 December 2026 with a practical usefulness ranking), compared with this repository's keyboard.**
 
 > **Scope.** This document maps Gboard's current consumer-facing behaviour and contrasts it with
 > **Mr. Brown's Keyboard** — the Android IME in this repository. It is a research reference, not a
@@ -11,6 +11,12 @@
 > not (editing tools, autofill panel, OCR, stylus/Morse/physical-keyboard modes, emoji/media
 > features, and newer 2025–2026 toggles), and corrects a few repository-side details verified
 > directly against `src/main/`.
+>
+> The 27 December 2026 update adds late-2026 Gboard findings (emoji fast-access row, emoji-size
+> `+` half-steps & live preview, clipboard strip dismiss `×` button & formatted-vs-plain paste
+> chips in beta teardowns, Rambler's beta voice-correction list, and slide-and-release layer keys),
+> refreshes fork status through commit `fdd7a33` (PR #114–#147), and adds **§5.11**, which ranks
+> *only* the Gboard differences that are genuinely useful and fit an offline-first keyboard.
 >
 > The comparison baseline is this repository, not the Gboard installation on the owner's phone.
 > The owner's Gboard screenshots are useful visual references (see [`docs/OWNER-DECISIONS.md`](OWNER-DECISIONS.md)),
@@ -78,16 +84,18 @@
     Android 17 devices in December 2026). Pixel-level differences against an old screenshot are
     not necessarily regressions in either product.
 
-11. **Beyond headline AI, Gboard's practical lead is in editing, input modes and OS integration.**
-    The 25 December 2026 audit identified dozens of non-AI Gboard features absent from this fork —
-    including keyboard-managed Undo/Redo, sentence-level tap-to-undo autocorrect, a dedicated Text
-    Editing D-pad pane, personal-dictionary text-expansion shortcuts, Smart Compose, Grammar check,
-    a system `SpellCheckerService`, Scan Text OCR, Autofill with Google browsing, stylus
-    handwriting in text fields, Morse Code, a minimisable Voice Toolbar, a physical-keyboard
-    floating toolbar, clipboard chips in the suggestion strip, Emoji Kitchen, inline emoji
-    suggestions, cloud GIF search, and interactive drag-to-resize/reposition controls. See §3.9
-    and §5.10 for the grouped breakdown — and for the list of features people assume are missing
-    here that the fork *already* implements.
+11. **Beyond headline AI, Gboard's practical lead is in small everyday typing helpers.**
+    The 25–27 December 2026 audits closed several high-profile gaps here — the Text Editing D-pad
+    pane (PR #119), Shift-tap case cycling (PR #126), the 5–9/row emoji-size slider (PR #137),
+    punctuation-triggered autocorrect (PR #142), and space-dropped word splitting (PR #147). What
+    remains genuinely *useful* in daily typing (without abandoning offline privacy) is a shorter,
+    actionable list: personal-dictionary text-expansion shortcuts (`SHORTCUT`), clipboard
+    quick-paste chips in the suggestion strip (with dismiss `×` and formatted-vs-plain paste in
+    Gboard 18.0/18.8 betas), auto-space after punctuation, an emoji fast-access row, curated inline
+    emoji suggestions, auto-switch to letters after apostrophes, hide comma/period toggles,
+    keyboard-managed Undo/Redo, sentence-level tap-to-undo autocorrect, and a system
+    `SpellCheckerService`. See **§5.10** for the full map and **§5.11** for the practical priority
+    ranking.
 
 ---
 
@@ -691,38 +699,89 @@ Every item below was checked against this repository (`AndroidManifest.xml`, `Co
 **D. Typing, editing and suggestion conveniences**
 - **Keyboard-managed Undo / Redo history** (Gboard 15.0+; the fork's `undo`/`redo` commands emit `Ctrl+Z`/`Ctrl+Y` and therefore depend on the host app implementing undo)
 - **Sentence-level tap-to-undo auto-corrections** (Gboard Oct 2025 highlights every autocorrected word for later reversion; the fork supports immediate backspace-to-undo and reverting the *most recent* autocorrection only)
-- **Dedicated Text Editing D-pad pane** — *implemented 2026-12-25*: opened from the Tools panel (`TextEditPanel.kt` / `TextEditPanelView.kt`); 3×3 directional pad (`Undo` / `▲` / `Select All`, `◄` / `Select` toggle / `►`, `Home` / `▼` / `End`) plus a bottom `Cut` / `Copy` / `Paste` / `Backspace` strip with hold-to-repeat on arrows and backspace.
-- **Personal dictionary text-expansion shortcuts** (`UserDictionary.Words.SHORTCUT`, e.g. `@@` → email; `UserDictionaryObserver.kt` queries only `WORD` and `FREQUENCY`)
+- **Dedicated Text Editing D-pad pane** — *implemented 2026-12-25* (PR #119): opened from the Tools panel (`TextEditPanel.kt` / `TextEditPanelView.kt`); 3×3 directional pad (`Undo` / `▲` / `Select All`, `◄` / `Select` toggle / `►`, `Home` / `▼` / `End`) plus a bottom `Cut` / `Copy` / `Paste` / `Backspace` strip with hold-to-repeat on arrows and backspace.
+- **Personal dictionary text-expansion shortcuts** (`UserDictionary.Words.SHORTCUT`, e.g. `@@` → email, `omw` → *"On my way"*; `UserDictionaryObserver.kt` and `UserDictionaryWords.kt` query only `WORD` and `FREQUENCY`)
 - **Smart Compose** (whole-phrase/sentence grey inline completion) & **Grammar check**
 - **Don't suggest offensive words** / voice **Block offensive words** toggles
-- **Inline emoji suggestions while typing** (e.g. typing *coffee* suggests ☕ in the strip)
+- **Inline emoji suggestions while typing** (e.g. typing *coffee* suggests ☕ in the strip; requires a curated/filtered keyword table rather than raw `emoji_keywords.tsv`, whose first entries for common words include noisy/emoticon matches)
+- **Emoji fast-access row** (optional compact strip above the top keys showing popular and recently used emoji without opening the full emoji pane)
 - **Auto-space after punctuation** (the fork has `SmartAutoSpace` around *suggestions* and *closing punctuation*, not general auto-space after typing `.` or `,`)
-- **Auto-switch back to letters after apostrophe** (Gboard 16.7)
-- **Clipboard quick-paste chips** directly in the suggestion strip (recently copied text, images and screenshots; the fork opens its full-height clipboard pane instead)
-- **Flick-down on top row for numbers** (Gboard 16.2; the fork uses 8-way short swipes and hold-to-select popovers instead)
+- **Auto-switch back to letters after apostrophe** (Gboard 16.7 stable, Feb 2026; default-on toggle under *Settings → Preferences → Shortcuts* so contractions like `don't` resume letters right after `'`)
+- **Clipboard quick-paste chips directly in the suggestion strip** (recently copied text, images and screenshots; the fork opens its full-height clipboard pane instead). Two late-2026 Gboard beta additions spotted in APK teardowns: a **dismiss `×` button** on clipboard/undo/redo strip chips (`18.0.3` beta, Aug 2026) and **dual paste chips** for the latest clip — preserving formatting vs plain-text `T/` (`18.8.0.10` beta, Nov 2026).
+- **Flick-down on top row for numbers + sensitivity slider** (Gboard 16.2, Oct 2025: 5-step sensitivity from Low to High; the fork uses 8-way short swipes with min/max distance sliders and hold-to-select popovers instead)
+- **Slide-and-release from `?123` / `Shift`** (press and hold the layer key, slide onto one symbol or capital, and release to insert and snap straight back to letters)
 
 **E. Visual and layout customisation**
 - **Theme background / custom photo images** (also recorded in [`HELIBOARD-GAP-ANALYSIS.md`](HELIBOARD-GAP-ANALYSIS.md))
-- **Emoji size / row-density slider** — *implemented 2026-12-27*: Appearance → **Emoji Grid Size** slider (5–9 per row, default 8) backed by `EmojiGridDensity.kt`, scaling glyph size, cell height, padding, and kaomoji size to the grid width.
+- **Emoji size / row-density slider** — *implemented 2026-12-27* (PR #137): Appearance → **Emoji Grid Size** slider (5–9 per row, default 8) backed by `EmojiGridDensity.kt`, scaling glyph size, cell height, padding, and kaomoji size to the grid width. *Remaining Gboard polish:* `18.0.3` beta also offers intermediate `"+"` steps (`8+`, `7+` — larger glyph at the same column count) and a live preview above the slider.
 - **Hide comma / hide period** bottom-row toggles (Gboard 16.0+)
-- **Interactive drag-to-resize & vertical reposition handle** (lift keyboard above the bottom edge for thumb reach; the fork configures height via Settings sliders, and only has a width-resize corner knob in floating mode)
+- **Interactive drag-to-resize & reposition handle** (lift keyboard above the bottom edge for thumb reach; the fork configures height via Settings sliders, and only has a width-resize corner knob in floating mode)
 - **In-keyboard drag-and-drop toolbar customiser** (the fork lets you configure up to 12 buttons in Settings instead of dragging on the keyboard)
-- **Shift-tap case cycling** on selected text — *implemented 2026-12-26*: tapping Shift standalone with cased text selected cycles lower → Title → UPPER → lower via `CaseCycle` and `KeyEventHandler.cycleCase()`, keeping the text selected for repeated taps; chords (Shift + letter/arrow), digits/punctuation selections, inline fields, and terminal editors keep normal Shift behaviour.
+- **Shift-tap case cycling** on selected text — *implemented 2026-12-26* (PR #126): tapping Shift standalone with cased text selected cycles lower → Title → UPPER → lower via `CaseCycle` and `KeyEventHandler.cycleCase()`, keeping the text selected for repeated taps; chords (Shift + letter/arrow, including rollover chords where Shift lifts first), password fields, selections over 65,536 chars, digits/punctuation selections, unreadable editors, inline fields, and terminal editors keep normal Shift behaviour.
 
 **Not actually gaps — already present in this fork (verified in source)**
 Because Gboard feature lists frequently assume third-party forks lack these, it is worth stating explicitly that this repository *already* ships:
+- **Persistent number row** — **ON by default** here (`Defaults.NUMBER_ROW = "no_symbols"`), whereas Gboard hides it by default
 - **Inline Autofill suggestions (API 30+)** (`CleverKeysService.onCreateInlineSuggestionsRequest` / `onInlineSuggestionsResponse` + `autofill/InlineAutofillUtils.kt`)
 - **Double-space to period** (`Defaults.DOUBLE_SPACE_TO_PERIOD = true`, 500 ms threshold)
 - **Backspace undo autocorrect** (`Defaults.BACKSPACE_UNDO_AUTOCORRECT = true`) & **swipe-delete undo**
-- **Case cycling** (`CaseCycle.kt` + `case_cycle` command: lower → Title → UPPER, locale-aware)
+- **Autocorrect on punctuation & space-dropped word splitting** (PR #142 round 27 & PR #147 round 29, 2026-12-27)
+- **Case cycling** (`CaseCycle.kt`, `case_cycle` command & standalone Shift-tap on selection, PR #126)
 - **Independent key label / font scaling** (`character_size` 0.5–2.0× and `secondary_label_size_scale`)
+- **Emoji Grid Size slider (5–9 per row)** (`EmojiGridDensity.kt`, PR #137, 2026-12-27)
 - **Key border toggle** (`border_config`)
 - **Per-orientation & foldable height preferences** (`KeyboardHeightPrefs`: portrait, landscape, unfolded portrait, unfolded landscape)
 - **Emoji search, recents, skin tones & kaomoji/ASCII emoticons** (`emoji_pane.xml`, `EmojiGridView.kt`)
 - **Offline GIF picker** (search & categories over user-imported local ZIP packs via `GifPackManager`)
 - **Smart auto-space around suggestions & closing punctuation** (`SmartAutoSpace.kt`)
-- **Customisable toolbar** (default 7 commands, configurable up to **12** in Settings via `ToolbarConfig`, not capped at 7)
+- **Continuous voice dictation with generous silence hints** (PR #120, 2026-12-26)
+- **Customisable toolbar** (default 7 commands, configurable up to **12** in Settings via `ToolbarConfig`, not capped at 7) + **Tools & Mic visible on empty suggestion strip** (PR #116)
+- **Tools UI Style Designer** (5 presets, active colors, surface/shape/density controls & live preview via `MoreToolsPanelStyle.kt` / `ToolsStyleDialog.kt`, PR #132)
+- **Unicode Fonts tool** (30 offline Unicode styles, PR #114 + PR #138)
 - **Individual editing/navigation commands** (`undo`, `redo`, `cursor_*`, `word_left`/`word_right`, `select_word`, `select_line`, `copy`, `cut`, `paste`, `pasteAsPlainText`, `home`, `end`, `case_cycle` — 247 commands in `CommandRegistry`)
+
+### 5.11 What Gboard does differently that is actually useful here (ranked, added 27 December 2026)
+
+Filtering out Pixel-exclusive AI, cloud services, and deliberate design divergences (like 1-hour
+clipboard expiry or Gboard's hidden-by-default number row) leaves the **practical, offline-friendly**
+Gboard differences that genuinely speed up everyday typing. Grouped by real-world payoff:
+
+**Tier 1 — High daily payoff, clean offline fit**
+
+| Gboard feature | Why it actually helps | Effort / risk in this fork |
+|---|---|---|
+| **Personal dictionary text-expansion shortcuts (`SHORTCUT`)** | Turn `@@` → email, `addr` → street address, `omw` → *"On my way"* in any app — faster and more reliable than re-typing or pinning | **Low–medium.** `UserDictionaryObserver.kt` and `UserDictionaryWords.kt` already query the provider; add `SHORTCUT` column + exact-trigger suggestion chip |
+| **Clipboard quick-paste chip in suggestion strip (+ `×` dismiss)** | Paste a 2FA code, link, or copied address in **1 tap** without opening the full clipboard pane; Gboard's `18.0.3` beta `×` dismiss button solves the #1 annoyance (stale chips blocking suggestions) | **Medium.** Needs careful privacy gating (respect `IS_SENSITIVE`, password fields, incognito) and strip layout handling |
+| **Auto-switch back to letters after apostrophe** *(Gboard 16.7)* | Typing `don't`, `I'm`, `it's` from `?123` stops needing a manual tap back to letters — small friction hit dozens of times a day | **Low.** Tiny opt-out toggle in the layer-switch handler; minimal risk |
+| **Auto-space after punctuation** | Eliminates manual space taps after `,`, `.`, `!`, `?`, `:`, `;` while typing fast | **Low–medium.** Must skip decimals (`3.14`), URLs (`example.com`), ellipses (`...`), and emails |
+| **Hide comma / hide period toggles** *(Gboard 16.0+)* | Widens the spacebar and removes the classic accidental-period-instead-of-space typo (`hello.world`) | **Low.** Layout bottom-row flag + Settings switches |
+
+**Tier 2 — Very useful, slightly bigger lift**
+
+| Gboard feature | Why it actually helps | Effort / risk in this fork |
+|---|---|---|
+| **Emoji fast-access row** | One-tap access to recent/favourite emoji right above the letters — beats opening the emoji pane for single-emoji replies | **Medium.** Optional collapsible strip row; must respect height/incognito prefs |
+| **Curated inline emoji suggestions** | Typing `coffee` or `thanks` offers ☕ / 🙏 inline in the strip | **Medium.** Needs a clean curated keyword map (raw `emoji_keywords.tsv` has noisy/emoticon first hits for common words) |
+| **Keyboard-managed Undo / Redo history** *(Gboard 15.0+)* | Works reliably even in apps/WebViews where `Ctrl+Z` / `Ctrl+Y` is a silent no-op | **Medium–high.** Local edit stack synced carefully with `InputConnection` mutations and password/incognito guards |
+| **Sentence-level tap-to-undo autocorrect** *(Gboard Oct 2025)* | Catch a wrong autocorrect two words back and revert it in one tap instead of backspacing the whole clause | **Medium–high.** Needs tracking replaced spans and clearing on cursor jumps / app switches |
+| **Dual formatted / plain-text paste chips** *(Gboard `18.8.0.10` beta teardown)* | Choose keeping bold/italics vs stripping formatting (`T/`) directly in the strip for the newest clip | **Low** *once* quick-paste chips exist (the fork already has deterministic plain-text paste) |
+| **Slide-and-release from `?123` / `Shift`** | Hold `?123`, drag to one symbol, release → types it and returns to letters immediately | **Medium.** Touch-pointer state change in `Pointers.kt`; verify no conflicts with rollover chords and short swipes |
+
+**Tier 3 — Nice-to-have polish or narrow audience**
+
+| Gboard feature | Why it helps | Why it ranks lower |
+|---|---|---|
+| **Emoji size `"+"` half-steps & live preview** *(Gboard `18.0.3` beta)* | Fine-tunes glyph scale (`8+`, `7+`) without changing columns, plus instant visual feedback in Settings | Incremental polish on top of PR #137 (`5–9` columns) |
+| **Interactive drag-to-resize & vertical lift handle** | Quick on-keyboard height/lift tweaking for thumb reach without opening Settings | 4 foldable-aware height sliders + floating width knob already cover most cases |
+| **System `SpellCheckerService`** | Red underlines inside other apps with zero cloud access | Useful, though broader OS-integration surface and maintenance |
+| **Offline dictation correction list** *(inspired by Rambler `18.6.3.10` beta)* | Remember manual fixes to names/jargon after dictating (no contacts permission needed) | Only helps voice users; depends on post-dictation replacement flow |
+| **Flick-down sensitivity slider** | Tune how aggressively downward drags trigger top-row numbers | Fork already offers 8-way short swipes + min/max distance sliders + hold popovers |
+
+**Deliberately NOT worth chasing (either worse UX or violates offline/privacy goals)**
+- **1-hour (or 24-hour beta) clipboard auto-expiry** — the fork's unlimited archive with tags, to-dos, regex search, and export/import is strictly stronger for users who keep snippets.
+- **Hidden-by-default number row** — this fork's default-on number row is already faster for mixed alphanumeric typing.
+- **Cloud/AI-gated features** (Writing tools, Personalized suggestions, Proactive Assistance, Rambler cloud cleanup, Sign-to-text, cloud Translate, cloud GIF search, Emoji Kitchen, Pixel Studio) — require network access, Google services, or flagship-only hardware.
+- **Extra invasive permissions** (OCR `CAMERA`, `READ_CONTACTS` for contact names/voice, media read for auto-saving screenshots) — conflict with the fork's minimal-permission posture.
 
 ---
 
@@ -752,7 +811,7 @@ Because Gboard feature lists frequently assume third-party forks lack these, it 
 | **Dictionary & predictions** | Text-expansion shortcuts (`SHORTCUT`), Smart Compose, Grammar check, Suggest Contacts, offensive-word filter, system `SpellCheckerService` | Local lexicon, bigrams, `UserDictionary` words/frequencies only (no `SHORTCUT`), no contacts/grammar/spell-checker service | Gboard integrates deeper with OS services and phrase-level rewriting. |
 | **Autofill** | Inline chips + dedicated *Autofill with Google* browser panel (passwords & cards) | Inline chips only (API 30+ `InlineAutofillUtils`) | Fork lacks an on-demand credential/card browser panel. |
 | **OCR & extra input** | Scan Text (camera OCR), stylus "Write in text fields", Morse Code, physical-keyboard toolbar, minimisable Voice Toolbar | None (no `CAMERA` permission; no stylus ink, Morse, or voice/hardware mini-toolbars) | Major accessibility and hardware-input gaps outside tap/glide/voice. |
-| **Emoji & GIFs** | Emoji search, inline emoji suggestions, Emoji Kitchen, stickers/Pixel Studio, 3D emoji (Android 17), cloud GIF search, emoji-size slider | Emoji search, recents, skin tones, kaomoji group; local offline GIF ZIP packs; configurable emoji grid density (5–9/row) | Gboard is a cloud media ecosystem; fork is fully local. |
+| **Emoji & GIFs** | Emoji search, emoji fast-access row, inline emoji suggestions, Emoji Kitchen, stickers/Pixel Studio, 3D emoji (Android 17), cloud GIF search, emoji-size slider (5–9 + `+` steps, live preview) | Emoji search, recents, skin tones, kaomoji group; local offline GIF ZIP packs; configurable emoji grid density (5–9/row); no fast-access row or inline emoji suggestions | Gboard is a cloud media ecosystem + faster inline emoji; fork is fully local. |
 | **Appearance & chrome** | Font size (85–200%), emoji size (5–9/row), drag-to-resize & reposition, hide comma/period, drag-and-drop toolbar (up to 5 visible), M3 Expressive pills | `character_size` (0.5–2.0×), emoji grid density (5–9/row), 4 height sliders (foldable-aware), key borders, Settings-configured toolbar (7 default, up to 12) | Both scale text, emoji density & height; Gboard adds in-keyboard resizing & row-key toggles. |
 | **Language coverage** | 916 Android language varieties; feature support varies | ~23 UI locales; 89 XML layouts | Counts measure different things; do not compare directly. |
 | **Update cadence** | Frequent stable releases; public beta | CI builds on push; rolling debug release | Gboard's cadence is consumer-grade; the fork's is development-grade. |
@@ -1017,6 +1076,35 @@ text rather than averaged away. All URLs were accessed on 13 December 2026.
     specific Samsung/Motorola models.
     <https://www.techidea.net/december-android-drop-features-explained/>
 
+#### Additional sources consulted for the 27 December 2026 practical research update
+
+52. **MakeUseOf — Gboard settings Google leaves off (13 Nov 2026).** Number row, emoji fast-access
+    row, clipboard auto-delete/screenshots, Autofill, and personal-dictionary shortcuts.
+    <https://www.makeuseof.com/change-these-gboard-settings-android/>
+53. **MakeUseOf — Samsung Keyboard vs Gboard (14 Nov 2026).** Emoji fast-access row, flick-key
+    sensitivity scale (Low to High), Shift-tap case cycling, and gesture delete in practice.
+    <https://www.makeuseof.com/samsung-keyboard-vs-gboard/>
+54. **Android Authority — Gboard settings & replaced apps (25 Sep / 23 Oct 2026).** Number row,
+    touch-and-hold symbols, personal-dictionary text-expansion shortcuts, and 5-icon toolbar edit.
+    <https://www.androidauthority.com/gboard-settings-i-always-change-3723138/>
+    <https://www.androidauthority.com/replaced-popular-android-apps-with-gboard-features-3713524/>
+55. **PhoneArena & NewsBytes — Auto-switch after apostrophes (Jan–Feb 2026).** Testing in Gboard
+    16.6 beta and default-on stable rollout in 16.7 under *Preferences → Shortcuts*.
+    <https://www.phonearena.com/news/typing-on-android-is-about-to-get-faster-with-this-gboard-update_id177627>
+    <https://www.newsbytesapp.com/news/science/gboard-s-latest-update-introduces-auto-switch-after-apostrophes/story>
+56. **Android Authority — Dismiss button for clipboard suggestions (18 Aug 2026, APK teardown).**
+    Cross icon spotted in Gboard `18.0.3` beta to dismiss clipboard/undo/redo strip chips.
+    <https://www.androidauthority.com/gboard-clipboard-suggestions-dismiss-button-apk-teardown-3699618/>
+57. **PhoneArena — Dual formatted / plain-text paste chips & 24h clipboard (21 Nov 2026, beta).**
+    Gboard `18.8.0.10` beta formatted paste vs plain-text `T/` chip for the newest clipboard item.
+    <https://www.phonearena.com/news/gboard-for-android-to-receive-two-massive-upgrades_id185009>
+58. **Android Authority — Rambler voice correction list & contacts (5 Nov 2026, APK teardown).**
+    Unreleased Gboard `18.6.3.10` beta controls for learning voice corrections and import/export.
+    <https://www.androidauthority.com/gboard-rambler-corrected-words-contacts-apk-teardown-3732028/>
+59. **TheLeaker — Gboard speed tricks (9 Aug 2026).** Slide-and-release from `?123`/`Shift`,
+    spacebar cursor, gesture delete, and personal-dictionary shortcuts.
+    <https://theleaker.com/gboard-tricks-type-faster/>
+
 ### Repository sources used for comparison
 
 - [`README.md`](../README.md) — product positioning, offline claim, clipboard defaults, roadmap, licence.
@@ -1029,11 +1117,14 @@ text rather than averaged away. All URLs were accessed on 13 December 2026.
 - [`src/main/kotlin/tribixbite/cleverkeys/ToolbarConfig.kt`](../src/main/kotlin/tribixbite/cleverkeys/ToolbarConfig.kt) — 7 default buttons, `MAX_TOOLBAR_KEYS = 12`.
 - [`src/main/kotlin/tribixbite/cleverkeys/customization/CommandRegistry.kt`](../src/main/kotlin/tribixbite/cleverkeys/customization/CommandRegistry.kt) — 247 commands incl. `undo`, `redo`, `case_cycle`, cursor/selection/editing commands.
 - [`src/main/kotlin/tribixbite/cleverkeys/autofill/InlineAutofillUtils.kt`](../src/main/kotlin/tribixbite/cleverkeys/autofill/InlineAutofillUtils.kt) — API 30+ inline autofill chip support.
-- [`src/main/kotlin/tribixbite/cleverkeys/UserDictionaryObserver.kt`](../src/main/kotlin/tribixbite/cleverkeys/UserDictionaryObserver.kt) — queries `WORD` and `FREQUENCY` only (no `SHORTCUT`).
-- [`src/main/kotlin/tribixbite/cleverkeys/CaseCycle.kt`](../src/main/kotlin/tribixbite/cleverkeys/CaseCycle.kt) — lower → Title → UPPER command logic.
+- [`src/main/kotlin/tribixbite/cleverkeys/UserDictionaryObserver.kt`](../src/main/kotlin/tribixbite/cleverkeys/UserDictionaryObserver.kt) & [`UserDictionaryWords.kt`](../src/main/kotlin/tribixbite/cleverkeys/UserDictionaryWords.kt) — query `WORD` and `FREQUENCY` only (no `SHORTCUT`).
+- [`src/main/kotlin/tribixbite/cleverkeys/CaseCycle.kt`](../src/main/kotlin/tribixbite/cleverkeys/CaseCycle.kt) — lower → Title → UPPER command & Shift-tap selection logic (PR #126).
+- [`src/main/kotlin/tribixbite/cleverkeys/TextEditPanel.kt`](../src/main/kotlin/tribixbite/cleverkeys/TextEditPanel.kt) — dedicated Text Editing D-pad pane (PR #119).
+- [`src/main/kotlin/tribixbite/cleverkeys/MoreToolsPanelStyle.kt`](../src/main/kotlin/tribixbite/cleverkeys/MoreToolsPanelStyle.kt) — Tools UI Style Designer model & presets (PR #132).
+- [`src/main/kotlin/tribixbite/cleverkeys/TextFontStyle.kt`](../src/main/kotlin/tribixbite/cleverkeys/TextFontStyle.kt) — 30 offline Unicode font styles (PR #114, PR #138).
 - [`src/main/kotlin/tribixbite/cleverkeys/SmartAutoSpace.kt`](../src/main/kotlin/tribixbite/cleverkeys/SmartAutoSpace.kt) — leading-space suppression after openers & trailing-space swallowing before closers.
 - [`src/main/kotlin/tribixbite/cleverkeys/KeyboardHeightPrefs.kt`](../src/main/kotlin/tribixbite/cleverkeys/KeyboardHeightPrefs.kt) — 4 per-orientation/foldable height sliders.
-- [`src/main/kotlin/tribixbite/cleverkeys/emoji/EmojiGridView.kt`](../src/main/kotlin/tribixbite/cleverkeys/emoji/EmojiGridView.kt) & [`res/layout/emoji_pane.xml`](../res/layout/emoji_pane.xml) — search, skin tones, recents, kaomoji group, fixed `columnWidth="45sp"`.
+- [`src/main/kotlin/tribixbite/cleverkeys/emoji/EmojiGridView.kt`](../src/main/kotlin/tribixbite/cleverkeys/emoji/EmojiGridView.kt), [`EmojiGridDensity.kt`](../src/main/kotlin/tribixbite/cleverkeys/emoji/EmojiGridDensity.kt) & [`res/layout/emoji_pane.xml`](../res/layout/emoji_pane.xml) — search, skin tones, recents, kaomoji group, and configurable 5–9/row grid density (PR #137; XML keeps `columnWidth="45sp"` as fallback).
 - [`src/main/kotlin/tribixbite/cleverkeys/gif/GifPackManager.kt`](../src/main/kotlin/tribixbite/cleverkeys/gif/GifPackManager.kt) — offline local ZIP GIF packs.
 - [`AndroidManifest.xml`](../AndroidManifest.xml) — `INTERNET` permission and microphone handoff; confirms no `CAMERA`, `READ_CONTACTS`, or `SpellCheckerService`.
 - [`build.gradle`](../build.gradle) — versioning (`2.0.0`, `-dev.<sha>`) and build model.
@@ -1089,7 +1180,9 @@ not that the feature is necessarily better or worse.
 | Typing | Block / don't suggest offensive words toggle | Yes (separate typing & voice toggles) | No | Gboard-only |
 | Typing | Auto-space after punctuation | Yes | Partial (`SmartAutoSpace` handles suggestions & closers only) | Divergent |
 | Typing | Auto-switch to letters after apostrophe | Yes (16.7, Feb 2026) | No | Gboard-only |
-| Typing | Flick down on top row for numbers | Optional (16.2, Oct 2025) | No (uses 8-way short swipes & hold popovers) | Divergent |
+| Typing | Flick down on top row for numbers | Optional (16.2, Oct 2025; 5-step sensitivity) | No (uses 8-way short swipes & hold popovers) | Divergent |
+| Typing | Slide-and-release from `?123` / `Shift` | Yes | No | Gboard-only |
+| Typing | Autocorrect on punctuation & space-dropped splits | Yes | Yes, since 2026-12-27 (PR #142, PR #147) | Shared |
 | Editing | Dedicated Text Editing D-pad pane | Yes | Yes, since 2026-12-25 (`TextEditPanelView`, opened from Tools) | Shared |
 | Editing | Keyboard-managed Undo / Redo history | Yes (15.0+, Mar 2025) | No (`undo`/`redo` emit host-app `Ctrl+Z`/`Ctrl+Y`) | Divergent mechanism |
 | Editing | Case cycling (lower → Title → UPPER) | Tap Shift on selected text | Tap Shift on selected text (since 2026-12-26) & `case_cycle` command (`CaseCycle.kt`) | Shared |
@@ -1102,10 +1195,11 @@ not that the feature is necessarily better or worse.
 | Voice | Advanced punctuation and correction commands | Yes, device-dependent | Punctuation commands opt-in since 2026-12-17; correction commands not implemented | Shared subset; correction and formatting remain Gboard-only |
 | Voice | Gemini-powered cleanup of dictated speech (Rambler) | Yes, Pixel-first | No | Gboard-only |
 | Emoji / Media | Emoji search, recents, skin tones & kaomoji | Yes (kaomoji via Japanese/expression panel) | Yes (`emoji_pane.xml`, `EmojiGridView`) | Shared |
+| Emoji / Media | Emoji fast-access row (strip above keys) | Optional toggle | No | Gboard-only |
 | Emoji / Media | Inline emoji suggestions while typing | Yes | No | Gboard-only |
 | Emoji / Media | Emoji Kitchen, Pixel Studio stickers & 3D emoji | Yes (Android 17 for 3D emoji) | No | Gboard-only |
 | Emoji / Media | GIF search & picker | Cloud GIF search | Offline local ZIP packs (`GifPackManager`) | Deliberate architectural divergence |
-| Clipboard | Quick-paste chips in suggestion strip | Yes (text, images, screenshots) | No (opens full-height clipboard pane) | Divergent UX |
+| Clipboard | Quick-paste chips in suggestion strip | Yes (text, images, screenshots); `×` dismiss & dual formatted/`T/` paste in beta teardowns | No (opens full-height clipboard pane) | Divergent UX |
 | Clipboard | Pinning entries | Yes | Yes | Shared |
 | Clipboard | Tap to paste | Yes | Yes | Shared |
 | Clipboard | Long-press item actions | Yes | Yes; labelled in all 21 locales and limited to the current tab's actions since 2026-12-17 | Shared |
@@ -1124,7 +1218,7 @@ not that the feature is necessarily better or worse.
 | Customisation | Preset themes | Large curated gallery | 43 predefined themes | Shared category; breadth differs |
 | Customisation | Custom photo background | Yes | No | Gboard-only; recorded gap |
 | Customisation | Key borders & label/font size scaling | Yes (font size 85–200% in 16.0+) | Yes (`border_config`, `character_size` 0.5–2.0×) | Shared |
-| Customisation | Emoji size / row-density slider | Yes (beta 18.0.3: 5–9 per row) | Yes, since 2026-12-27 (5–9 per row, `EmojiGridDensity.kt`) | Shared |
+| Customisation | Emoji size / row-density slider | Yes (beta 18.0.3: 5–9 + `+` steps, live preview) | Yes, since 2026-12-27 (5–9 per row, `EmojiGridDensity.kt`; no `+` steps/preview) | Shared (minor polish gap) |
 | Customisation | Hide comma / period bottom-row toggles | Yes (16.0+, Oct 2025) | No | Gboard-only |
 | Customisation | Adjustable keyboard height | Yes (Settings + interactive Resize/reposition handle) | Yes (4 foldable-aware sliders; floating width knob only) | Shared; Gboard adds drag/lift handle |
 | Customisation | Toolbar customisation | Drag-and-drop in overflow sheet (up to 5 visible) | Settings list (7 default, up to 12 in `ToolbarConfig`) | Different UX and slot cap |
