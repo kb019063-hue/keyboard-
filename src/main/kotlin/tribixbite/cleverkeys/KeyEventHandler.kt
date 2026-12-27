@@ -1241,6 +1241,17 @@ class KeyEventHandler(
         }
     }
 
+    override fun onShiftTapWithSelection(): Boolean {
+        if (isInlineFieldActive() || isTerminalStyleEditor()) return false
+        val editor = recv.getCurrentEditorInfo()
+        if (editor != null && LearningGate.isPasswordInputType(editor.inputType)) return false
+        val conn = recv.getCurrentInputConnection() ?: return false
+        val selected = conn.getSelectedText(0)
+        if (selected.isNullOrEmpty() || selected.length > EditorTextWindowReader.MAX_SELECTION) return false
+        if (!CaseCycle.shouldCycleOnShiftTap(selected, caseLocale())) return false
+        return cycleCase(showFailureFeedback = false)
+    }
+
     /**
      * case_cycle: lower → Title → UPPER → lower ([CaseCycle]) of the selection, or else of the
      * word at or just before the cursor (`hello |` after a swipe's auto-space).
@@ -1253,28 +1264,34 @@ class KeyEventHandler(
      * feedback, in terminal-style editors (their text cannot be read or rewritten in place),
      * without readback, and — before this method — behind an inline field.
      */
-    private fun cycleCase() {
-        val conn = recv.getCurrentInputConnection() ?: return
+    private fun cycleCase(showFailureFeedback: Boolean = true): Boolean {
+        val conn = recv.getCurrentInputConnection() ?: return false
         val editor = recv.getCurrentEditorInfo()
         if (isTerminalStyleEditor()) {
-            showFeedback(R.string.dynamic_action_unavailable)
-            return
+            if (showFailureFeedback) showFeedback(R.string.dynamic_action_unavailable)
+            return false
         }
         val reach = EditorTextNavigation.WORD_REACH
         val window = EditorTextWindowReader.capture(conn, reach) ?: run {
-            showFeedback(R.string.dynamic_action_unavailable)
-            return
+            if (showFailureFeedback) showFeedback(R.string.dynamic_action_unavailable)
+            return false
         }
         val target = when (val plan = EditorTextNavigation.caseTarget(window)) {
             is EditorTextNavigation.Plan.Select -> plan
-            EditorTextNavigation.Plan.NoTarget -> { showFeedback(R.string.keyboard_text_menu_no_word); return }
-            EditorTextNavigation.Plan.Unknown -> { showFeedback(R.string.dynamic_action_unavailable); return }
+            EditorTextNavigation.Plan.NoTarget -> {
+                if (showFailureFeedback) showFeedback(R.string.keyboard_text_menu_no_word)
+                return false
+            }
+            EditorTextNavigation.Plan.Unknown -> {
+                if (showFailureFeedback) showFeedback(R.string.dynamic_action_unavailable)
+                return false
+            }
         }
         val original = window.text.substring(target.start - window.base, target.end - window.base)
         val replacement = CaseCycle.next(original, caseLocale())
         if (replacement == original) {
-            showFeedback(R.string.case_cycle_failed)
-            return
+            if (showFailureFeedback) showFeedback(R.string.case_cycle_failed)
+            return false
         }
         val epoch = editorEpoch
         val stillCurrent = { editorEpoch == epoch && recv.getCurrentInputConnection() === conn && recv.getCurrentEditorInfo() === editor }
@@ -1300,9 +1317,15 @@ class KeyEventHandler(
             CaseOutcome.DONE
         }.getOrDefault(CaseOutcome.UNVERIFIED)
         when (outcome) {
-            CaseOutcome.DONE -> Unit
-            CaseOutcome.REFUSED -> showFeedback(R.string.dynamic_action_unavailable)
-            CaseOutcome.UNVERIFIED -> showFeedback(R.string.case_cycle_failed)
+            CaseOutcome.DONE -> return true
+            CaseOutcome.REFUSED -> {
+                if (showFailureFeedback) showFeedback(R.string.dynamic_action_unavailable)
+                return false
+            }
+            CaseOutcome.UNVERIFIED -> {
+                if (showFailureFeedback) showFeedback(R.string.case_cycle_failed)
+                return true
+            }
         }
     }
 

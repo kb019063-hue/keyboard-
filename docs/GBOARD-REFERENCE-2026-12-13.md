@@ -707,7 +707,7 @@ Every item below was checked against this repository (`AndroidManifest.xml`, `Co
 - **Hide comma / hide period** bottom-row toggles (Gboard 16.0+)
 - **Interactive drag-to-resize & vertical reposition handle** (lift keyboard above the bottom edge for thumb reach; the fork configures height via Settings sliders, and only has a width-resize corner knob in floating mode)
 - **In-keyboard drag-and-drop toolbar customiser** (the fork lets you configure up to 12 buttons in Settings instead of dragging on the keyboard)
-- **Shift-tap case cycling** on selected text (the fork implements the same lower → Title → UPPER cycle as the `case_cycle` *command*, not on the Shift key)
+- **Shift-tap case cycling** on selected text — *implemented 2026-12-26*: tapping Shift standalone with cased text selected cycles lower → Title → UPPER → lower via `CaseCycle` and `KeyEventHandler.cycleCase()`, keeping the text selected for repeated taps; chords (Shift + letter/arrow), digits/punctuation selections, inline fields, and terminal editors keep normal Shift behaviour.
 
 **Not actually gaps — already present in this fork (verified in source)**
 Because Gboard feature lists frequently assume third-party forks lack these, it is worth stating explicitly that this repository *already* ships:
@@ -748,7 +748,7 @@ Because Gboard feature lists frequently assume third-party forks lack these, it 
 | **Translation** | Google Translate panel; cloud-backed; outgoing text only | None | Adding it would change the fork's offline/privacy posture. |
 | **Themes** | Large preset gallery; custom photo backgrounds; key borders; emoji size | 43 predefined themes + DIY; Gboard-glass default; no background images | Gboard wins on breadth; the fork wins on owner-curated coherence and asset independence. |
 | **Form factors** | One-handed, split (device-dependent), floating (device-dependent) | One-handed, split, floating as explicit toggles | Different availability models; both cover the core ergonomic cases. |
-| **Editing & Undo** | Dedicated Text Editing D-pad pane; keyboard-managed Undo/Redo (15.0+); tap-to-undo autocorrect (Oct 2025); Shift-tap case cycle | Individual editing commands in `CommandRegistry`; `Ctrl+Z`/`Ctrl+Y` undo/redo; immediate backspace-to-undo autocorrect; `case_cycle` command | Gboard has dedicated panes & app-independent undo history; fork exposes composable commands. |
+| **Editing & Undo** | Dedicated Text Editing D-pad pane; keyboard-managed Undo/Redo (15.0+); tap-to-undo autocorrect (Oct 2025); Shift-tap case cycle | Text Editing D-pad pane (since 2026-12-25) & individual editing commands in `CommandRegistry`; `Ctrl+Z`/`Ctrl+Y` undo/redo; immediate backspace-to-undo autocorrect; Shift-tap & `case_cycle` command | Gboard adds app-independent undo history & sentence-level tap-to-undo; core editing and case cycling are now shared. |
 | **Dictionary & predictions** | Text-expansion shortcuts (`SHORTCUT`), Smart Compose, Grammar check, Suggest Contacts, offensive-word filter, system `SpellCheckerService` | Local lexicon, bigrams, `UserDictionary` words/frequencies only (no `SHORTCUT`), no contacts/grammar/spell-checker service | Gboard integrates deeper with OS services and phrase-level rewriting. |
 | **Autofill** | Inline chips + dedicated *Autofill with Google* browser panel (passwords & cards) | Inline chips only (API 30+ `InlineAutofillUtils`) | Fork lacks an on-demand credential/card browser panel. |
 | **OCR & extra input** | Scan Text (camera OCR), stylus "Write in text fields", Morse Code, physical-keyboard toolbar, minimisable Voice Toolbar | None (no `CAMERA` permission; no stylus ink, Morse, or voice/hardware mini-toolbars) | Major accessibility and hardware-input gaps outside tap/glide/voice. |
@@ -1092,7 +1092,7 @@ not that the feature is necessarily better or worse.
 | Typing | Flick down on top row for numbers | Optional (16.2, Oct 2025) | No (uses 8-way short swipes & hold popovers) | Divergent |
 | Editing | Dedicated Text Editing D-pad pane | Yes | Yes, since 2026-12-25 (`TextEditPanelView`, opened from Tools) | Shared |
 | Editing | Keyboard-managed Undo / Redo history | Yes (15.0+, Mar 2025) | No (`undo`/`redo` emit host-app `Ctrl+Z`/`Ctrl+Y`) | Divergent mechanism |
-| Editing | Case cycling (lower → Title → UPPER) | Tap Shift on selected text | `case_cycle` command (`CaseCycle.kt`) | Shared capability; different trigger |
+| Editing | Case cycling (lower → Title → UPPER) | Tap Shift on selected text | Tap Shift on selected text (since 2026-12-26) & `case_cycle` command (`CaseCycle.kt`) | Shared |
 | Autofill | Inline autofill chips (API 30+) | Yes | Yes (`InlineAutofillUtils`) | Shared |
 | Autofill | Dedicated password & card browser panel | Yes (*Autofill with Google*, Aug 2025) | No | Gboard-only |
 | OCR | Scan Text (camera viewfinder OCR) | Yes (Feb 2024) | No (`CAMERA` permission not declared) | Gboard-only |

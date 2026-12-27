@@ -41,6 +41,16 @@ object CaseCycle {
     }
 
     /**
+     * Whether a standalone Shift tap should cycle the selection's case (Gboard behaviour) instead
+     * of latching Shift. Pure digits, punctuation or CJK fall through to normal Shift latching.
+     */
+    fun shouldCycleOnShiftTap(selected: CharSequence?, locale: Locale): Boolean {
+        if (selected.isNullOrEmpty()) return false
+        val text = selected.toString()
+        return next(text, locale) != text
+    }
+
+    /**
      * Every word's first letter in title case, the rest lower case. Word boundaries are
      * [EditorTextNavigation]'s, so `don't` → `Don't` (not `Don'T`) and `o'clock` likewise.
      */

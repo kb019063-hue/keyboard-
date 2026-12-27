@@ -2017,6 +2017,7 @@ class Config private constructor(
         fun canUseEditorActions(): Boolean = false
         fun execute_suffix(suffix: String): Boolean = false
         fun execute_template(template: String): Boolean = false
+        fun onShiftTapWithSelection(): Boolean = false
         fun mods_changed(mods: Pointers.Modifiers)
     }
 

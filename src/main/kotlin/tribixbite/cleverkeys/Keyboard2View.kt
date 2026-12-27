@@ -728,6 +728,9 @@ class Keyboard2View @JvmOverloads constructor(
         updateFlags()
     }
 
+    override fun onShiftTapWithSelection(): Boolean =
+        !_previewMode && (_config.handler?.onShiftTapWithSelection() == true)
+
     override fun onPointerFlagsChanged(hapticEvent: HapticEvent?) {
         updateFlags()
         invalidate()
