@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
 import org.json.JSONArray
 import tribixbite.cleverkeys.clipboard.ClipboardSizeLimitPolicy
+import tribixbite.cleverkeys.clipboard.MediaReferenceScan
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.*
@@ -1511,7 +1512,23 @@ class ClipboardDatabase private constructor(context: Context) :
      * For plaintext EXPORT packing, use [getReferencedMediaPaths] with
      * `includePrivate = false` so private media bytes never land in an unencrypted ZIP.
      */
-    fun getAllReferencedMediaPaths(): Set<String> = getReferencedMediaPaths(includePrivate = true)
+    @Deprecated(
+        "An empty set also means 'the scan failed', and cleanupOrphans deletes whatever is " +
+            "missing from the set it is given. Use mediaPathsInUseOrNull and skip on null.",
+        ReplaceWith("mediaPathsInUseOrNull(includePrivate = true)")
+    )
+    fun getAllReferencedMediaPaths(): Set<String> = mediaPathsInUseOrNull(includePrivate = true).orEmpty()
+
+    /**
+     * The same scan as [getAllReferencedMediaPaths], but `null` when it could not be completed.
+     *
+     * This is the form every caller that DELETES or PACKS must use. [getAllReferencedMediaPaths]
+     * turns a failed scan into an empty set, and an empty set means "no file is referenced" to
+     * its callers — [ClipboardMediaManager.cleanupOrphans] would then delete every clipboard image
+     * on the device. A scan that did not run is not an answer; see [MediaReferenceScan].
+     */
+    fun mediaPathsInUseOrNull(includePrivate: Boolean): Set<String>? =
+        getReferencedMediaPathsOrNull(includePrivate)
 
     /**
      * #156 option B (media): media_path values referenced by any table, optionally
@@ -1530,26 +1547,44 @@ class ClipboardDatabase private constructor(context: Context) :
      * @param includePrivate `true` (default via [getAllReferencedMediaPaths]) for orphan
      *   cleanup / thumbnail regen / encrypted export; `false` for plaintext export packing.
      */
-    fun getReferencedMediaPaths(includePrivate: Boolean): Set<String> {
-        val paths = mutableSetOf<String>()
+    fun getReferencedMediaPaths(includePrivate: Boolean): Set<String> =
+        getReferencedMediaPathsOrNull(includePrivate).orEmpty()
+
+    /**
+     * One scan per table, combined by [MediaReferenceScan]: the union when all three were read,
+     * `null` when any of them failed.
+     *
+     * Each table is tried separately (the loop used to share one `try`), so one broken table can no
+     * longer be hidden behind the other two's results, and the failure is reported as `null`
+     * instead of as the partial set collected so far.
+     */
+    private fun getReferencedMediaPathsOrNull(includePrivate: Boolean): Set<String>? {
         val privacyFilter = if (includePrivate) "" else " AND $COLUMN_IS_PRIVATE = 0"
-        try {
-            val db = readableDatabase
-            for (table in listOf(TABLE_CLIPBOARD, TABLE_PINNED, TABLE_TODO)) {
-                db.rawQuery(
-                    "SELECT DISTINCT $COLUMN_MEDIA_PATH FROM $table " +
-                        "WHERE $COLUMN_MEDIA_PATH IS NOT NULL$privacyFilter",
-                    null
-                ).use { cursor ->
-                    while (cursor.moveToNext()) {
-                        cursor.getString(0)?.let { paths.add(it) }
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error collecting referenced media paths (includePrivate=$includePrivate): ${e.message}")
+        val perTable = ArrayList<Set<String>?>(3)
+        for (table in listOf(TABLE_CLIPBOARD, TABLE_PINNED, TABLE_TODO)) {
+            perTable += scanTableMediaPaths(table, privacyFilter)
         }
-        return paths
+        return MediaReferenceScan.combine(perTable)
+    }
+
+    /** One table's DISTINCT media_path values, or `null` if the query failed. */
+    private fun scanTableMediaPaths(table: String, privacyFilter: String): Set<String>? = try {
+        val paths = mutableSetOf<String>()
+        readableDatabase.rawQuery(
+            "SELECT DISTINCT $COLUMN_MEDIA_PATH FROM $table " +
+                "WHERE $COLUMN_MEDIA_PATH IS NOT NULL$privacyFilter",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                cursor.getString(0)?.let { paths.add(it) }
+            }
+        }
+        paths
+    } catch (e: Exception) {
+        // Deliberately null, not empty: cleanupOrphans deletes whatever is not in the set it is
+        // given, so a table that could not be read must not look like a table with no media.
+        Log.e(TAG, "Media-path scan failed for $table: ${e.message}")
+        null
     }
 
     // ═══════════════════════════════════════════════════════════════════

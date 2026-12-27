@@ -84,13 +84,24 @@ class ClipboardPrivacyInvariantTest {
             val call = backup.substring(match.range.first, (match.range.first + 120).coerceAtMost(backup.length))
             assertThat(call).contains("includePrivate = enc.willEncrypt")
         }
-        val media = Regex("getReferencedMediaPaths\\(").findAll(backup).toList()
-        assertWithMessage("expected the two media-collecting export paths")
-            .that(media.size).isEqualTo(2)
-        for (match in media) {
-            val call = backup.substring(match.range.first, (match.range.first + 120).coerceAtMost(backup.length))
-            assertThat(call).contains("includePrivate = enc.willEncrypt")
+        // The export packers use the nullable media-path scan (a failed scan must fail the
+        // export rather than silently write a backup without its files), so the pin follows that
+        // call shape — `mediaPathsInUseOrNull` contains `getReferencedMediaPaths` and a looser
+        // pattern would also catch the two post-import housekeeping sweeps.
+        val media = Regex("mediaPathsInUseOrNull\\(").findAll(backup).toList()
+        assertWithMessage("expected the two media-collecting export paths plus two sweeps")
+            .that(media.size).isEqualTo(4)
+        val mediaCalls = media.map {
+            backup.substring(it.range.first, (it.range.first + 120).coerceAtMost(backup.length))
         }
+        for (call in mediaCalls) {
+            assertWithMessage("every media scan must state its private-row policy")
+                .that(call).contains("includePrivate =")
+        }
+        assertWithMessage("the two export packers must use willEncrypt, not a fixed true")
+            .that(mediaCalls.count { it.contains("includePrivate = enc.willEncrypt") }).isEqualTo(2)
+        assertWithMessage("the two cleanup sweeps must see every referenced file, private included")
+            .that(mediaCalls.count { it.contains("includePrivate = true") }).isEqualTo(2)
         // `willEncrypt` — not `shouldEncrypt` — is the gate: UI_DEFAULT with no passphrase wants
         // encryption and still writes plaintext, so it must exclude private rows too.
         assertThat(backup).contains("private fun resolveExportEncryption()")

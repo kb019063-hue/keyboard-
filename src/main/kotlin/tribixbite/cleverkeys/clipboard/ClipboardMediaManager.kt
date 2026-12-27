@@ -15,6 +15,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
+import tribixbite.cleverkeys.clipboard.MediaReferenceScan
 
 /**
  * Manages clipboard media file storage, thumbnail generation, and cleanup.
@@ -300,8 +301,19 @@ class ClipboardMediaManager(private val context: Context) {
     /**
      * Delete orphan media files not referenced by any DB table.
      * Call on service startup and after import to reconcile file system with DB.
+     *
+     * [referencedPaths] is EVERY path that must survive, so a `null` here means "the scan that
+     * produced this list did not finish" — and deleting on it would delete the files of the table
+     * that could not be read, or every file on the device if the database did not open at all.
+     * A missing answer is therefore a skip, not an empty list; see [MediaReferenceScan].
      */
-    fun cleanupOrphans(referencedPaths: Set<String>) {
+    fun cleanupOrphans(referencedPaths: Set<String>?) {
+        if (!MediaReferenceScan.authorisesDeletion(referencedPaths)) {
+            Log.w(TAG, "Orphan cleanup skipped: the media-path scan did not complete")
+            return
+        }
+        // Smart cast through a local: the guard above is a call, not a null comparison.
+        val referenced = referencedPaths ?: return
         if (!isDeviceUnlocked()) return
         try {
             var deleted = 0
@@ -309,7 +321,7 @@ class ClipboardMediaManager(private val context: Context) {
                 if (!partitionDir.isDirectory) return@forEach
                 partitionDir.listFiles()?.forEach { file ->
                     val relativePath = "$MEDIA_DIR/${partitionDir.name}/${file.name}"
-                    if (relativePath !in referencedPaths) {
+                    if (relativePath !in referenced) {
                         file.delete()
                         deleted++
                     }

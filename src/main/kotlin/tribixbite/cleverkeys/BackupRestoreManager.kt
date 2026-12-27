@@ -1494,7 +1494,11 @@ open class BackupRestoreManager(
                     // private rows, mirroring exportToJSON's row filter — otherwise a private media
                     // row's raw bytes would land in the unencrypted ZIP even though the manifest
                     // dropped its entry (leak reachable via sticky-dedup flipping is_private on media).
-                    val mediaPaths = clipboardDb.getReferencedMediaPaths(includePrivate = enc.willEncrypt)
+                    val mediaPaths = clipboardDb.mediaPathsInUseOrNull(includePrivate = enc.willEncrypt)
+                        ?: throw ClassifiedIoException(
+                            IoFailureReason.READ_WRITE,
+                            "Clipboard media scan failed; refusing to write a backup that is missing its files"
+                        )
                     for (mediaPath in mediaPaths) {
                         val file = mediaManager.getMediaFile(mediaPath)
                         if (!file.exists()) {
@@ -1626,11 +1630,12 @@ open class BackupRestoreManager(
                     mediaCommit = null
                     stagingDir = null
 
-                    // Regenerate thumbnails for imported media entries
-                    val referencedPaths = clipboardDb.getAllReferencedMediaPaths()
+                    // Regenerate thumbnails for imported media entries. Nullable on purpose: the
+                    // sweep below deletes what this list does not name.
+                    val referencedPaths = clipboardDb.mediaPathsInUseOrNull(includePrivate = true)
                     var thumbnailsRegenerated = 0
                     try {
-                        for (path in referencedPaths) {
+                        for (path in referencedPaths.orEmpty()) {
                             val file = mediaManager.getMediaFile(path)
                             if (!file.exists()) continue
                             val ext = file.extension.lowercase()
@@ -1942,7 +1947,11 @@ open class BackupRestoreManager(
                     // #156 F6: in a PLAINTEXT full backup exclude files referenced ONLY by private
                     // rows, mirroring the clipboard-manifest row filter — else private media bytes
                     // leak into the unencrypted ZIP while the manifest pretends they were excluded.
-                    val mediaPaths = clipboardDb.getReferencedMediaPaths(includePrivate = enc.willEncrypt)
+                    val mediaPaths = clipboardDb.mediaPathsInUseOrNull(includePrivate = enc.willEncrypt)
+                        ?: throw ClassifiedIoException(
+                            IoFailureReason.READ_WRITE,
+                            "Clipboard media scan failed; refusing to write a backup that is missing its files"
+                        )
                     for (mediaPath in mediaPaths) {
                         val file = mediaManager.getMediaFile(mediaPath)
                         if (!file.exists()) {
@@ -2234,9 +2243,9 @@ open class BackupRestoreManager(
             // Regenerate thumbnails for any media we just extracted to disk. Mirrors
             // importClipboardHistoryZip's post-import housekeeping.
             if (mediaFilesRestored > 0) {
-                val referencedPaths = clipboardDb.getAllReferencedMediaPaths()
+                val referencedPaths = clipboardDb.mediaPathsInUseOrNull(includePrivate = true)
                 try {
-                    for (path in referencedPaths) {
+                    for (path in referencedPaths.orEmpty()) {
                         val file = mediaManager.getMediaFile(path)
                         if (!file.exists()) continue
                         val ext = file.extension.lowercase()

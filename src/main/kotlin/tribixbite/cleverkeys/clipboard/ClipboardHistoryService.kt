@@ -25,6 +25,7 @@ import tribixbite.cleverkeys.clipboard.ClipboardCleanResult
 import tribixbite.cleverkeys.clipboard.ClipboardCopyResult
 import tribixbite.cleverkeys.clipboard.ClipboardRetentionPolicy
 import tribixbite.cleverkeys.clipboard.ClipboardTextLimit
+import tribixbite.cleverkeys.clipboard.MediaReferenceScan
 import tribixbite.cleverkeys.clipboard.sanitize.SanitizationConfig
 import tribixbite.cleverkeys.clipboard.sanitize.systemClipboardRewrite
 import java.io.InputStreamReader
@@ -151,7 +152,9 @@ class ClipboardHistoryService private constructor(ctx: Context) {
         // runs.
         serviceScope.launch(Dispatchers.IO) {
             reconcileExpiredEntries()
-            val referencedPaths = _database.getAllReferencedMediaPaths()
+            // The nullable form: a scan that did not finish is not an empty clipboard, and
+            // cleanupOrphans deletes whatever is missing from what it is handed.
+            val referencedPaths = _database.mediaPathsInUseOrNull(includePrivate = true)
             _mediaManager.cleanupOrphans(referencedPaths)
         }
 

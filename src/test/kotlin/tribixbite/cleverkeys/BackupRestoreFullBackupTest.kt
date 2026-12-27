@@ -162,8 +162,8 @@ class BackupRestoreFullBackupTest {
             put("total_todo", 0)
             put("export_date", "2026-05-21T00:00:00")
         }
-        every { clipboardDb.getAllReferencedMediaPaths() } returns emptySet()
-        every { clipboardDb.getReferencedMediaPaths(any()) } returns emptySet()
+        every { clipboardDb.mediaPathsInUseOrNull(any()) } returns emptySet()
+        every { clipboardDb.mediaPathsInUseOrNull(any()) } returns emptySet()
         every { clipboardDb.importFromJSON(any()) } returns intArrayOf(0, 0, 0, 0, 0)
 
         // Stub ShortSwipeCustomizationManager.getInstance + return empty mappings.
@@ -615,25 +615,25 @@ class BackupRestoreFullBackupTest {
 
     @Test
     fun exportFullBackup_plaintext_packsMediaViaPrivateFilteredQuery() {
-        // The plaintext pack MUST use getReferencedMediaPaths(includePrivate=false) so private media
+        // The plaintext pack MUST use mediaPathsInUseOrNull(includePrivate=false) so private media
         // bytes never land in the unencrypted ZIP. Assert the manager calls the FILTERED variant
         // (false), and never the include-all variant, on the plaintext path.
-        every { clipboardDb.getReferencedMediaPaths(false) } returns emptySet()
-        every { clipboardDb.getReferencedMediaPaths(true) } returns emptySet()
+        every { clipboardDb.mediaPathsInUseOrNull(false) } returns emptySet()
+        every { clipboardDb.mediaPathsInUseOrNull(true) } returns emptySet()
 
         val mgr = newManager()  // plaintext (no passphrase)
         mgr.encryptionPolicy = BackupRestoreManager.EncryptionPolicy.UI_DEFAULT
         val result = mgr.exportFullBackup(fakeUriForOutput(), prefs)
         assertTrue(result.success)
 
-        verify(exactly = 1) { clipboardDb.getReferencedMediaPaths(false) }
-        verify(exactly = 0) { clipboardDb.getReferencedMediaPaths(true) }
+        verify(exactly = 1) { clipboardDb.mediaPathsInUseOrNull(false) }
+        verify(exactly = 0) { clipboardDb.mediaPathsInUseOrNull(true) }
     }
 
     @Test
     fun exportFullBackup_encrypted_packsAllMediaViaIncludePrivateTrue() {
-        every { clipboardDb.getReferencedMediaPaths(false) } returns emptySet()
-        every { clipboardDb.getReferencedMediaPaths(true) } returns emptySet()
+        every { clipboardDb.mediaPathsInUseOrNull(false) } returns emptySet()
+        every { clipboardDb.mediaPathsInUseOrNull(true) } returns emptySet()
 
         val mgr = BackupRestoreManager(context, shortSwipeImporter, fixedPassphraseStore("pw"))
         mgr.encryptionPolicy = BackupRestoreManager.EncryptionPolicy.UI_DEFAULT
@@ -641,8 +641,8 @@ class BackupRestoreFullBackupTest {
         assertTrue(result.success)
 
         // Encrypted export packs EVERYTHING (private rows are inside the encrypted container).
-        verify(exactly = 1) { clipboardDb.getReferencedMediaPaths(true) }
-        verify(exactly = 0) { clipboardDb.getReferencedMediaPaths(false) }
+        verify(exactly = 1) { clipboardDb.mediaPathsInUseOrNull(true) }
+        verify(exactly = 0) { clipboardDb.mediaPathsInUseOrNull(false) }
     }
 
     // ── #156 F5: import reconciles the private-copy toolbar component ──────────────
