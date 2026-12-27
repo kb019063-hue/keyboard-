@@ -172,6 +172,52 @@ class AutoCorrectEndToEndTest {
     }
 
     // ─────────────────────────────────────────────────────────────────────
+    // Two-word slips (round 29): "alot" is not one word's typo of another
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * A slip that dropped a space cannot be fixed by any edit-distance rule: the answer is two
+     * words, and the sweep only ever answers with one dictionary word. These are the everyday
+     * ones. Answered through [SpaceCommitResolver] — the decision the space bar and the bar
+     * highlight share — with the real predictor behind it, so each row also reports what the
+     * sweep alone would have committed.
+     */
+    @Test
+    fun twoWordSlips_splitAtTheBoundary() {
+        val cases = mapOf(
+            "alot" to "a lot",
+            "abit" to "a bit",
+            "alittle" to "a little",
+            "aswell" to "as well",
+            "atleast" to "at least",
+            "eachother" to "each other",
+            "everytime" to "every time",
+            "infact" to "in fact",
+            "infront" to "in front",
+            "incase" to "in case",
+            "inspite" to "in spite",
+            "noone" to "no one",
+            "ofcourse" to "of course",
+            "thankyou" to "thank you",
+        )
+        val wrong = cases.mapNotNull { (typed, want) ->
+            val got = SpaceCommitResolver.resolve(
+                typed = typed,
+                autocorrectEnabled = true,
+                inTerminal = false,
+                stemUnmerged = false,
+                capitalizeI = { it },
+                isNonProse = { false },
+                autoCorrect = { w -> predictor.autoCorrect(w) },
+            ).commit
+            if (got == want) null
+            else "'$typed' → '$got' (expected '$want'; single-word answer '${predictor.autoCorrect(typed)}')"
+        }
+        assertWithMessage("two-word slips the boundary does not commit as two words")
+            .that(wrong).isEmpty()
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
     // Misspellings the bundled dictionary contains (round 28)
     // ─────────────────────────────────────────────────────────────────────
 
