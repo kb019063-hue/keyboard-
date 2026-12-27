@@ -152,12 +152,6 @@ class GifAssetManager private constructor(private val context: Context) {
      *
      * @return imported/failed counts
      */
-    /**
-     * The copy [importThumbnails] performs per file. Replaced in tests to make one copy fail;
-     * production is [copyThumbnail], which leaves the previous thumbnail in place.
-     */
-    internal var copyThumbnailFile: (src: File, dest: File) -> Unit = { src, dest -> copyThumbnail(src, dest) }
-
     suspend fun importThumbnails(sourceThumbsDir: File): ThumbnailImportResult = withContext(Dispatchers.IO) {
         if (!sourceThumbsDir.exists() || !sourceThumbsDir.isDirectory) {
             return@withContext ThumbnailImportResult(0, 0)
@@ -178,8 +172,8 @@ class GifAssetManager private constructor(private val context: Context) {
                     // disk, an unreadable source — left a truncated .webp where a working
                     // thumbnail had been, and the grid rendered it as a blank tile. The sibling
                     // full-animation import right below already copied through a helper; this one
-                    // did not. `copyThumbnailFile` is the seam the tests replace.
-                    copyThumbnailFile(srcFile, destFile)
+                    // did not.
+                    copyThumbnail(srcFile, destFile)
                     count++
                 } catch (e: Exception) {
                     failed++

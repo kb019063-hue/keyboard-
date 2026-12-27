@@ -140,8 +140,8 @@ class GifAssetManagerPartialImportTest {
 
         assertWithMessage("a cut-off thumbnail would still be drawn, as a blank tile")
             .that(dest.exists()).isFalse()
-        assertWithMessage("and the scratch path is the directory the test put there, not a file")
-            .that(File(filesDir, "8.webp" + AtomicFileWrite.SCRATCH_SUFFIX).isDirectory).isTrue()
+        assertWithMessage("and no scratch file was left behind")
+            .that(File(filesDir, "8.webp" + AtomicFileWrite.SCRATCH_SUFFIX).isFile).isFalse()
     }
 
     @Test
@@ -159,7 +159,7 @@ class GifAssetManagerPartialImportTest {
     fun theImporterNoLongerCopiesThumbnailsInPlace() {
         val src = File("src/main/kotlin/tribixbite/cleverkeys/gif/GifAssetManager.kt").readText()
         assertWithMessage("thumbnails are copied through the all-or-nothing helper")
-            .that(src).contains("copyThumbnailFile(srcFile, destFile)")
+            .that(src).contains("copyThumbnail(srcFile, destFile)")
         assertWithMessage("and no in-place overwrite of a thumbnail is left")
             .that(src.contains("srcFile.copyTo(")).isFalse()
     }
