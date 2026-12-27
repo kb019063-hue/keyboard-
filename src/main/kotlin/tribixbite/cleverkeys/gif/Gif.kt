@@ -12,7 +12,7 @@ import java.io.File
  * Asset filenames are derived from gif_id: String.format("%06d.webp", id)
  * Stored as WebP files:
  * - {filesDir}/gifs/thumbs/{id÷1000}/{id}.webp (static thumbnail, partitioned)
- * - {filesDir}/gifs/full/{id÷1000}/{id}.webp (animated, downloaded on-demand)
+ * - {filesDir}/gifs/full/{id÷1000}/{id}.webp (animated, imported from the pack)
  */
 data class Gif(
     val id: Long,
@@ -25,7 +25,7 @@ data class Gif(
     val searchText: String = "",     // Concatenated keywords for display
     val categories: List<GifCategory> = emptyList()
 ) {
-    /** Derived filename from id: "000001.webp" */
+    /** Derived filename from id: "000001.webp" (the name the pack pipeline writes). */
     val fileName: String get() = "%06d.webp".format(id)
 
     /**
@@ -158,14 +158,9 @@ data class Gif(
             return "$baseDir/$partition/$fileName"
         }
 
-        /**
-         * Get the file for a GIF in the cache directory.
-         * Used when GIFs need to be shared to other apps via FileProvider.
-         */
-        fun getCacheFile(context: Context, gif: Gif): File {
-            val cacheDir = File(context.cacheDir, "gifs")
-            if (!cacheDir.exists()) cacheDir.mkdirs()
-            return File(cacheDir, gif.fileName)
-        }
+        // TOMBSTONE (2026-12-17): `getCacheFile(context, gif)` lived here — a `cacheDir/gifs/` copy
+        // for sharing. Nothing called it: sharing hands FileProvider the imported file under
+        // `filesDir/gifs/full/` directly, and a copy under `cacheDir` would have had no eviction
+        // either (`clearAll()` clears `filesDir/gifs` only).
     }
 }

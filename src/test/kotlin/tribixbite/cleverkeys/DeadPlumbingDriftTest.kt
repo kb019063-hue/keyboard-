@@ -122,6 +122,25 @@ class DeadPlumbingDriftTest {
         ).that(hits).isEmpty()
     }
 
+    // ------------------------------------------------- GIF on-demand cache (2026-12-17)
+
+    @Test
+    fun `the dead GIF animation-cache surface is gone`() {
+        // `GifAssetManager.cacheFullAnimation` (both overloads) and `Gif.getCacheFile` had zero
+        // callers, in production or in any test. The only writer into `gifs/full/` is the pack
+        // import (`importFullGifs`), and sharing hands FileProvider the imported file directly, so
+        // these were an on-demand fetch path that was never built — while their KDoc ("Save a
+        // downloaded animation", "Used when GIFs need to be shared") read like a live feature.
+        // Do not restore them without a real fetch path; the tombstones in both files record why.
+        val cacheSurface = Regex("cacheFullAnimation|getCacheFile")
+        val hits = occurrences(cacheSurface)
+        assertWithMessage(
+            "The GIF animation-cache surface is dead plumbing: nothing fetches an animation on " +
+                "demand (packs ship them, `importFullGifs` copies them) and nothing shares through " +
+                "a cache-dir copy.\nFound:\n" + hits.joinToString("\n")
+        ).that(hits).isEmpty()
+    }
+
     // ---------------------------------------------------------------- ARC-085
 
     @Test
