@@ -372,19 +372,25 @@ class GifGridManager(
         }
 
         fun bind(gif: Gif) {
-            val thumbFile = File(context.filesDir, gif.getThumbnailPath())
+            // Clear BEFORE the request. `notifyDataSetChanged` (every category, page and reload)
+            // re-binds holders in place, so a tile whose thumbnail is missing — or whose request
+            // fails — would otherwise keep showing the previous GIF's bitmap. `onViewRecycled`
+            // covers the recycled case; this covers the re-bound-in-place one.
+            imageView.setImageDrawable(null)
 
-            if (thumbFile.exists()) {
-                val request = ImageRequest.Builder(context)
-                    .data(thumbFile)
-                    .target(imageView)
-                    .scale(Scale.FILL)
-                    .size(THUMB_SIZE_PX)
-                    .build()
-                imageLoader.enqueue(request)
-            } else {
-                imageView.setImageDrawable(null)
-            }
+            // No `File.exists()` here. This runs once per bound tile — up to ITEMS_PER_PAGE (100)
+            // per paint, again on every scroll-in and on every reload — and `exists()` is a
+            // blocking filesystem stat: 100 of them in a frame, on the IME's main thread, is a
+            // jank source where the keyboard is the thing the user is typing into. Coil's file
+            // fetcher runs on its own IO dispatcher and simply fails for a missing file, leaving
+            // the target cleared — exactly what the explicit check produced, off the main thread.
+            val request = ImageRequest.Builder(context)
+                .data(File(context.filesDir, gif.getThumbnailPath()))
+                .target(imageView)
+                .scale(Scale.FILL)
+                .size(THUMB_SIZE_PX)
+                .build()
+            imageLoader.enqueue(request)
         }
     }
 
