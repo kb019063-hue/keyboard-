@@ -30,6 +30,27 @@ object TextFontStyle {
     /** Combining Low Line — renders underline beneath the preceding glyph. */
     const val COMBINING_UNDERLINE = '\u0332'
 
+    /** Combining Double Low Line — renders double underline beneath the preceding glyph. */
+    const val COMBINING_DOUBLE_UNDERLINE = '\u0333'
+
+    /** Combining Overline — renders a continuous line above the preceding glyph. */
+    const val COMBINING_OVERLINE = '\u0305'
+
+    /** Combining Long Solidus Overlay — renders a diagonal slash through the preceding glyph. */
+    const val COMBINING_SLASH = '\u0338'
+
+    /** Combining Tilde Overlay — renders a wavy tilde strike through the preceding glyph. */
+    const val COMBINING_TILDE_STRIKE = '\u0334'
+
+    /** Combining Dot Below — renders a dot underneath the preceding glyph. */
+    const val COMBINING_DOT_BELOW = '\u0323'
+
+    /** Combining Ring Above — renders a small halo ring above the preceding glyph. */
+    const val COMBINING_RING_ABOVE = '\u030A'
+
+    /** Combining Tilde — renders a tilde accent above the preceding glyph. */
+    const val COMBINING_TILDE_ABOVE = '\u0303'
+
     /**
      * Curated offline styles chosen for broad rendering coverage across Android versions.
      * [preview] is pre-computed from the style itself so the picker card always shows the exact
@@ -44,8 +65,10 @@ object TextFontStyle {
         BOLD("bold", "Bold"),
         ITALIC("italic", "Italic"),
         BOLD_ITALIC("bold_italic", "Bold Italic"),
+        SANS("sans", "Sans"),
         SANS_BOLD("sans_bold", "Sans Bold"),
         SANS_ITALIC("sans_italic", "Sans Italic"),
+        SANS_BOLD_ITALIC("sans_bold_italic", "Sans B+I"),
         SCRIPT("script", "Script"),
         SCRIPT_BOLD("script_bold", "Script Bold"),
         FRAKTUR("fraktur", "Fraktur"),
@@ -53,15 +76,28 @@ object TextFontStyle {
         DOUBLE_STRUCK("double_struck", "Outline"),
         MONOSPACE("monospace", "Mono"),
         SMALL_CAPS("small_caps", "Small Caps"),
+        SUPERSCRIPT("superscript", "Tiny"),
         CIRCLED("circled", "Bubble"),
+        CIRCLED_FILLED("circled_filled", "Dark Bubble"),
+        SQUARED("squared", "Square"),
+        PARENTHESIZED("parenthesized", "Parens"),
         FULLWIDTH("fullwidth", "Wide"),
         STRIKETHROUGH("strikethrough", "Strike", usesCombiningMark = true),
-        UNDERLINE("underline", "Underline", usesCombiningMark = true);
+        UNDERLINE("underline", "Underline", usesCombiningMark = true),
+        DOUBLE_UNDERLINE("double_underline", "Double", usesCombiningMark = true),
+        OVERLINE("overline", "Overline", usesCombiningMark = true),
+        SLASHED("slashed", "Slash", usesCombiningMark = true),
+        TILDE_STRIKE("tilde_strike", "Wavy", usesCombiningMark = true),
+        DOTTED("dotted", "Dotted", usesCombiningMark = true),
+        RING_ABOVE("ring_above", "Halo", usesCombiningMark = true),
+        TILDE_ABOVE("tilde_above", "Tilde", usesCombiningMark = true);
 
         /** Short sample drawn inside each picker card so the user sees the style before tapping. */
         val preview: String
             get() = when (this) {
                 NORMAL -> "Aa Bb Cc"
+                CIRCLED_FILLED, SQUARED, PARENTHESIZED, SUPERSCRIPT ->
+                    apply(displayName.lowercase(), this)
                 else -> apply(displayName, this)
             }
 
@@ -102,12 +138,19 @@ object TextFontStyle {
     private val boldItalicUpper = rangePoints(0x1D468, 26)
     private val boldItalicLower = rangePoints(0x1D482, 26)
 
+    private val sansUpper = rangePoints(0x1D5A0, 26)
+    private val sansLower = rangePoints(0x1D5BA, 26)
+    private val sansDigits = rangePoints(0x1D7E2, 10)
+
     private val sansBoldUpper = rangePoints(0x1D5D4, 26)
     private val sansBoldLower = rangePoints(0x1D5EE, 26)
     private val sansBoldDigits = rangePoints(0x1D7EC, 10)
 
     private val sansItalicUpper = rangePoints(0x1D608, 26)
     private val sansItalicLower = rangePoints(0x1D622, 26)
+
+    private val sansBoldItalicUpper = rangePoints(0x1D63C, 26)
+    private val sansBoldItalicLower = rangePoints(0x1D656, 26)
 
     private val scriptUpper = rangePoints(0x1D49C, 26).withOverrides(
         'B' - 'A' to 0x212C,
@@ -193,9 +236,67 @@ object TextFontStyle {
         if (i == 0) 0x24EA else 0x2460 + (i - 1)
     }
 
+    // Negative circled Latin letters (🅐..🅩) are single-case, so map lowercase only — matching
+    // SMALL_CAPS so reverseToPlain() stays lossless for both upper and lower ASCII inputs.
+    private val circledFilledLower = rangePoints(0x1F150, 26)
+    private val circledFilledDigits = IntArray(10) { i ->
+        if (i == 0) 0x24FF else 0x2776 + (i - 1)
+    }
+
+    // Squared Latin letters (🄰..🅉) — monochrome text glyphs with no emoji presentation collisions.
+    private val squaredLower = rangePoints(0x1F130, 26)
+
+    // Parenthesized Latin letters (⒜..⒵) and digits 1..9 (⑴..⑼); 0 stays plain '0'.
+    private val parenthesizedLower = rangePoints(0x249C, 26)
+    private val parenthesizedDigits = IntArray(10) { i ->
+        if (i == 0) '0'.code else 0x2474 + (i - 1)
+    }
+
+    // Unicode superscript letters & digits. 'q' has no standard Unicode superscript, so it stays 'q'.
+    private val superscriptLower: IntArray = intArrayOf(
+        0x1D43, // a -> ᵃ
+        0x1D47, // b -> ᵇ
+        0x1D9C, // c -> ᶜ
+        0x1D48, // d -> ᵈ
+        0x1D49, // e -> ᵉ
+        0x1DA0, // f -> ᶠ
+        0x1D4D, // g -> ᵍ
+        0x02B0, // h -> ʰ
+        0x2071, // i -> ⁱ
+        0x02B2, // j -> ʲ
+        0x1D4F, // k -> ᵏ
+        0x02E1, // l -> ˡ
+        0x1D50, // m -> ᵐ
+        0x207F, // n -> ⁿ
+        0x1D52, // o -> ᵒ
+        0x1D56, // p -> ᵖ
+        'q'.code,
+        0x02B3, // r -> ʳ
+        0x02E2, // s -> ˢ
+        0x1D57, // t -> ᵗ
+        0x1D58, // u -> ᵘ
+        0x1D5B, // v -> ᵛ
+        0x02B7, // w -> ʷ
+        0x02E3, // x -> ˣ
+        0x02B8, // y -> ʸ
+        0x1DBB, // z -> ᶻ
+    )
+    private val superscriptDigits: IntArray = intArrayOf(
+        0x2070, // 0 -> ⁰
+        0x00B9, // 1 -> ¹
+        0x00B2, // 2 -> ²
+        0x00B3, // 3 -> ³
+        0x2074, // 4 -> ⁴
+        0x2075, // 5 -> ⁵
+        0x2076, // 6 -> ⁶
+        0x2077, // 7 -> ⁷
+        0x2078, // 8 -> ⁸
+        0x2079, // 9 -> ⁹
+    )
+
     /** Reverse lookup: styled code point -> plain ASCII char (for editing helpers). */
     private val reverseMap: Map<Int, Char> by lazy {
-        val map = HashMap<Int, Char>(512)
+        val map = HashMap<Int, Char>(1024)
         fun register(table: IntArray, plain: String) {
             for (i in table.indices) {
                 val cp = table[i]
@@ -210,11 +311,16 @@ object TextFontStyle {
         register(italicLower, PLAIN_LOWER)
         register(boldItalicUpper, PLAIN_UPPER)
         register(boldItalicLower, PLAIN_LOWER)
+        register(sansUpper, PLAIN_UPPER)
+        register(sansLower, PLAIN_LOWER)
+        register(sansDigits, PLAIN_DIGITS)
         register(sansBoldUpper, PLAIN_UPPER)
         register(sansBoldLower, PLAIN_LOWER)
         register(sansBoldDigits, PLAIN_DIGITS)
         register(sansItalicUpper, PLAIN_UPPER)
         register(sansItalicLower, PLAIN_LOWER)
+        register(sansBoldItalicUpper, PLAIN_UPPER)
+        register(sansBoldItalicLower, PLAIN_LOWER)
         register(scriptUpper, PLAIN_UPPER)
         register(scriptLower, PLAIN_LOWER)
         register(scriptBoldUpper, PLAIN_UPPER)
@@ -230,9 +336,16 @@ object TextFontStyle {
         register(monoLower, PLAIN_LOWER)
         register(monoDigits, PLAIN_DIGITS)
         register(smallCapsLower, PLAIN_LOWER)
+        register(superscriptLower, PLAIN_LOWER)
+        register(superscriptDigits, PLAIN_DIGITS)
         register(circledUpper, PLAIN_UPPER)
         register(circledLower, PLAIN_LOWER)
         register(circledDigits, PLAIN_DIGITS)
+        register(circledFilledLower, PLAIN_LOWER)
+        register(circledFilledDigits, PLAIN_DIGITS)
+        register(squaredLower, PLAIN_LOWER)
+        register(parenthesizedLower, PLAIN_LOWER)
+        register(parenthesizedDigits, PLAIN_DIGITS)
         for (c in 0x21..0x7E) {
             map.putIfAbsent(c + 0xFEE0, c.toChar())
         }
@@ -302,8 +415,10 @@ object TextFontStyle {
                 Style.BOLD -> appendMapped(sb, ch, boldUpper, boldLower, boldDigits)
                 Style.ITALIC -> appendMapped(sb, ch, italicUpper, italicLower, null)
                 Style.BOLD_ITALIC -> appendMapped(sb, ch, boldItalicUpper, boldItalicLower, null)
+                Style.SANS -> appendMapped(sb, ch, sansUpper, sansLower, sansDigits)
                 Style.SANS_BOLD -> appendMapped(sb, ch, sansBoldUpper, sansBoldLower, sansBoldDigits)
                 Style.SANS_ITALIC -> appendMapped(sb, ch, sansItalicUpper, sansItalicLower, null)
+                Style.SANS_BOLD_ITALIC -> appendMapped(sb, ch, sansBoldItalicUpper, sansBoldItalicLower, null)
                 Style.SCRIPT -> appendMapped(sb, ch, scriptUpper, scriptLower, null)
                 Style.SCRIPT_BOLD -> appendMapped(sb, ch, scriptBoldUpper, scriptBoldLower, null)
                 Style.FRAKTUR -> appendMapped(sb, ch, frakturUpper, frakturLower, null)
@@ -311,7 +426,11 @@ object TextFontStyle {
                 Style.DOUBLE_STRUCK -> appendMapped(sb, ch, doubleStruckUpper, doubleStruckLower, doubleStruckDigits)
                 Style.MONOSPACE -> appendMapped(sb, ch, monoUpper, monoLower, monoDigits)
                 Style.SMALL_CAPS -> appendMapped(sb, ch, null, smallCapsLower, null)
+                Style.SUPERSCRIPT -> appendMapped(sb, ch, null, superscriptLower, superscriptDigits)
                 Style.CIRCLED -> appendMapped(sb, ch, circledUpper, circledLower, circledDigits)
+                Style.CIRCLED_FILLED -> appendMapped(sb, ch, null, circledFilledLower, circledFilledDigits)
+                Style.SQUARED -> appendMapped(sb, ch, null, squaredLower, null)
+                Style.PARENTHESIZED -> appendMapped(sb, ch, null, parenthesizedLower, parenthesizedDigits)
                 Style.FULLWIDTH -> {
                     if (ch.code in 0x21..0x7E) {
                         sb.append((ch.code + 0xFEE0).toChar())
@@ -321,6 +440,13 @@ object TextFontStyle {
                 }
                 Style.STRIKETHROUGH -> appendCombining(sb, ch, COMBINING_STRIKETHROUGH)
                 Style.UNDERLINE -> appendCombining(sb, ch, COMBINING_UNDERLINE)
+                Style.DOUBLE_UNDERLINE -> appendCombining(sb, ch, COMBINING_DOUBLE_UNDERLINE)
+                Style.OVERLINE -> appendCombining(sb, ch, COMBINING_OVERLINE)
+                Style.SLASHED -> appendCombining(sb, ch, COMBINING_SLASH)
+                Style.TILDE_STRIKE -> appendCombining(sb, ch, COMBINING_TILDE_STRIKE)
+                Style.DOTTED -> appendCombining(sb, ch, COMBINING_DOT_BELOW)
+                Style.RING_ABOVE -> appendCombining(sb, ch, COMBINING_RING_ABOVE)
+                Style.TILDE_ABOVE -> appendCombining(sb, ch, COMBINING_TILDE_ABOVE)
             }
             i++
         }
@@ -328,8 +454,22 @@ object TextFontStyle {
     }
 
     /** True when [ch] is one of this object's combining decoration marks. */
-    fun isCombiningMark(ch: Char): Boolean =
-        ch == COMBINING_STRIKETHROUGH || ch == COMBINING_UNDERLINE
+    fun isCombiningMark(ch: Char): Boolean = when (ch) {
+        COMBINING_STRIKETHROUGH,
+        COMBINING_UNDERLINE,
+        COMBINING_DOUBLE_UNDERLINE,
+        COMBINING_OVERLINE,
+        COMBINING_SLASH,
+        COMBINING_TILDE_STRIKE,
+        COMBINING_DOT_BELOW,
+        COMBINING_RING_ABOVE,
+        COMBINING_TILDE_ABOVE,
+        -> true
+        else -> false
+    }
+
+    private fun isCombiningMark(codePoint: Int): Boolean =
+        codePoint in 0..0xFFFF && isCombiningMark(codePoint.toChar())
 
     /**
      * Reverse a single Unicode code point back to its plain ASCII character, or `null` if it is
@@ -338,7 +478,7 @@ object TextFontStyle {
     fun reverseCodePointToPlain(codePoint: Int): Char? = reverseMap[codePoint]
 
     /**
-     * Reverse a styled string back to plain ASCII (stripping combining strike/underline marks).
+     * Reverse a styled string back to plain ASCII (stripping combining decoration marks).
      * Returns [text] unchanged when it contains no styled code points or combining marks.
      */
     fun reverseToPlain(text: String): String {
@@ -348,7 +488,7 @@ object TextFontStyle {
         while (i < text.length) {
             val cp = text.codePointAt(i)
             val charCount = Character.charCount(cp)
-            val isMark = cp == COMBINING_STRIKETHROUGH.code || cp == COMBINING_UNDERLINE.code
+            val isMark = isCombiningMark(cp)
             val plain = if (isMark) null else reverseMap[cp]
             if (isMark || plain != null) {
                 if (sb == null) {
@@ -376,7 +516,7 @@ object TextFontStyle {
         while (index > 0 && seenPlain < plainSuffixLen) {
             val cp = raw.codePointBefore(index)
             index -= Character.charCount(cp)
-            if (cp == COMBINING_STRIKETHROUGH.code || cp == COMBINING_UNDERLINE.code) {
+            if (isCombiningMark(cp)) {
                 continue
             }
             seenPlain++
@@ -387,7 +527,7 @@ object TextFontStyle {
     /**
      * Exact UTF-16 length at the START of [raw] that corresponds to the first [plainPrefixLen]
      * plain code points (after [reverseToPlain]), including any immediately attached combining
-     * strike/underline mark on the last base character.
+     * decoration mark on the last base character.
      */
     fun rawLengthForPlainPrefix(raw: String, plainPrefixLen: Int): Int {
         if (plainPrefixLen <= 0 || raw.isEmpty()) return 0
@@ -396,14 +536,14 @@ object TextFontStyle {
         while (index < raw.length && seenPlain < plainPrefixLen) {
             val cp = raw.codePointAt(index)
             index += Character.charCount(cp)
-            if (cp == COMBINING_STRIKETHROUGH.code || cp == COMBINING_UNDERLINE.code) {
+            if (isCombiningMark(cp)) {
                 continue
             }
             seenPlain++
         }
         while (index < raw.length) {
             val nextCp = raw.codePointAt(index)
-            if (nextCp == COMBINING_STRIKETHROUGH.code || nextCp == COMBINING_UNDERLINE.code) {
+            if (isCombiningMark(nextCp)) {
                 index += Character.charCount(nextCp)
             } else {
                 break
