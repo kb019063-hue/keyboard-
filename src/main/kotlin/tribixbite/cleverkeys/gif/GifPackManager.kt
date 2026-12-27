@@ -178,6 +178,8 @@ class GifPackManager private constructor(private val context: Context) {
 
             Log.i(TAG, "Pack '${manifest.packId}' imported: $imported DB, $thumbCount thumbs, $fullCount full GIFs")
 
+            // A new pack must be visible to a grid that is already open (same signal as removal).
+            publishPackChange("importPack(${manifest.packId})")
             GifPackImportResult.Success(
                 packId = manifest.packId,
                 name = manifest.name,
@@ -210,6 +212,21 @@ class GifPackManager private constructor(private val context: Context) {
      * Remove a specific pack — deletes DB entries and orphaned files.
      * Multi-pack safe: only deletes files for gifs not claimed by other packs.
      */
+    /**
+     * Tell any live GIF grid that the installed packs changed.
+     *
+     * Removal deletes rows *and* files; without this the grid kept rendering the removed pack's
+     * tiles (their files already gone, so a tap fell back to a URL commit or "media unavailable")
+     * until the pane was reopened. Safe from IO: [GifPackChangeSignal] listeners marshal to their
+     * own thread. A failing listener is counted, never thrown into the import/removal result.
+     */
+    private fun publishPackChange(operation: String) {
+        val failures = GifPackChangeSignal.publish()
+        if (failures > 0) {
+            Log.w(TAG, "$operation: $failures GIF-pack listener(s) failed to refresh — ${GifPackChangeSignal.lastFailure?.message}")
+        }
+    }
+
     suspend fun removePack(packId: String) = withContext(Dispatchers.IO) {
         val result = database.removePack(packId)
         assetManager.removeThumbnails(result.orphanedThumbIds)
@@ -218,6 +235,7 @@ class GifPackManager private constructor(private val context: Context) {
         }
         Log.i(TAG, "Removed pack '$packId': ${result.orphanedThumbIds.size} thumbs, " +
             "${result.orphanedFullIds.size} full GIFs cleaned")
+        publishPackChange("removePack($packId)")
     }
 
     /**
@@ -243,6 +261,7 @@ class GifPackManager private constructor(private val context: Context) {
         }
 
         Log.i(TAG, "All GIF data removed")
+        publishPackChange("removeAll")
     }
 
     /**
