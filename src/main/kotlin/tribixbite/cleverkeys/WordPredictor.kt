@@ -12,6 +12,7 @@ import tribixbite.cleverkeys.autocorrect.ChannelRanker
 import tribixbite.cleverkeys.autocorrect.ChannelWeights
 import tribixbite.cleverkeys.autocorrect.FrequencyFloor
 import tribixbite.cleverkeys.autocorrect.FuzzyPrefixMatcher
+import tribixbite.cleverkeys.autocorrect.KnownMisspellings
 import tribixbite.cleverkeys.autocorrect.isDoubleReduction
 import tribixbite.cleverkeys.autocorrect.KeyAdjacency
 import tribixbite.cleverkeys.autocorrect.Morphology
@@ -3179,6 +3180,21 @@ class WordPredictor : Predictor {
                 preserveCapitalization(typedWord, contractionTarget)
             }
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "AUTO-CORRECT (contraction): '$typedWord' → '$corrected'")
+            return corrected
+        }
+
+        // 0.5. Known misspellings that the dictionary itself carries ("untill", "occured").
+        // Step 1 below keeps any word the dictionary has, which is right for real words and wrong
+        // for the misspellings the corpus let in: those could not be corrected at ANY boundary,
+        // by any rule, because they never reached one. The curated table re-routes them to the
+        // canonical spelling. The user's own words win, exactly as step 0's contraction aliases do
+        // (a hand-added surname stays), and a canonical spelling the user DISABLED is not offered.
+        val misspellingTarget = KnownMisspellings.targetFor(lowerTypedWord)
+        if (misspellingTarget != null && lowerTypedWord !in customAndUserWords &&
+            !(disabledWords.isNotEmpty() && isWordDisabled(misspellingTarget))
+        ) {
+            val corrected = preserveCapitalization(typedWord, misspellingTarget)
+            if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "AUTO-CORRECT (known misspelling): '$typedWord' → '$corrected'")
             return corrected
         }
 
