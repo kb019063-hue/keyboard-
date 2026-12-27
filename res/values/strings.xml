@@ -630,6 +630,52 @@
     <string name="toolbar_picker_no_results">No commands match that search.</string>
     <string name="toolbar_picker_already_added">Already on the toolbar</string>
 
+    <!-- Tools panel visual style designer -->
+    <string name="more_tools_section_toggles">Toggles</string>
+    <string name="more_tools_section_shortcuts">Shortcuts</string>
+    <string name="tools_style_card_title">Tools panel appearance</string>
+    <string name="tools_style_card_action">Customize</string>
+    <string name="tools_style_dialog_title">Customize Tools UI</string>
+    <string name="tools_style_preview_label">Live preview — tap toggles to test</string>
+    <string name="tools_style_preview_dark">Dark</string>
+    <string name="tools_style_preview_light">Light</string>
+    <string name="tools_style_presets">Presets</string>
+    <string name="tools_style_preset_cards">Cards</string>
+    <string name="tools_style_preset_gboard">Gboard</string>
+    <string name="tools_style_preset_list">List</string>
+    <string name="tools_style_preset_minimal">Minimal</string>
+    <string name="tools_style_preset_compact">Compact</string>
+    <string name="tools_style_shape">Layout style</string>
+    <string name="tools_style_shape_cards">Cards</string>
+    <string name="tools_style_shape_circles">Circles</string>
+    <string name="tools_style_shape_pills">Pills</string>
+    <string name="tools_style_shape_minimal">Minimal</string>
+    <string name="tools_style_columns">Columns</string>
+    <string name="tools_style_accent">Active color</string>
+    <string name="tools_style_accent_blue">Blue</string>
+    <string name="tools_style_accent_theme">Theme</string>
+    <string name="tools_style_accent_teal">Teal</string>
+    <string name="tools_style_accent_purple">Purple</string>
+    <string name="tools_style_accent_coral">Coral</string>
+    <string name="tools_style_accent_amber">Amber</string>
+    <string name="tools_style_surface">Tile surface</string>
+    <string name="tools_style_surface_filled">Filled</string>
+    <string name="tools_style_surface_outlined">Outlined</string>
+    <string name="tools_style_surface_flat">Flat</string>
+    <string name="tools_style_corners">Corners</string>
+    <string name="tools_style_corner_theme">Theme</string>
+    <string name="tools_style_corner_sharp">Sharp</string>
+    <string name="tools_style_corner_rounded">Rounded</string>
+    <string name="tools_style_corner_soft">Soft</string>
+    <string name="tools_style_density">Size</string>
+    <string name="tools_style_density_compact">Compact</string>
+    <string name="tools_style_density_standard">Standard</string>
+    <string name="tools_style_density_spacious">Spacious</string>
+    <string name="tools_style_show_labels">Show labels</string>
+    <string name="tools_style_show_dot">Active dot badge</string>
+    <string name="tools_style_group_sections">Group toggles and shortcuts</string>
+    <string name="tools_style_done">Done</string>
+
     <!-- AccessibilitySection -->
     <string name="accessibility_system_vibration_title">Use System Vibration</string>
     <string name="accessibility_system_vibration_desc">Use your phone\'s built-in haptic pattern (lowest latency). Turn off to set a custom duration.</string>

@@ -542,7 +542,10 @@ class TextEditPanelView(context: Context, private val theme: Theme?) : LinearLay
     private fun fieldColor(): Int = themeColor({ colorKeyboardBackground }, 0xCC141619.toInt())
     private fun labelColor(): Int = themeColor({ labelColor }, 0xFFFFFFFF.toInt())
     private fun subLabelColor(): Int = themeColor({ subLabelColor }, 0x99FFFFFF.toInt())
-    private fun selectedTextColor(): Int = themeColor({ labelColor }, 0xFFFFFFFF.toInt())
+    private fun selectedTextColor(): Int {
+        val activeFill = themeColor({ colorKeyActivated }, labelColor())
+        return MoreToolsPanelStyle.contrastOn(activeFill)
+    }
     private fun dividerColor(): Int = themeColor({ colorKey }, 0x22FFFFFF)
 
     private fun View.rippleBackground() {

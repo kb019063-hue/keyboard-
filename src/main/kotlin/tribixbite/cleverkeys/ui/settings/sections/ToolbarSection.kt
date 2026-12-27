@@ -42,7 +42,10 @@ import tribixbite.cleverkeys.ToolbarConfig
 import tribixbite.cleverkeys.customization.CommandRegistry
 import tribixbite.cleverkeys.ui.settings.CollapsibleSettingsSection
 import tribixbite.cleverkeys.ui.settings.SettingsSwitch
+import tribixbite.cleverkeys.ui.settings.ToolsStyleDialog
+import tribixbite.cleverkeys.ui.settings.loadToolsPanelStyle
 import tribixbite.cleverkeys.ui.settings.saveSetting
+import tribixbite.cleverkeys.ui.settings.toolsStyleSummary
 
 /**
  * Settings for the one-tap command toolbar (HeliBoard gap analysis phase 1).
@@ -62,6 +65,8 @@ import tribixbite.cleverkeys.ui.settings.saveSetting
 @Composable
 internal fun SettingsActivity.ToolbarSection() {
     var showPicker by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var toolsStyle by remember { mutableStateOf(loadToolsPanelStyle(context)) }
 
     CollapsibleSettingsSection(
         title = stringResource(R.string.settings_section_toolbar),
@@ -78,6 +83,49 @@ internal fun SettingsActivity.ToolbarSection() {
                 saveSetting(ToolbarConfig.PREF_ENABLED, it)
             }
         )
+
+        // Always visible inside Toolbar settings so users can customize the Tools panel even if
+        // they hide the top toolbar strip (Tools is also reachable from keys and gestures).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    toolsStyle = loadToolsPanelStyle(context)
+                    showToolsStyleDialog = true
+                }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_tool_theme),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.tools_style_card_title),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = toolsStyleSummary(toolsStyle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            TextButton(
+                onClick = {
+                    toolsStyle = loadToolsPanelStyle(context)
+                    showToolsStyleDialog = true
+                }
+            ) {
+                Text(stringResource(R.string.tools_style_card_action))
+            }
+        }
 
         if (toolbarEnabled) {
             Text(
@@ -156,6 +204,14 @@ internal fun SettingsActivity.ToolbarSection() {
                 persistToolbarKeys(toolbarKeys + name)
                 showPicker = false
             }
+        )
+    }
+
+    if (showToolsStyleDialog) {
+        ToolsStyleDialog(
+            initialStyle = loadToolsPanelStyle(context),
+            onStyleChanged = { toolsStyle = it },
+            onDismiss = { showToolsStyleDialog = false }
         )
     }
 }
