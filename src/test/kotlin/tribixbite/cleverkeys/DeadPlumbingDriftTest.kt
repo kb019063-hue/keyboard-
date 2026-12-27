@@ -122,6 +122,38 @@ class DeadPlumbingDriftTest {
         ).that(hits).isEmpty()
     }
 
+    // ------------------------------------------------- GIF availability field (2026-12-17)
+
+    @Test
+    fun `the dead Gif isAvailable field is gone`() {
+        // `val isAvailable: Boolean = true` ("whether GIF data has been downloaded") was never set:
+        // GifDatabase.cursorToGif does not pass it and the schema has no `is_available` column, so it
+        // was permanently true — and nothing in production read it. Only a test asserting the
+        // default kept it visible. A filter built on it ("hide GIFs whose media is missing") would
+        // silently never filter; `hasThumbnail`/`hasFullAnimation` ask the disk instead.
+        //
+        // The name `isAvailable` is legitimate elsewhere (ThemeProvider, LanguageAvailability,
+        // LayoutThemeBinding), so this scan is scoped to the gif package.
+        val hits = kotlinSources()
+            .filter { it.path.replace('\\', '/').contains("/gif/") }
+            .flatMap { file ->
+                val relative = file.path.removePrefix(mainKotlin.path).trimStart('/')
+                file.readLines().mapIndexedNotNull { index, line ->
+                    if (!isCommentOnly(line) && Regex("\\bisAvailable\\b").containsMatchIn(line)) {
+                        "$relative:${index + 1}: ${line.trim()}"
+                    } else {
+                        null
+                    }
+                }
+            }
+        assertWithMessage(
+            "`Gif.isAvailable` was permanently true and read by nothing — do not restore it " +
+                "without a producer and a consumer. Ask the disk " +
+                "(GifAssetManager.hasThumbnail / hasFullAnimation) instead.\nFound:\n" +
+                hits.joinToString("\n")
+        ).that(hits).isEmpty()
+    }
+
     // ------------------------------------------------- GIF on-demand cache (2026-12-17)
 
     @Test

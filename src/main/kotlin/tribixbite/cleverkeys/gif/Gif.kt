@@ -13,6 +13,14 @@ import java.io.File
  * Stored as WebP files:
  * - {filesDir}/gifs/thumbs/{id÷1000}/{id}.webp (static thumbnail, partitioned)
  * - {filesDir}/gifs/full/{id÷1000}/{id}.webp (animated, imported from the pack)
+ *
+ * TOMBSTONE (2026-12-17): `val isAvailable: Boolean = true` ("whether GIF data has been
+ * downloaded") lived here. Nothing ever set it — [tribixbite.cleverkeys.gif.GifDatabase]'s
+ * `cursorToGif` does not pass it and the schema has no `is_available` column — so it was
+ * permanently `true`, and nothing read it either. The only thing that kept it visible was a test
+ * asserting the default. A filter built on it ("hide GIFs whose media is missing") would silently
+ * never filter; ask the disk instead, with [tribixbite.cleverkeys.gif.GifAssetManager]'s
+ * `hasThumbnail` / `hasFullAnimation`.
  */
 data class Gif(
     val id: Long,
@@ -21,7 +29,6 @@ data class Gif(
     val durationMs: Int = 0,
     val fileSize: Int = 0,
     val packId: Int = 0,             // Pack this GIF belongs to (0 = default/core)
-    val isAvailable: Boolean = true,  // Whether GIF data has been downloaded
     val searchText: String = "",     // Concatenated keywords for display
     val categories: List<GifCategory> = emptyList()
 ) {
