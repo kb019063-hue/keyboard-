@@ -78,12 +78,14 @@ class EmojiBrowseEntryPolicyTest {
 
         val entry = lines.indexOfFirst { it.contains("fun showBrowseEntry()") }
         assertThat(entry).isAtLeast(0)
-        val entryBody = lines.drop(entry).takeWhile { it.trim() != "}" }.joinToString("\n")
+        // Bound at member indentation: `setEmojiGroup`'s own body contains nested blocks whose
+        // closing braces are deeper than four spaces.
+        val entryBody = lines.drop(entry).takeWhile { it != "    }" }.joinToString("\n")
         assertThat(entryBody).contains("setEmojiGroup(GROUP_LAST_USE)")
 
         val setGroup = lines.indexOfFirst { it.contains("fun setEmojiGroup(group: Int)") }
         assertThat(setGroup).isAtLeast(0)
-        val setGroupBody = lines.drop(setGroup).takeWhile { it.trim() != "}" }.joinToString("\n")
+        val setGroupBody = lines.drop(setGroup).takeWhile { it != "    }" }.joinToString("\n")
         // The resolution lives here, so a chip tap and a pane open share it…
         assertThat(setGroupBody).contains("EmojiBrowseEntryPolicy.entryGroup(")
         assertThat(setGroupBody).contains("hasRecentEmojis()")
