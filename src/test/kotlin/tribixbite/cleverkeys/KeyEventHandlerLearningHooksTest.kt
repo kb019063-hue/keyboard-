@@ -177,6 +177,10 @@ class KeyEventHandlerLearningHooksTest {
     fun backspaceAutocorrectUndoReportsCorrectionAndOriginal() {
         every { recv.getLastAutocorrectOriginalWord() } returns "teh"
         every { recv.getLastAutoInsertedWord() } returns "the"
+        // Round 30: the undo also needs the character that finished the corrected word; a relaxed
+        // mock's default for a Char is not a space, which would (correctly) mean "not this
+        // correction's business".
+        every { recv.getLastAutocorrectTrigger() } returns ' '
         every { conn.getTextBeforeCursor(any(), any()) } returns "the "
 
         release("backspace")
@@ -190,6 +194,7 @@ class KeyEventHandlerLearningHooksTest {
     fun anAutocorrectUndoWithoutTrailingSpaceReportsAnOpenWord() {
         every { recv.getLastAutocorrectOriginalWord() } returns "teh"
         every { recv.getLastAutoInsertedWord() } returns "the"
+        every { recv.getLastAutocorrectTrigger() } returns ' '
         every { conn.getTextBeforeCursor(any(), any()) } returns "the"
 
         release("backspace")
