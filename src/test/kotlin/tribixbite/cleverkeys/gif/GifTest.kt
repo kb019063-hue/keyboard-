@@ -22,7 +22,6 @@ class GifTest {
         assertThat(gif.durationMs).isEqualTo(0)
         assertThat(gif.fileSize).isEqualTo(0)
         assertThat(gif.packId).isEqualTo(0)
-        assertThat(gif.isAvailable).isTrue()
         assertThat(gif.searchText).isEmpty()
         assertThat(gif.categories).isEmpty()
     }
@@ -37,7 +36,6 @@ class GifTest {
             durationMs = 3000,
             fileSize = 150_000,
             packId = 2,
-            isAvailable = false,
             searchText = "laughing happy abc123",
             categories = categories
         )
@@ -47,7 +45,6 @@ class GifTest {
         assertThat(gif.durationMs).isEqualTo(3000)
         assertThat(gif.fileSize).isEqualTo(150_000)
         assertThat(gif.packId).isEqualTo(2)
-        assertThat(gif.isAvailable).isFalse()
         assertThat(gif.searchText).isEqualTo("laughing happy abc123")
         assertThat(gif.categories).hasSize(2)
     }
