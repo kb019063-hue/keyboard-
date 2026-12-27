@@ -584,6 +584,9 @@ class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPreferen
     internal var toolbarSectionExpanded: Boolean
         get() = settingsViewModel.toolbarSectionExpanded
         set(value) { settingsViewModel.toolbarSectionExpanded = value }
+    internal var showToolsStyleDialog: Boolean
+        get() = settingsViewModel.showToolsStyleDialog
+        set(value) { settingsViewModel.showToolsStyleDialog = value }
     internal var oneHandedSectionExpanded: Boolean
         get() = settingsViewModel.oneHandedSectionExpanded
         set(value) { settingsViewModel.oneHandedSectionExpanded = value }
@@ -879,6 +882,20 @@ class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPreferen
                         kotlinx.coroutines.delay(300)
                         scrollToSetting("backup_restore")
                         highlightedSettingId = "backup_restore"
+                        kotlinx.coroutines.delay(2000)
+                        highlightedSettingId = null
+                    }
+                }
+                "toolbar" -> {
+                    toolbarSectionExpanded = true
+                    if (intent.getBooleanExtra("open_tools_style", false)) {
+                        intent.removeExtra("open_tools_style")
+                        showToolsStyleDialog = true
+                    }
+                    lifecycleScope.launch {
+                        kotlinx.coroutines.delay(300)
+                        scrollToSetting("toolbar")
+                        highlightedSettingId = "toolbar"
                         kotlinx.coroutines.delay(2000)
                         highlightedSettingId = null
                     }

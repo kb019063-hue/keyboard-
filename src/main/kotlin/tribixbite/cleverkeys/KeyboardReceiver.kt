@@ -375,7 +375,18 @@ class KeyboardReceiver(
             ?: MoreToolsPanelView(context, theme).also {
                 toolsPanel = it
                 it.setOnClose { handle_event_key(KeyValue.Event.SWITCH_BACK_TOOLS) }
+                it.setOnCustomize {
+                    handle_event_key(KeyValue.Event.SWITCH_BACK_TOOLS)
+                    context.startActivity(
+                        Intent(context, SettingsActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            .putExtra("scroll_to", "toolbar")
+                            .putExtra("open_tools_style", true)
+                    )
+                }
             }
+        val prefs = DirectBootAwarePreferences.get_shared_preferences(context)
+        panel.applyStyle(MoreToolsPanelStyle.parse(prefs.getString(MoreToolsPanelStyle.PREF_KEY, null)))
 
         container.removeAllViews()
         (panel.parent as? ViewGroup)?.removeView(panel)
