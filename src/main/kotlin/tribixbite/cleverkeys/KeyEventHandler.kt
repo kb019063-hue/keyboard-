@@ -13,6 +13,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.ExtractedText
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
+import tribixbite.cleverkeys.autocorrect.BackspaceUndoPlan
 import tribixbite.cleverkeys.clipboard.PrivateCopyDispatch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -801,23 +802,21 @@ class KeyEventHandler(
         val editorCorrectedWord = TextFontStyle.apply(correctedWord, fontStyle)
         val editorOriginalWord = TextFontStyle.apply(originalWord, fontStyle)
 
-        // Verify the corrected word is still at cursor position (handles cursor-move edge case)
-        val beforeCursor = conn.getTextBeforeCursor(editorCorrectedWord.length + 1, 0)?.toString() ?: ""
-        val charsToDelete = when {
-            // Word + trailing auto-space: "the " → delete 4 chars (or full styled UTF-16 length + 1)
-            beforeCursor.length > editorCorrectedWord.length &&
-                beforeCursor.endsWith(" ") &&
-                beforeCursor.dropLast(1).endsWith(editorCorrectedWord) -> editorCorrectedWord.length + 1
-            // Word without trailing space: "the" → delete 3 chars (or full styled UTF-16 length)
-            beforeCursor.endsWith(editorCorrectedWord) -> editorCorrectedWord.length
-            // Text changed since autocorrect (cursor moved, user typed more) — don't undo
-            else -> return false
-        }
+        // Verify the corrected word is still at cursor position (handles cursor-move edge case).
+        // What goes with it is the character that FINISHED it — recorded with the correction, so a
+        // word finished by a bracket ("the(") undoes in one press like a word finished by a space,
+        // and the tracked correction cannot stay live after its bracket is gone (round 30).
+        val plan = BackspaceUndoPlan.forCorrection(
+            beforeCursor = conn.getTextBeforeCursor(editorCorrectedWord.length + 1, 0),
+            corrected = editorCorrectedWord,
+            trigger = recv.getLastAutocorrectTrigger(),
+        )
+        if (plan !is BackspaceUndoPlan.Plan.Undo) return false
 
-        // Replace corrected word with original, preserving trailing space if present
-        deleteBeforeCursor(conn, charsToDelete)
-        val keepSpace = charsToDelete > editorCorrectedWord.length
-        val replacement = if (keepSpace) "$editorOriginalWord " else editorOriginalWord
+        // Replace the corrected word (and the character that finished it) with the original.
+        deleteBeforeCursor(conn, plan.deleteCount)
+        val keepSpace = plan.trailing != null
+        val replacement = if (keepSpace) "$editorOriginalWord${plan.trailing}" else editorOriginalWord
         conn.commitText(replacement, 1)
 
         // Clear all undo state to prevent double-undo
@@ -1863,6 +1862,12 @@ class KeyEventHandler(
         fun clearSwipeUndoState() {} // Reset swipe tracking after undo
         // #110: Backspace undo autocorrect — expose autocorrect state to KeyEventHandler
         fun getLastAutocorrectOriginalWord(): String? = null
+
+        /**
+         * The character that finished the autocorrected word (`' '` for the space bar, `'('` for
+         * punctuation), or null. Backspace undo needs it to know what to delete with the word.
+         */
+        fun getLastAutocorrectTrigger(): Char? = null
         fun clearAutocorrectUndoState() {}
         // #156: private-copy feedback via the suggestion bar (Toasts are IME-suppressed on 13+).
         fun showPrivateCopyFeedback(message: String) {}

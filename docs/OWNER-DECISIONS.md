@@ -202,6 +202,9 @@ notice (`anr first-dialog`).
 - Slips that dropped a space — `alot` is two words, and the keyboard committed `lot`
   (2026-12-22, the last class named but unfixed by the round-28 sweep):
   [`AUTOCORRECT-TWO-WORD-SLIPS-2026-12-22-R29.md`](AUTOCORRECT-TWO-WORD-SLIPS-2026-12-22-R29.md).
+- Backspace right after a correction — one press undoes it whether a space or a bracket finished
+  the word (2026-12-22, the wart round 27 named and left):
+  [`AUTOCORRECT-BACKSPACE-UNDO-2026-12-22-R30.md`](AUTOCORRECT-BACKSPACE-UNDO-2026-12-22-R30.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner

@@ -3503,6 +3503,10 @@ class SuggestionHandler(
                             contextTracker.setLastAutoInsertedWord(correctedWord)
                             contextTracker.setLastCommitSource(PredictionSource.AUTOCORRECT)
                             contextTracker.setLastAutocorrectOriginalWord(completedWord)
+                            // The character that finished the word, so backspace undo knows what
+                            // to delete with it: a space, or the punctuation that carried the
+                            // correction ("the(" reverts in one press — round 30).
+                            contextTracker.setLastAutocorrectTrigger(text.getOrNull(0))
 
                             vlog { "AUTOCORRECT on '$text': '$completedWord' → '$correctedWord' (tracking for undo)" }
 
