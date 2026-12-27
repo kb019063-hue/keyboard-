@@ -262,6 +262,7 @@ class SettingsRangeDriftTest {
     private val sliderRanges: Map<String, IntRange> = buildMap {
         put("clipboard_pane_height_percent", SettingsRanges.CLIPBOARD_PANE_HEIGHT_PERCENT)
         put("gif_thumbnail_columns", SettingsRanges.GIF_THUMBNAIL_COLUMNS)
+        put("emoji_grid_columns", SettingsRanges.EMOJI_GRID_COLUMNS)
         put("ctc_beam_width", SettingsRanges.CTC_BEAM_WIDTH)
         put("onnx_xnnpack_threads", SettingsRanges.ONNX_XNNPACK_THREADS)
         put("finger_occlusion_offset", SettingsRanges.FINGER_OCCLUSION_OFFSET)

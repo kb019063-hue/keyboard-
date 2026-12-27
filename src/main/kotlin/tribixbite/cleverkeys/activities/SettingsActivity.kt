@@ -291,6 +291,8 @@ class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPreferen
     // Split keyboard (phase 3 part 4)
     internal var splitEnabled by mutableStateOf(Defaults.SPLIT_ENABLED)
     internal var splitGapPercent by mutableStateOf(Defaults.SPLIT_GAP_PERCENT.toFloat())
+    // Emoji picker row density (5–9 per row)
+    internal var emojiGridColumns by mutableIntStateOf(Defaults.EMOJI_GRID_COLUMNS)
     // Voice typing (phase 4 part 1): dropdown index into VoiceTypingConfig.modes(), plus the
     // self-test switch that proves the commit path without a microphone.
     internal var voiceTypingModeIndex by mutableIntStateOf(VoiceTypingConfig.indexOf(VoiceTypingConfig.modeOf(Defaults.VOICE_TYPING_MODE)))
