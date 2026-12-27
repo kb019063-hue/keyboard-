@@ -184,22 +184,7 @@ class AutoCorrectEndToEndTest {
      */
     @Test
     fun twoWordSlips_splitAtTheBoundary() {
-        val cases = mapOf(
-            "alot" to "a lot",
-            "abit" to "a bit",
-            "alittle" to "a little",
-            "aswell" to "as well",
-            "atleast" to "at least",
-            "eachother" to "each other",
-            "everytime" to "every time",
-            "infact" to "in fact",
-            "infront" to "in front",
-            "incase" to "in case",
-            "inspite" to "in spite",
-            "noone" to "no one",
-            "ofcourse" to "of course",
-            "thankyou" to "thank you",
-        )
+        val cases = SplitCorrections.entries()
         val wrong = cases.mapNotNull { (typed, want) ->
             val got = SpaceCommitResolver.resolve(
                 typed = typed,
@@ -211,10 +196,20 @@ class AutoCorrectEndToEndTest {
                 autoCorrect = { w -> predictor.autoCorrect(w) },
             ).commit
             if (got == want) null
-            else "'$typed' → '$got' (expected '$want'; single-word answer '${predictor.autoCorrect(typed)}')"
+            else "'$typed' → '$got' (expected '$want'; the single-word sweep alone says '${predictor.autoCorrect(typed)}')"
         }
         assertWithMessage("two-word slips the boundary does not commit as two words")
             .that(wrong).isEmpty()
+    }
+
+    /**
+     * Why the table exists, on the real dictionary: the single-word correction cannot answer a
+     * space-dropped slip — it deletes the first word and commits `lot` for `alot`. If this ever
+     * starts answering `a lot`, the table can be retired.
+     */
+    @Test
+    fun twoWordSlips_theSingleWordCorrectionCannotAnswerThem() {
+        assertEquals("lot", predictor.autoCorrect("alot"))
     }
 
     // ─────────────────────────────────────────────────────────────────────

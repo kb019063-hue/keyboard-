@@ -199,6 +199,9 @@ notice (`anr first-dialog`).
   misspellings the bundled dictionary contained so that nothing could (2026-12-22, owner: "what I
   fully want is that the keyboard correct typos and mistakes"):
   [`AUTOCORRECT-MISSPELLINGS-IN-DICTIONARY-2026-12-22-R28.md`](AUTOCORRECT-MISSPELLINGS-IN-DICTIONARY-2026-12-22-R28.md).
+- Slips that dropped a space — `alot` is two words, and the keyboard committed `lot`
+  (2026-12-22, the last class named but unfixed by the round-28 sweep):
+  [`AUTOCORRECT-TWO-WORD-SLIPS-2026-12-22-R29.md`](AUTOCORRECT-TWO-WORD-SLIPS-2026-12-22-R29.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner

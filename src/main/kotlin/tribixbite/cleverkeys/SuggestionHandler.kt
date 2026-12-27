@@ -3486,8 +3486,10 @@ class SuggestionHandler(
 
                             noteSentenceEndIfFinal()
 
-                            // Update context with corrected word (learn-once: typed words only)
-                            if (typedThisSession) updateContext(correctedWord)
+                            // Update context with corrected word (learn-once: typed words only).
+                            // A two-word split ("a lot") is learned by its last word: the context
+                            // window holds one word per entry and the earlier word was never typed.
+                            if (typedThisSession) updateContext(correctedWord.substringAfterLast(' '))
                             // Swipe corrections: the committed word is autocorrect's, not the
                             // user's — it cannot answer a swipe undo. (A kept re-swipe settles;
                             // the bar is about to show the autocorrect undo, so its offer waits.)
