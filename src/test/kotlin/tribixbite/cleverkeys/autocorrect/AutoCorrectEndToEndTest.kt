@@ -1,6 +1,7 @@
 package tribixbite.cleverkeys.autocorrect
 
 import android.util.Log
+import com.google.common.truth.Truth.assertWithMessage
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
@@ -115,6 +116,59 @@ class AutoCorrectEndToEndTest {
     fun theOwnersTypo_correctsOnSpace() {
         assertEquals("the", predictor.autoCorrect("tbe"))
         assertEquals("The", predictor.autoCorrect("Tbe"))
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Typing-slip classes (owner, 2026-12-22: "tbe - the was an example
+    // though it's not only the thing. Another example 'imporrt' 'import'")
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * What the space bar (and, since round 27, a word-finishing delimiter) commits for one real
+     * example of each typing-slip class, against the shipped dictionary with the shipped knobs.
+     *
+     * The owner asked whether the correction generalises past the one word that started it. It
+     * does, because nothing in the path names a word: the correction is `WordPredictor.autoCorrect`
+     * — the doubled-letter collapse (1.4), the dropped-double margin (1.45), the neighbouring-key
+     * sweep — and `CommitTrigger` only decides *when* to ask it. This table is that claim pinned:
+     * one wrong key, a doubled letter, a dropped double, a swapped pair, a missing and an extra
+     * letter, mid-word and at the end, lowercase and capitalised.
+     *
+     * Collects every wrong answer before failing so one run reports the whole class, not its first
+     * member.
+     */
+    @Test
+    fun typingSlipClasses_allCorrectOnSpace() {
+        val cases = listOf(
+            // (typed, what space must commit, the slip)
+            Triple("imporrt", "import", "doubled letter mid-word"),
+            Triple("committ", "commit", "doubled letter at the end"),
+            Triple("wrold", "world", "swapped pair"),
+            Triple("langauge", "language", "swapped pair"),
+            Triple("recieve", "receive", "swapped pair (ie/ei)"),
+            Triple("thier", "their", "swapped pair"),
+            Triple("waht", "what", "swapped pair"),
+            Triple("teh", "the", "swapped pair"),
+            Triple("yuo", "you", "swapped pair"),
+            Triple("tbe", "the", "one wrong key"),
+            Triple("becuse", "because", "missing letter"),
+            Triple("somthing", "something", "missing letter"),
+            Triple("adress", "address", "dropped double"),
+            Triple("helo", "hello", "dropped double"),
+            Triple("tomorow", "tomorrow", "dropped double"),
+            Triple("begining", "beginning", "dropped double"),
+            Triple("abnout", "about", "extra letter"),
+            // Capitalisation is carried onto the correction, at the start of a sentence too.
+            Triple("Imporrt", "Import", "doubled letter, capitalised"),
+            Triple("Teh", "The", "swapped pair, capitalised"),
+            Triple("IMPORRT", "IMPORT", "doubled letter, all caps"),
+        )
+        val wrong = cases.mapNotNull { (typed, expected, slip) ->
+            val got = predictor.autoCorrect(typed)
+            if (got == expected) null else "'$typed' → '$got' (expected '$expected'; $slip)"
+        }
+        assertWithMessage("typing-slip classes the space bar does not commit as expected")
+            .that(wrong).isEmpty()
     }
 
     // ─────────────────────────────────────────────────────────────────────
