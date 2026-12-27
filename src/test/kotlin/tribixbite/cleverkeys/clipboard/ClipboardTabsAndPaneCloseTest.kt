@@ -430,6 +430,17 @@ class ClipboardTabsAndPaneCloseTest {
             .that(row).contains("android:maxLines=\"3\"")
         assertWithMessage("the card follows the active theme")
             .that(File("res/drawable/clipboard_card_bg.xml").readText()).contains("?attr/colorKey")
+        val view = File("src/main/kotlin/tribixbite/cleverkeys/clipboard/ClipboardHistoryView.kt").readText()
+        assertWithMessage("collapsed text clips must show 4 lines, never be crushed back to 1")
+            .that(view).contains("textView.maxLines = if (entry.isMedia) 2 else 4")
+        assertWithMessage("collapsed text cards hide the right-side button row so text gets full width")
+            .that(view).contains("primaryButtons.visibility = if (entry.isMedia || isExpanded) VISIBLE else GONE")
+        assertWithMessage("button strip sits below text instead of squeezing it horizontally")
+            .that(row).contains("android:orientation=\"vertical\"")
+        assertWithMessage("tapping anywhere on the card pastes and long-pressing opens actions")
+            .that(view).contains("view.setOnClickListener(pasteTap)")
+        assertWithMessage("long-pressing anywhere on the card opens actions")
+            .that(view).contains("view.setOnLongClickListener(longPressActions)")
     }
 
     @Test

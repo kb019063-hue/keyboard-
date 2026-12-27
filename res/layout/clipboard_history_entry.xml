@@ -4,19 +4,27 @@
      paint and spacing changed. Selection mode tints the root behind the card. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:orientation="horizontal"
+    android:orientation="vertical"
     android:layout_width="fill_parent"
     android:layout_height="wrap_content"
-    android:minHeight="68dp"
+    android:minHeight="56dp"
     android:background="@drawable/clipboard_card_bg"
-    android:paddingStart="6dp"
-    android:paddingEnd="6dp"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp"
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
     android:layout_marginStart="8dp"
     android:layout_marginEnd="8dp"
     android:layout_marginTop="2dp"
     android:layout_marginBottom="8dp">
+
+  <!-- Top content row: checkbox / thumbnail / private badge / full-width text column.
+       Keeping action buttons below (never beside) ensures 2-column Gboard-style cards
+       use the full card width when collapsed, expanded, or editing. -->
+  <LinearLayout
+      android:orientation="horizontal"
+      android:layout_width="fill_parent"
+      android:layout_height="wrap_content">
 
   <!-- Selection mode (2026-10-07): GONE outside selection mode. 48dp touch target; the
        contentDescription (set per row) names the clipping, so TalkBack announces
@@ -83,11 +91,18 @@
       android:layout_height="wrap_content"
       android:layout_weight="1">
 
-  <!-- Normal text display (hidden during edit) -->
+  <!-- Normal text display (hidden during edit). XML keeps maxLines="3" for layout guards;
+       ClipboardHistoryView shows up to 4 full-width lines when collapsed and all lines when expanded. -->
   <TextView
       android:id="@+id/clipboard_entry_text"
       style="@style/clipboardEntry"
       android:layout_weight="0"
+      android:layout_marginStart="2dp"
+      android:layout_marginEnd="2dp"
+      android:layout_marginTop="0dp"
+      android:layout_marginBottom="0dp"
+      android:textSize="14sp"
+      android:lineSpacingMultiplier="1.12"
       android:maxLines="3"
       android:ellipsize="end"/>
 
@@ -150,23 +165,24 @@
 
   </LinearLayout>
 
-  <!-- ─── Button column: stacked vertically on the right side ─── -->
+  </LinearLayout>
+
+  <!-- ─── Action strip below text: hidden on collapsed text cards so clips stay clean and readable ─── -->
   <LinearLayout
       android:id="@+id/clipboard_entry_button_column"
       android:orientation="vertical"
-      android:layout_width="wrap_content"
+      android:layout_width="fill_parent"
       android:layout_height="wrap_content"
-      android:layout_gravity="top"
-      android:layout_marginTop="7dp"
-      android:layout_marginEnd="12dp"
       android:gravity="end">
 
-    <!-- Row 1: Primary buttons (always visible in normal mode) -->
+    <!-- Row 1: Primary buttons (shown on media or expanded text cards) -->
     <LinearLayout
         android:id="@+id/clipboard_entry_primary_buttons"
         android:orientation="horizontal"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:visibility="gone">
 
       <View
           android:id="@+id/clipboard_entry_expand"
@@ -249,12 +265,13 @@
 
     </LinearLayout>
 
-    <!-- Row 3: Edit mode buttons — save + cancel (shown only during edit) -->
+        <!-- Row 3: Edit mode buttons — save + cancel (shown only during edit) -->
     <LinearLayout
         android:id="@+id/clipboard_entry_edit_buttons"
         android:orientation="horizontal"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
         android:visibility="gone">
 
       <View

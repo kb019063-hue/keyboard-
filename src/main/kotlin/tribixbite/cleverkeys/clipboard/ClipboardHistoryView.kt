@@ -1905,12 +1905,15 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             selectBox.buttonTintList = android.content.res.ColorStateList.valueOf(it)
         }
         val toggle = View.OnClickListener { toggleSelection(entry) }
+        val longToggle = View.OnLongClickListener { toggleSelection(entry); true }
+        row.setOnClickListener(toggle)
+        row.setOnLongClickListener(longToggle)
         selectBox.setOnClickListener(toggle)
         textView.setOnClickListener(toggle)
         thumbnailContainer.setOnClickListener(toggle)
         // Long-press copies in normal mode; in selection mode it must not leak a clip to the
         // OS clipboard by accident, so it toggles like a tap.
-        textView.setOnLongClickListener { toggleSelection(entry); true }
+        textView.setOnLongClickListener(longToggle)
         textView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         textView.maxLines = if (entry.isMedia) 2 else 3
         textView.ellipsize = android.text.TextUtils.TruncateAt.END
@@ -2090,6 +2093,8 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
                 if (editingEditText == null) {
                     editingEditText = editField
                 }
+                view.setOnClickListener(null)
+                view.setOnLongClickListener(null)
 
                 return view
             }
@@ -2098,7 +2103,6 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             textView.visibility = VISIBLE
             editField.visibility = GONE
             editErrorView.visibility = GONE  // D-7: recycled edit rows must not leak the error line
-            primaryButtons.visibility = VISIBLE
             editButtons.visibility = GONE
             deleteRow.visibility = GONE
             // #156: 🔒 badge on entries copied privately (marker travels through pin/todo copies).
@@ -2228,23 +2232,27 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             // ── Swipe-to-delete's accessibility equivalent (GH #175 part 2) ──
             bindDeleteAccessibilityAction(textView, entry)
 
-            // ── Expand state: single tap toggles text expansion + secondary row ──
+            // ── Expand state: Gboard-style readable cards by default, full text when expanded ──
             val isMultiLine = text.contains("\n")
             val isExpanded = expandedStates[entryKey(entry)] == true
+
+            // Keep collapsed text cards button-free so the clip uses 100% of the card width
+            // (matches Gboard: tap anywhere on the card to paste, hold for all actions & full text).
+            // Media rows and expanded text rows still show the action buttons.
+            primaryButtons.visibility = if (entry.isMedia || isExpanded) VISIBLE else GONE
 
             // Set maxLines based on expanded state (applies to all entries)
             if (isExpanded) {
                 textView.maxLines = Int.MAX_VALUE
                 textView.ellipsize = null
             } else {
-                textView.maxLines = if (entry.isMedia) 2 else 1
+                textView.maxLines = if (entry.isMedia) 2 else 4
                 textView.ellipsize = android.text.TextUtils.TruncateAt.END
             }
 
-            // Expand chevron shown for multi-line text AND media rows — rotates as visual
-            // indicator. Media rows keep delete/provenance/secondary actions behind
-            // expansion, so the chevron is the visible cue that the row expands at all.
-            if (isMultiLine || entry.isMedia) {
+            // Expand chevron shown for multi-line text, media rows, or any expanded card (so
+            // long single-line clips expanded via "Show all" always have a collapse button).
+            if (isMultiLine || entry.isMedia || isExpanded) {
                 expandButton.visibility = VISIBLE
                 expandButton.rotation = if (isExpanded) 180f else 0f
             } else {
@@ -2341,14 +2349,17 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             // Pin/Unpin, Edit, Show all, Delete), and for a multi-line or media clip a long
             // press is a reasonable way to ask to see all of it. Rows in the PINNED and TODOS
             // tabs keep the same contract: a tap pastes.
-            textView.setOnClickListener {
-                // One tap, one paste: the row can be recycled while the tap is dispatched, so the
-                // guard is the same isEditing() check every other row action uses.
+            // Tap ANYWHERE on a card (text or card padding) to paste immediately and close the
+            // pane, matching Gboard. Previously only the small 1-line TextView listened, so taps
+            // on the lower/outer area of a card silently did nothing until the paste icon was hit.
+            val pasteTap = View.OnClickListener {
                 if (!isEditing()) {
                     paste_entry(pos)
                     onPasteDone?.invoke()
                 }
             }
+            view.setOnClickListener(pasteTap)
+            textView.setOnClickListener(pasteTap)
 
             // Expand chevron also toggles
             expandButton.setOnClickListener {
@@ -2363,21 +2374,25 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
                 notifyDataSetChanged()
             }
 
-            // Long-press opens the clip's actions (2026-11-13): Paste, Pin/Unpin, Edit, Show
-            // all, Copy to the system clipboard, Delete. It used to copy straight to the system
-            // clipboard, which was one of only two things a row could do and not the one the
-            // owner asked for; the copy is one entry in the sheet now.
-            textView.setOnLongClickListener {
-                if (isEditing()) return@setOnLongClickListener true  // Block during edit
-                showEntryActions(entry, pos) { expandedStates[entryKey(entry)] = true
+            // Long-press ANYWHERE on the card opens the full actions sheet (Paste, partial paste,
+            // Show all, Edit, Pin/Unpin, Add to Todos, Copy, Delete).
+            val longPressActions = View.OnLongClickListener {
+                if (isEditing()) return@OnLongClickListener true  // Block during edit
+                showEntryActions(entry, pos) {
+                    expandedStates[entryKey(entry)] = true
                     notifyDataSetChanged()
                 }
                 true
             }
+            view.setOnLongClickListener(longPressActions)
+            textView.setOnLongClickListener(longPressActions)
 
-            // Primary row: paste
+            // Primary row: paste (also closes the pane, matching direct card tap)
             view.findViewById<View>(R.id.clipboard_entry_paste).setOnClickListener {
-                if (!isEditing()) paste_entry(pos)
+                if (!isEditing()) {
+                    paste_entry(pos)
+                    onPasteDone?.invoke()
+                }
             }
 
             // Secondary row: all guarded against edit mode
