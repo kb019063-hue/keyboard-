@@ -124,9 +124,13 @@ class SplitCorrectionsTest {
         assertThat(resolve("alot", inTerminal = true).kind).isEqualTo(SpaceCommit.Kind.KEEP)
         // A held joiner's unmerged tail is not a whole word.
         assertThat(resolve("alot", stemUnmerged = true).kind).isEqualTo(SpaceCommit.Kind.KEEP)
-        // A URL / email / path fragment: "user@alot" must keep its token.
-        assertThat(resolve("alot", isNonProse = true).kind).isEqualTo(SpaceCommit.Kind.KEEP)
-        assertThat(resolve("alot", isNonProse = true).commit).isEqualTo("alot")
+        // A URL / email / path fragment: "user@alot" must keep its token. The non-prose flag only
+        // changes what is COMMITTED; like every other correction the sweep itself may still run
+        // (it is the editor read that is lazy, not the call), so the predictor is given its
+        // identity answer here and the assertion is that nothing replaces the typed word.
+        val nonProse = resolve("alot", isNonProse = true) { it }
+        assertThat(nonProse.kind).isEqualTo(SpaceCommit.Kind.KEEP)
+        assertThat(nonProse.commit).isEqualTo("alot")
     }
 
     @Test
