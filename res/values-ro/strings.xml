@@ -2569,4 +2569,5 @@
     <string name="cmd_one_handed_side_desc">Mută tastatura micșorată în cealaltă parte a ecranului</string>
     <string name="voice_typing_spoken_punctuation_title">Punctuație dictată</string>
     <string name="voice_typing_spoken_punctuation_desc">În timpul dictării transformă cuvinte precum “period”, “comma”, “question mark” și “new line” în semne de punctuație. Dezactivat implicit, fiindcă “a period of rest” este o propoziție, nu un punct.</string>
+    <plurals name="tools_style_summary"><item quantity="one">%1$s · %2$d coloană · %3$s</item><item quantity="few">%1$s · %2$d coloane · %3$s</item><item quantity="other">%1$s · %2$d de coloane · %3$s</item></plurals>
 </resources>

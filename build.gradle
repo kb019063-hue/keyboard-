@@ -767,6 +767,9 @@ tasks.register('runPureTests', JavaExec) {
     // Round 23: the Dictionary Manager's adapters bound rows from the holder's remembered
     // position, so a narrowed list could be indexed past its end.
     'tribixbite.cleverkeys.WordRowPolicyTest',
+    // Round 25: the Tools-panel card summary concatenated a literal " cols", so the count word
+    // stayed English on all 21 locales and ignored their plural rules.
+    'tribixbite.cleverkeys.ToolsStyleSummaryLocalizationTest',
     // 2026-12-17 audit: "Key Repeat Enabled" also gates hold-to-navigate and short-swipe-then-hold
     // selection; the switch said neither, so turning repeat off silently killed both gestures.
     'tribixbite.cleverkeys.KeyRepeatDependencyTest',

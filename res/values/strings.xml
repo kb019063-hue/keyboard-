@@ -675,6 +675,12 @@
     <string name="tools_style_show_dot">Active dot badge</string>
     <string name="tools_style_group_sections">Group toggles and shortcuts</string>
     <string name="tools_style_done">Done</string>
+    <!-- %1$s = layout/preset name, %2$d = column count, %3$s = active-colour name.
+         A <plurals> so Slavic/Baltic count forms are right ("4 колонки" vs "5 колонок"). -->
+    <plurals name="tools_style_summary">
+        <item quantity="one">%1$s · %2$d column · %3$s</item>
+        <item quantity="other">%1$s · %2$d columns · %3$s</item>
+    </plurals>
 
     <!-- AccessibilitySection -->
     <string name="accessibility_system_vibration_title">Use System Vibration</string>

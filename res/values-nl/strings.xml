@@ -2497,4 +2497,5 @@
     <string name="cmd_one_handed_side_desc">Verplaatst het verkleinde toetsenbord naar de andere kant van het scherm</string>
     <string name="voice_typing_spoken_punctuation_title">Gesproken leestekens</string>
     <string name="voice_typing_spoken_punctuation_desc">Zet tijdens dicteren woorden als “period”, “comma”, “question mark” en “new line” om in leestekens. Standaard uit, want “a period of rest” is een zin, geen punt.</string>
+    <plurals name="tools_style_summary"><item quantity="one">%1$s · %2$d kolom · %3$s</item><item quantity="other">%1$s · %2$d kolommen · %3$s</item></plurals>
 </resources>

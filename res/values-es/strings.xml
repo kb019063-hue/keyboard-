@@ -2560,4 +2560,5 @@
     <string name="cmd_one_handed_side_desc">Mueve el teclado reducido al otro lado de la pantalla</string>
     <string name="voice_typing_spoken_punctuation_title">Puntuación dictada</string>
     <string name="voice_typing_spoken_punctuation_desc">Convierte al dictar palabras como “period”, “comma”, “question mark” y “new line” en signos de puntuación. Desactivado por defecto: “a period of rest” es una frase, no un punto.</string>
+    <plurals name="tools_style_summary"><item quantity="one">%1$s · %2$d columna · %3$s</item><item quantity="many">%1$s · %2$d columnas · %3$s</item><item quantity="other">%1$s · %2$d columnas · %3$s</item></plurals>
 </resources>

@@ -2517,4 +2517,5 @@
     <string name="cmd_one_handed_side_desc">Verschiebt die verkleinerte Tastatur auf die andere Bildschirmseite</string>
     <string name="voice_typing_spoken_punctuation_title">Gesprochene Satzzeichen</string>
     <string name="voice_typing_spoken_punctuation_desc">Wandelt beim Diktieren Wörter wie “period”, “comma”, “question mark” und “new line” in Satzzeichen um. Standardmäßig aus, denn “a period of rest” ist ein Satz, kein Punkt.</string>
+    <plurals name="tools_style_summary"><item quantity="one">%1$s · %2$d Spalte · %3$s</item><item quantity="other">%1$s · %2$d Spalten · %3$s</item></plurals>
 </resources>

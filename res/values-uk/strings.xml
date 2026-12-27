@@ -2598,4 +2598,5 @@
     <string name="cmd_one_handed_side_desc">Переміщує зменшену клавіатуру на інший бік екрана</string>
     <string name="voice_typing_spoken_punctuation_title">Промовлені розділові знаки</string>
     <string name="voice_typing_spoken_punctuation_desc">Під час диктування перетворює слова “period”, “comma”, “question mark”, “new line” та подібні на розділові знаки. Типово вимкнено, бо “a period of rest” — це речення, а не крапка.</string>
+    <plurals name="tools_style_summary"><item quantity="one">%1$s · %2$d стовпець · %3$s</item><item quantity="few">%1$s · %2$d стовпці · %3$s</item><item quantity="many">%1$s · %2$d стовпців · %3$s</item><item quantity="other">%1$s · %2$d стовпців · %3$s</item></plurals>
 </resources>

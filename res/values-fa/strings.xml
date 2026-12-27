@@ -2535,4 +2535,5 @@
     <string name="cmd_one_handed_side_desc">صفحه‌کلید کوچک‌شده را به طرف دیگر صفحه می‌برد</string>
     <string name="voice_typing_spoken_punctuation_title">نشانه‌گذاری گفتاری</string>
     <string name="voice_typing_spoken_punctuation_desc">هنگام دیکته، واژه‌هایی مانند “period”، “comma”، “question mark” و “new line” را به نشانه‌های نگارشی تبدیل می‌کند. به‌طور پیش‌فرض خاموش است، چون “a period of rest” یک جمله است، نه نقطه.</string>
+    <plurals name="tools_style_summary"><item quantity="one">%1$s · %2$d ستون · %3$s</item><item quantity="other">%1$s · %2$d ستون · %3$s</item></plurals>
 </resources>

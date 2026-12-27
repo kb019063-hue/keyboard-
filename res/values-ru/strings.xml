@@ -2592,4 +2592,5 @@
     <string name="cmd_one_handed_side_desc">Переносит уменьшенную клавиатуру на другую сторону экрана</string>
     <string name="voice_typing_spoken_punctuation_title">Проговариваемые знаки</string>
     <string name="voice_typing_spoken_punctuation_desc">Во время диктовки превращает слова “period”, “comma”, “question mark”, “new line” и подобные в знаки препинания. По умолчанию выключено: “a period of rest” — это предложение, а не точка.</string>
+    <plurals name="tools_style_summary"><item quantity="one">%1$s · %2$d столбец · %3$s</item><item quantity="few">%1$s · %2$d столбца · %3$s</item><item quantity="many">%1$s · %2$d столбцов · %3$s</item><item quantity="other">%1$s · %2$d столбцов · %3$s</item></plurals>
 </resources>

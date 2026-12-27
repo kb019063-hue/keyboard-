@@ -2503,4 +2503,5 @@
     <string name="cmd_one_handed_side_desc">A lekicsinyített billentyűzetet a képernyő másik oldalára mozgatja</string>
     <string name="voice_typing_spoken_punctuation_title">Kimondott írásjelek</string>
     <string name="voice_typing_spoken_punctuation_desc">Diktálás közben írásjelekké alakítja a “period”, “comma”, “question mark”, “new line” és hasonló szavakat. Alapértelmezésben kikapcsolva, mert az “a period of rest” egy mondat, nem pont.</string>
+    <plurals name="tools_style_summary"><item quantity="one">%1$s · %2$d oszlop · %3$s</item><item quantity="other">%1$s · %2$d oszlop · %3$s</item></plurals>
 </resources>

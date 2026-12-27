@@ -2597,4 +2597,5 @@
     <string name="cmd_one_handed_side_desc">Przenosi zmniejszoną klawiaturę na drugą stronę ekranu</string>
     <string name="voice_typing_spoken_punctuation_title">Punktacja mówiona</string>
     <string name="voice_typing_spoken_punctuation_desc">Podczas dyktowania zamienia słowa “period”, “comma”, “question mark”, “new line” i podobne na znaki interpunkcyjne. Domyślnie wyłączone, bo “a period of rest” to zdanie, nie kropka.</string>
+    <plurals name="tools_style_summary"><item quantity="one">%1$s · %2$d kolumna · %3$s</item><item quantity="few">%1$s · %2$d kolumny · %3$s</item><item quantity="many">%1$s · %2$d kolumn · %3$s</item><item quantity="other">%1$s · %2$d kolumn · %3$s</item></plurals>
 </resources>
