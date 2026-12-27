@@ -68,6 +68,12 @@ class GifGridManager(
      */
     private val loadGate = GifGridLoadGate()
 
+    /**
+     * Unregister handle for [GifPackChangeSignal] — released in [destroy], so a closed grid is not
+     * kept alive by the signal (and a publish aimed at it is not a no-op reload of a dead view).
+     */
+    private var unsubscribePackChanges: (() -> Unit)? = null
+
     /** Coil image loader with IME-friendly memory limits.
      * Default Coil cache is 25% of available RAM (~200-300MB on modern phones).
      * Cap at 32MB — Coil caches uncompressed ARGB_8888 bitmaps (~160KB at 200px),
@@ -116,6 +122,35 @@ class GifGridManager(
         // Load recently used on init, fall back to "All" if empty. Through the gate, so a chip
         // tapped while this is still in flight is not repainted by it.
         loadJob = scope.launch { loadDefaultView(loadGate.begin()) }
+
+        // Pack import/removal happens in Settings, in this same process, and deletes the rows and
+        // files behind tiles that are still on screen. Re-read what is displayed when it does.
+        unsubscribePackChanges = GifPackChangeSignal.subscribe { refreshAfterPackChange() }
+    }
+
+    /**
+     * A pack was installed or removed while this grid was on screen.
+     *
+     * The visible set changed underneath [gifList]: a removed pack's tiles would keep their now
+     * missing thumbnails and stay tappable (the tap then falls back to a URL commit or "media
+     * unavailable"), and an installed pack would stay invisible until the pane was reopened. Both
+     * entry points re-read from page 1 and refresh the counts the removal changed — a stale
+     * [totalItems] would otherwise keep pagination offering a page that no longer exists.
+     *
+     * [GifPackChangeSignal.publish] can arrive on Settings' IO thread, and [loadGate] (plus every
+     * other piece of grid state) is main-confined, so the work hops onto [scope] first.
+     */
+    private fun refreshAfterPackChange() {
+        scope.launch {
+            currentPage = 0
+            if (currentSearchQuery.isNotBlank()) {
+                // Re-runs the real search path, which owns its count and empty-state reporting.
+                search(currentSearchQuery)
+            } else {
+                // Takes a fresh gate token and page 0, and re-reads the category count.
+                setCategory(currentCategory)
+            }
+        }
     }
 
     /**
@@ -299,6 +334,8 @@ class GifGridManager(
      * keeps alive for the keyboard. Idempotent.
      */
     fun destroy() {
+        unsubscribePackChanges?.invoke()
+        unsubscribePackChanges = null
         scope.cancel()
         imageLoader.shutdown()
     }
