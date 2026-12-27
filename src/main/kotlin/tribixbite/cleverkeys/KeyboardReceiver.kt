@@ -147,6 +147,12 @@ class KeyboardReceiver(
     // GIF search active flag — like EmojiSearchManager.searchActive / ClipboardManager.searchMode
     private var gifSearchActive: Boolean = false
 
+    // The live GIF grid, so the pane can release it when it goes away. Every visit builds a fresh
+    // GifGridManager — a coroutine scope plus a Coil ImageLoader with a 32 MB memory cache and its
+    // own dispatcher — and `destroy()` (which cancels/shuts those down) had no caller anywhere, so
+    // each visit leaked a loader into the IME process.
+    private var gifGridManager: GifGridManager? = null
+
     /**
      * Sets references to views for content pane management.
      *
@@ -595,6 +601,20 @@ class KeyboardReceiver(
     fun destroy() {
         dictationController?.destroy()
         dictationController = null
+        releaseGifGrid()
+    }
+
+    /**
+     * Drop the live GIF grid and release what it owns: its coroutine scope and its Coil
+     * [GifGridManager]'s ImageLoader. Called from every path that takes the pane off screen —
+     * `closeCurrentPaneRoutingState()` (pane closed, switched or evicted by another opener), before
+     * a fresh grid replaces it, and [destroy] — so one pane visit costs one grid, not one per visit.
+     * Idempotent: clearing the field first means a second call cannot double-shutdown.
+     */
+    private fun releaseGifGrid() {
+        val grid = gifGridManager ?: return
+        gifGridManager = null
+        grid.destroy()
     }
 
     /**
@@ -624,6 +644,8 @@ class KeyboardReceiver(
         // Clear GIF search state so isGifPaneOpen() returns false
         gifSearchActive = false
         gifSearchInput = null
+        // The pane these flags described is gone: release its grid (scope + ImageLoader) too.
+        releaseGifGrid()
     }
 
     /**
@@ -930,7 +952,11 @@ class KeyboardReceiver(
                 // Wire up GIF grid with RecyclerView + Coil
                 val recyclerView = gifPaneView.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.gif_grid)
                 val gifColumns = Config.globalConfig().gif_thumbnail_columns
+                // A stale grid must not outlive its view (the openers' prologue already released
+                // it, but a repeated SWITCH_GIF without a close would otherwise leak one per press).
+                releaseGifGrid()
                 val gifGrid = recyclerView?.let { GifGridManager(context, it, gifColumns) }
+                gifGridManager = gifGrid
                 gifGrid?.onGifSelected = { gif ->
                     // #149: primary delivery is the locally-shipped media via commitContent;
                     // a (case-preserved) Giphy URL is only the text fallback. See insertGif.

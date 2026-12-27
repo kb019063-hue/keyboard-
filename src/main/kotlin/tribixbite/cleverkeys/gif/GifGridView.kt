@@ -292,7 +292,12 @@ class GifGridManager(
         else (totalItems + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE
     }
 
-    /** Clean up resources. */
+    /**
+     * Release everything this grid owns: its coroutine scope and its Coil [imageLoader] — a 32 MB
+     * memory cache plus the loader's own dispatcher and threads. One pane visit builds one grid, so
+     * whoever drops the view must call this, or every visit leaks a loader in a process the system
+     * keeps alive for the keyboard. Idempotent.
+     */
     fun destroy() {
         scope.cancel()
         imageLoader.shutdown()
@@ -310,7 +315,7 @@ class GifGridManager(
                 val pos = bindingAdapterPosition
                 if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
                 val gif = gifList.getOrNull(pos) ?: return@setOnClickListener
-                scope.launch { database.recordGifUsage(gif.id) }
+                usageWriteScope.launch { database.recordGifUsage(gif.id) }
                 onGifSelected?.invoke(gif)
             }
             itemView.setOnLongClickListener { v ->
@@ -413,6 +418,23 @@ class GifGridManager(
 
         /** Thumbnail decode target size (px). Keeps Coil memory low. */
         private const val THUMB_SIZE_PX = 200
+
+        /**
+         * Usage writes must outlive the pane. A tap runs `onGifSelected`, which closes the GIF pane
+         * in the same frame, and closing it now calls [destroy] — cancelling the grid's scope — so a
+         * write launched there would be dropped and the GIF would never reach Recently used (the
+         * default view, and what `loadDefaultView` falls back from). It is one upsert; it belongs
+         * to no view, so it gets a scope of its own.
+         */
+        private val usageWriteScope: CoroutineScope = run {
+            // Same reasoning as the grid's own crashGuard: an uncaught throw in a root coroutine
+            // reaches the default handler and KILLS THE IME PROCESS (the recordGifUsage upsert
+            // crashed exactly this way on API 24-28). Detaching the write must not drop the guard.
+            val guard = CoroutineExceptionHandler { _, t ->
+                android.util.Log.e("GifGridManager", "GIF usage write failed", t)
+            }
+            CoroutineScope(SupervisorJob() + Dispatchers.IO + guard)
+        }
 
     }
 }
