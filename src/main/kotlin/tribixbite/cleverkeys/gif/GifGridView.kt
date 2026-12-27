@@ -105,11 +105,13 @@ class GifGridManager(
     var onPaginationChanged: ((needsPagination: Boolean, currentPage: Int, totalPages: Int) -> Unit)? = null
 
     /**
-     * Audit E-5: fired on the MAIN thread every time an async search/load actually lands,
-     * with the query it belongs to and the result count. The "No results" indicator must
-     * key off this — reading [getResultCount] synchronously after [search] returns the
-     * PREVIOUS list's size (search debounces 150 ms and queries on IO), so the indicator
-     * was always one query stale and effectively never showed.
+     * Audit E-5: fired on the MAIN thread every time an async search (or category) load actually
+     * lands, with the query it belongs to and the size of the result set behind it (a category's
+     * total, a search's hit count — never the current page's size). The "No results" indicator
+     * must key off this — reading [getResultCount] synchronously after [search] returns the
+     * PREVIOUS list's size (search debounces and queries on IO), so the indicator was always one
+     * query stale and effectively never showed. See [GifEmptyStatePolicy] for why the category
+     * landings had to report too.
      */
     var onResultsChanged: ((query: String, count: Int) -> Unit)? = null
 
@@ -290,6 +292,11 @@ class GifGridManager(
             adapter.notifyDataSetChanged()
             recyclerView.scrollToPosition(0)
             notifyPagination()
+            // Every chip tap, page reset, the opening view and its recently-used→all fallback land
+            // here — and this used to be the one landing that never reported, so an empty category
+            // was a blank grid and a stale "No GIFs found" from an earlier search could sit over a
+            // full one. Report the VIEW's size (the category total), never the page's.
+            onResultsChanged?.invoke(currentSearchQuery, total)
         }
     }
 

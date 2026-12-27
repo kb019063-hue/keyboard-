@@ -27,6 +27,7 @@ import androidx.core.view.ViewCompat
 import tribixbite.cleverkeys.gif.Gif
 import tribixbite.cleverkeys.gif.GifAssetManager
 import tribixbite.cleverkeys.gif.GifCategory
+import tribixbite.cleverkeys.gif.GifEmptyStatePolicy
 import tribixbite.cleverkeys.gif.GifGridManager
 import tribixbite.cleverkeys.gif.GifGroupButtonsBar
 import tribixbite.cleverkeys.gif.GifInsertPolicy
@@ -608,7 +609,8 @@ class KeyboardReceiver(
      * Drop the live GIF grid and release what it owns: its coroutine scope and its Coil
      * [GifGridManager]'s ImageLoader. Called from every path that takes the pane off screen —
      * `closeCurrentPaneRoutingState()` (pane closed, switched or evicted by another opener), before
-     * a fresh grid replaces it, and [destroy] — so one pane visit costs one grid, not one per visit.
+     * a fresh grid replaces it, and `destroy()` — so one pane visit costs one grid, not one per
+     * visit.
      * Idempotent: clearing the field first means a second call cannot double-shutdown.
      */
     private fun releaseGifGrid() {
@@ -983,11 +985,16 @@ class KeyboardReceiver(
 
                 // Audit E-5: "No results" keys off the async results callback — reading
                 // getResultCount() right after search() returns the PREVIOUS query's count
-                // (search debounces 150 ms + queries on IO), so the indicator never showed
+                // (search debounces 300 ms + queries on IO), so the indicator never showed
                 // for the query actually typed.
-                gifGrid?.onResultsChanged = { query, count ->
+                //
+                // The old rule also required a non-empty query, and category landings never
+                // reported at all: an empty category was a blank grid, while a stale "No GIFs
+                // found" from a zero-hit search stayed up over a populated one. Every landing
+                // reports now; emptiness is decided by the pure policy (see GifEmptyStatePolicy).
+                gifGrid?.onResultsChanged = { _, count ->
                     noResults?.visibility =
-                        if (query.isNotEmpty() && count == 0) View.VISIBLE else View.GONE
+                        if (GifEmptyStatePolicy.showsEmptyState(count)) View.VISIBLE else View.GONE
                 }
 
                 searchInput?.addTextChangedListener(object : TextWatcher {

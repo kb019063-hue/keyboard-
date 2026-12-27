@@ -1148,6 +1148,7 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.gif.GifGridLoadGateTest',
     'tribixbite.cleverkeys.gif.GifGridLifecycleDriftTest',
     'tribixbite.cleverkeys.gif.GifPackChangeSignalTest',
+    'tribixbite.cleverkeys.gif.GifEmptyStatePolicyTest',
     'tribixbite.cleverkeys.swipe.ContractionOverlayTest',
     // 2026-09-26: geometric <-> CTC promotion parity (same en_enhanced.json base frequencies).
     'tribixbite.cleverkeys.swipe.PairingBaseFrequenciesTest',
