@@ -184,7 +184,10 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
     private fun refilter() {
         post {
             glyphSupport.clear()
-            shownQuery?.let { searchEmojis(it) } ?: setEmojiGroup(shownGroup)
+            // The user is looking at THIS view and has scrolled it themselves; the font settling is
+            // not their input, so re-apply without resetting the scroll (FILTER_SETTLED).
+            shownQuery?.let { applySearch(it, EmojiGridUpdate.FILTER_SETTLED) }
+                ?: applyGroup(shownGroup, EmojiGridUpdate.FILTER_SETTLED)
         }
     }
 
@@ -207,6 +210,10 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
     }
 
     fun setEmojiGroup(group: Int) {
+        applyGroup(group, EmojiGridUpdate.GROUP)
+    }
+
+    private fun applyGroup(group: Int, update: EmojiGridUpdate) {
         // The recents chip exists from the first launch, when recents has nothing in it: painting
         // it was a blank grid with no explanation (the "No emoji found" view is only armed by a
         // search). Resolve it here, at the one funnel every browse entry and chip tap goes
@@ -219,15 +226,14 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         shownQuery = null
         // Keyed off the RESOLVED group: asking for recents with no history must paint the first
         // group, not `getLastEmojis()` (which is empty — the blank pane this fixes).
-        emojiArray = if (shownGroup == GROUP_LAST_USE) {
+        val list = if (shownGroup == GROUP_LAST_USE) {
             getLastEmojis()
         } else if (shownGroup == GROUP_SEARCH) {
             emptyList() // Will be populated by search
         } else {
             Emoji.getEmojisByGroup(shownGroup)
         }
-        emojiArray = emojiArray.filter(::isRenderable)
-        adapter = EmojiViewAdapter(context, emojiArray, currentCellMetrics)
+        populate(list.filter(::isRenderable), update)
     }
 
     /**
@@ -235,16 +241,37 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
      * @param query The search query
      * @return Number of results found
      */
-    fun searchEmojis(query: String): Int {
+    fun searchEmojis(query: String): Int = applySearch(query, EmojiGridUpdate.SEARCH)
+
+    private fun applySearch(query: String, update: EmojiGridUpdate): Int {
         shownQuery = query
-        emojiArray = if (query.isBlank()) {
+        val list = if (query.isBlank()) {
             getLastEmojis() // Show last used when empty
         } else {
             Emoji.searchByName(query)
         }
-        emojiArray = emojiArray.filter(::isRenderable)
-        adapter = EmojiViewAdapter(context, emojiArray, currentCellMetrics)
-        return emojiArray.size
+        val filtered = list.filter(::isRenderable)
+        populate(filtered, update)
+        return filtered.size
+    }
+
+    /**
+     * The one place the grid's contents change.
+     *
+     * The adapter is created once and its list swapped afterwards: replacing it on every update
+     * (`adapter = EmojiViewAdapter(…)`) reset the scroll position each time, which is what turned
+     * the EmojiCompat re-filter into a jump back to the top. `notifyDataSetChanged` keeps the
+     * position; [update]'s `resetScroll` is the only thing that overrides it.
+     */
+    private fun populate(list: List<Emoji>, update: EmojiGridUpdate) {
+        emojiArray = list
+        val existing = adapter as? EmojiViewAdapter
+        if (existing == null) {
+            adapter = EmojiViewAdapter(context, emojiArray, currentCellMetrics)
+            return
+        }
+        existing.update(emojiArray)
+        if (update.resetScroll) setSelection(0)
     }
 
     /**
@@ -475,11 +502,19 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
 
     class EmojiViewAdapter(
         context: Context,
-        private val emojiArray: List<Emoji>?,
+        emojiArray: List<Emoji>?,
         private var cellMetrics: EmojiGridDensity.CellMetrics? = null
     ) : BaseAdapter() {
 
         private val buttonContext = ContextThemeWrapper(context, R.style.emojiGridButton)
+
+        private var emojiArray: List<Emoji>? = emojiArray
+
+        /** Swap the contents in place — one adapter per grid, so `notifyDataSetChanged` keeps the scroll. */
+        fun update(list: List<Emoji>?) {
+            emojiArray = list
+            notifyDataSetChanged()
+        }
 
         fun updateCellMetrics(metrics: EmojiGridDensity.CellMetrics?) {
             if (cellMetrics == metrics) return
