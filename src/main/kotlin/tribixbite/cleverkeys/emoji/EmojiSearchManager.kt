@@ -118,9 +118,11 @@ class EmojiSearchManager {
         clearButton?.visibility = if (query.isNotEmpty()) View.VISIBLE else View.GONE
 
         if (query.isBlank()) {
-            // Empty query - show last used emojis
+            // Empty query - back to browsing: recents when there is history, else the first group
+            // (an empty recents grid is a blank pane with no explanation - see
+            // EmojiBrowseEntryPolicy).
             showGrid()
-            emojiGrid?.setEmojiGroup(EmojiGridView.GROUP_LAST_USE)
+            emojiGrid?.showBrowseEntry()
         } else {
             // Perform search
             val results = emojiGrid?.searchEmojis(query)
@@ -159,7 +161,7 @@ class EmojiSearchManager {
         searchInput?.clearFocus()
         clearButton?.visibility = View.GONE
         showGrid()
-        emojiGrid?.setEmojiGroup(EmojiGridView.GROUP_LAST_USE)
+        emojiGrid?.showBrowseEntry()
         if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Search cleared")
     }
 
@@ -194,7 +196,7 @@ class EmojiSearchManager {
             // No initial query - show last used emojis
             searchInput?.setText("")
             clearButton?.visibility = View.GONE
-            emojiGrid?.setEmojiGroup(EmojiGridView.GROUP_LAST_USE)
+            emojiGrid?.showBrowseEntry()
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Pane opened (no initial query)")
         }
     }
