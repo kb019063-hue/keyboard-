@@ -209,6 +209,9 @@ notice (`anr first-dialog`).
   finishing the field still never rewrites text (2026-12-22, narrowing round 27's
   "Enter/finish must not rewrite" to its finish half):
   [`AUTOCORRECT-BEFORE-SEND-2026-12-22-R31.md`](AUTOCORRECT-BEFORE-SEND-2026-12-22-R31.md).
+- The strip does not offer mistakes — the dictionary-resident misspellings can no longer be
+  suggested either, only corrected (2026-12-22, the half round 28 named and left):
+  [`PREDICTION-MISSPELLING-FILTER-2026-12-22-R32.md`](PREDICTION-MISSPELLING-FILTER-2026-12-22-R32.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner

@@ -713,6 +713,22 @@ class WordPredictor : Predictor {
     }
 
     /**
+     * Round 32: [word] is a misspelling the bundled dictionary carries, so the bar must not offer
+     * it. `KnownMisspellings` already stops it being *committed* at every boundary (round 28);
+     * this stops it being suggested, which is the half the asset still makes possible — the
+     * corpus-built dictionary lists `untill`, `occured`, `wierd` and ten more as words.
+     *
+     * The user's own words are exempt, exactly as they are in the correction table and in the
+     * disabled-word check beside this one.
+     */
+    private fun isKnownMisspelling(word: String): Boolean {
+        if (word.isEmpty()) return false
+        val lower = word.lowercase()
+        if (customAndUserWords.contains(lower)) return false
+        return KnownMisspellings.targetFor(lower) != null
+    }
+
+    /**
      * Reload disabled words (called when Dictionary Manager updates the list)
      */
     fun reloadDisabledWords() {
@@ -2622,6 +2638,13 @@ class WordPredictor : Predictor {
             if (fuzzySearched) {
                 addFuzzyCandidates(lowerSequence, context, candidates)
             }
+
+            // Round 32: never OFFER a misspelling the bundled dictionary carries. Since round 28
+            // every boundary corrects these (`KnownMisspellings`), so offering one only leads the
+            // user to tap a word that will not survive the next space. Applied after scoring and
+            // before the ranking, so the primary, secondary and fuzzy candidate sources are all
+            // covered in one place; the user's own words are exempt (see [isKnownMisspelling]).
+            candidates.removeAll { isKnownMisspelling(it.word) }
 
             // Sort all candidates by score (descending). Stable: on a score tie the exact
             // candidates, added first, stay ahead of fuzzy ones.
