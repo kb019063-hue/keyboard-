@@ -113,9 +113,10 @@
       android:id="@+id/clipboard_entry_provenance"
       android:layout_width="fill_parent"
       android:layout_height="wrap_content"
-      android:layout_marginStart="14dp"
-      android:layout_marginEnd="14dp"
-      android:layout_marginBottom="12dp"
+      android:layout_marginStart="2dp"
+      android:layout_marginEnd="2dp"
+      android:layout_marginTop="4dp"
+      android:layout_marginBottom="2dp"
       android:textSize="12sp"
       android:textColor="?attr/colorSubLabel"
       android:maxLines="2"
@@ -136,17 +137,22 @@
       android:id="@+id/clipboard_entry_edit_field"
       style="@style/clipboardEntry"
       android:layout_weight="0"
+      android:layout_marginStart="2dp"
+      android:layout_marginEnd="2dp"
+      android:layout_marginTop="0dp"
+      android:layout_marginBottom="0dp"
       android:visibility="gone"
       android:inputType="none"
       android:importantForAutofill="no"
       android:minLines="2"
       android:maxLines="50"
+      android:textSize="14sp"
       android:background="@drawable/clipboard_edit_bg"
       android:cursorVisible="true"
       android:focusable="true"
       android:focusableInTouchMode="true"
-      android:textColor="#FFFFFFFF"
-      android:textColorHint="#99FFFFFF"
+      android:textColor="?attr/colorLabel"
+      android:textColorHint="?attr/colorSubLabel"
       tools:ignore="LabelFor"/>
 
   <!-- D-7: inline save_edit failure (duplicate/invalid/db error). Toasts render behind the
@@ -156,9 +162,10 @@
       android:id="@+id/clipboard_entry_edit_error"
       android:layout_width="fill_parent"
       android:layout_height="wrap_content"
-      android:layout_marginStart="14dp"
-      android:layout_marginEnd="14dp"
-      android:layout_marginBottom="4dp"
+      android:layout_marginStart="2dp"
+      android:layout_marginEnd="2dp"
+      android:layout_marginTop="4dp"
+      android:layout_marginBottom="2dp"
       android:textSize="12sp"
       android:textColor="#FFEF5350"
       android:visibility="gone"/>
@@ -265,7 +272,7 @@
 
     </LinearLayout>
 
-        <!-- Row 3: Edit mode buttons — save + cancel (shown only during edit) -->
+    <!-- Row 3: Edit mode buttons — save + cancel (shown only during edit) -->
     <LinearLayout
         android:id="@+id/clipboard_entry_edit_buttons"
         android:orientation="horizontal"

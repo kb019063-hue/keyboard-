@@ -441,6 +441,19 @@ class ClipboardTabsAndPaneCloseTest {
             .that(view).contains("view.setOnClickListener(pasteTap)")
         assertWithMessage("long-pressing anywhere on the card opens actions")
             .that(view).contains("view.setOnLongClickListener(longPressActions)")
+        assertWithMessage("card wrapper must stay hidden from TalkBack to avoid double focus stops")
+            .that(view).contains("view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO")
+        assertWithMessage("edit mode must clear clickable state on recycled card roots")
+            .that(view).contains("view.isClickable = false")
+        assertWithMessage("inline edit text must follow the active theme color")
+            .that(row).contains("android:textColor=\"?attr/colorLabel\"")
+        val pane = File("res/layout/clipboard_pane.xml").readText()
+        assertWithMessage("GridView drops child margins, so real card gutters must be set on the grid")
+            .that(pane).contains("android:horizontalSpacing=\"8dp\"")
+        assertWithMessage("GridView needs vertical card spacing")
+            .that(pane).contains("android:verticalSpacing=\"8dp\"")
+        assertWithMessage("transparent selector avoids square highlights over rounded cards")
+            .that(pane).contains("android:listSelector=\"@android:color/transparent\"")
     }
 
     @Test

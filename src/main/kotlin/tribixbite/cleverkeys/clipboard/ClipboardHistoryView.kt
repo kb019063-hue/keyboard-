@@ -1873,6 +1873,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         }
         if (rc.label != 0) {
             textView.setTextColor(rc.label)
+            row.findViewById<EditText?>(R.id.clipboard_entry_edit_field)?.setTextColor(rc.label)
             val tint = android.content.res.ColorStateList.valueOf(rc.label)
             for (id in ENTRY_BUTTON_IDS) {
                 row.findViewById<View?>(id)?.backgroundTintList = tint
@@ -1880,6 +1881,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         }
         if (rc.subLabel != 0) {
             provenanceView.setTextColor(rc.subLabel)
+            row.findViewById<EditText?>(R.id.clipboard_entry_edit_field)?.setHintTextColor(rc.subLabel)
         }
     }
 
@@ -1908,6 +1910,9 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         val longToggle = View.OnLongClickListener { toggleSelection(entry); true }
         row.setOnClickListener(toggle)
         row.setOnLongClickListener(longToggle)
+        // Hide the card wrapper itself from TalkBack (children remain reachable), so each
+        // card exposes a single focus stop: the checkbox here, the clip text in normal mode.
+        row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         selectBox.setOnClickListener(toggle)
         textView.setOnClickListener(toggle)
         thumbnailContainer.setOnClickListener(toggle)
@@ -2095,6 +2100,10 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
                 }
                 view.setOnClickListener(null)
                 view.setOnLongClickListener(null)
+                view.isClickable = false
+                view.isLongClickable = false
+                textView.setOnClickListener(null)
+                textView.setOnLongClickListener(null)
 
                 return view
             }
@@ -2337,27 +2346,17 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             }
 
             // ── Click handlers ──
-
-            // Tap a clip to PASTE it (2026-11-13). The owner's instruction, and what Gboard's
-            // clipboard does: "tap on a clip to paste it". It used to expand the row instead,
-            // which meant the one obvious gesture did not do the one obvious thing, and pasting
-            // — the whole reason the pane exists — needed a small icon at the row's right edge.
-            // The pane closes behind the paste (see paste_entry), so the caret is back in the
-            // field the clip went to.
-            //
-            // Browsing did not lose its gesture: a LONG PRESS opens the row's actions (Paste,
-            // Pin/Unpin, Edit, Show all, Delete), and for a multi-line or media clip a long
-            // press is a reasonable way to ask to see all of it. Rows in the PINNED and TODOS
-            // tabs keep the same contract: a tap pastes.
             // Tap ANYWHERE on a card (text or card padding) to paste immediately and close the
-            // pane, matching Gboard. Previously only the small 1-line TextView listened, so taps
-            // on the lower/outer area of a card silently did nothing until the paste icon was hit.
+            // pane, matching Gboard. The card wrapper is hidden from TalkBack so screen-reader
+            // users still get one clean focus stop per clip (textView, which carries the Delete
+            // custom action).
             val pasteTap = View.OnClickListener {
                 if (!isEditing()) {
                     paste_entry(pos)
                     onPasteDone?.invoke()
                 }
             }
+            view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             view.setOnClickListener(pasteTap)
             textView.setOnClickListener(pasteTap)
 
