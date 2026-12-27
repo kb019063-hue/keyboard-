@@ -107,15 +107,17 @@ class PredictionMisspellingFilterTest {
 
     @Test
     fun aDictionaryResidentMisspellingIsNotOffered() {
-        // The premise: `until` (rank 80) and `untill` (rank 180) are the two most frequent of the
-        // ten words under `unti` — and ten is above FULL_ROW_FOR_FUZZY with a best exact frequency
-        // above the strong-exact floor, so the typo-tolerant path adds nothing here: the three
-        // slots are the first three entries of this ranking, and the misspelling was second.
-        // `dictionary` maps word → frequency, so the ranking is DESCENDING frequency.
-        assertThat(wordsUnder("unti").sortedByDescending { dictionary[it] }.take(2))
-            .containsExactly("until", "untill")
+        // The headline case, and the only shape where this word pair is proof: `until` and `untill`
+        // are the ONLY two words under `until`, so both were candidates and the bar had two slots
+        // for them — type the word in full and it was offered next to its own misspelling.
+        //
+        // Note what is NOT claimed: under `unti` the misspelling is FOURTH (`untitled` 170 and
+        // `untimely` 174 outrank it at 180), so it was never in the three slots there. The round-28
+        // note calling it "not rare enough to fall out of a three-slot bar" was wrong for `unti`;
+        // the ten single-word prefixes in the next test are where the harm actually was.
+        assertThat(wordsUnder("until")).containsExactly("until", "untill")
 
-        val words = predictor.predictWords("unti")
+        val words = predictor.predictWords("until")
         assertThat(words).contains("until")
         assertThat(words).doesNotContain("untill")
     }

@@ -16,15 +16,22 @@ It said what was left, in "seen, not changed":
 > correction path.
 
 The asset is not fixable from here (the `.bin` is generated), but the *offering* is. And it is the
-half where the keyboard does real harm: type `unti` and the strip lists `until` **and** `untill`
-(rank 180 of 255 — not rare enough to fall out of a three-slot bar), and tapping the second one
-writes a misspelling that the correction layer will not touch, because it is a "word".
+half where the keyboard does real harm: tap out `until` and the strip lists `until` **and**
+`untill` — the only two words under that prefix — and tapping the second one writes a misspelling
+that the correction layer will not touch, because the dictionary calls it a word.
+
+**A correction to round 28's note.** It said `untill` is "rank 180 of 255 — not rare enough to fall
+out of a three-slot bar", implying `unti` showed it. Measured on the asset, `unti` has **ten** words
+and `untill` is **fourth** behind `until` (80), `untitled` (170) and `untimely` (174) — so the
+three-slot bar never showed it there. The real damage is on longer prefixes where the misspelling is
+the *only* word the dictionary can offer: `wier` → `wierd`, `tommo` → `tommorow`, `occure` →
+`occured`, `milleniu` → `millenium`. There the strip had exactly one thing to show, and it was wrong.
 
 ## Fixed
 
 | # | What was wrong | What happens now |
 |---|---|---|
-| 1 | **The suggestion bar offered the misspellings the bundled dictionary carries.** They could no longer be *committed* (round 28), but they could still be *suggested*: `unti` → `until`, `untill`; `occurr` → `occurring`, `occuring`; `wier` → `weird`, `wierd`. Tapping one wrote it. | `predictInternal` drops known misspellings from the candidate set **after scoring and before the ranking**, so the primary prefix walk, the secondary dictionary and the typo-tolerant fuzzy search are all covered in one place. The user's own words are exempt, exactly as in the correction table and in the disabled-word check beside it. |
+| 1 | **The suggestion bar offered the misspellings the bundled dictionary carries.** They could no longer be *committed* (round 28), but they could still be *suggested*: `until` → `until`, `untill`; `wier` → `wierd` (the only word under it); `tommo` → `tommorow`; `occure` → `occured`. Tapping one wrote it. | `predictInternal` drops known misspellings from the candidate set **after scoring and before the ranking**, so the primary prefix walk, the secondary dictionary and the typo-tolerant fuzzy search are all covered in one place. The user's own words are exempt, exactly as in the correction table and in the disabled-word check beside it. |
 
 `autoCorrect` still sees the whole dictionary — this is a filter on what is *offered*, not on what
 is *understood*: the correction path needs the entry to know that `untill` is a word the keyboard
@@ -58,9 +65,9 @@ The tests now:
   `tommo`, `wier`, `publicall`, `dissapointe`, `embarasse`, `milleniu`, `prefered`) have **exactly
   one** dictionary word under them, and it is the misspelling. `containsExactly(wrong)` pins that
   premise first: before round 32 the strip had nothing else it could have shown.
-- `aDictionaryResidentMisspellingIsNotOffered` — `until` (80) and `untill` (180) are the two most
-  frequent of the ten words under `unti`, which is above the fuzzy thresholds, so the three slots are
-  the top three of that ranking; `until` is asserted present in the same call.
+- `aDictionaryResidentMisspellingIsNotOffered` — `until` and `untill` are the **only** two words
+  under `until`, so the bar had two slots for exactly those two; `until` is asserted present in the
+  same call. (This replaced a `unti` case that turned out to be vacuous — see the correction above.)
 - `misspellingsSharingAPrefixWithTheirCorrectionAreNotOffered` — under `accomo` **both** words are
   misspellings; under `gramme` the misspelling outranks both real words and `grammes` is asserted to
   survive, which is what scopes the filter (and where the reservation bites is recorded, not relied on).
