@@ -603,6 +603,10 @@ class KeyboardReceiver(
         dictationController?.destroy()
         dictationController = null
         releaseGifGrid()
+        // The emoji manager is a service singleton that binds to each pane it opens; on IME
+        // teardown it must let go of the last one (it used to keep the closed pane's whole view
+        // tree reachable, `cleanup()` having had no caller at all).
+        emojiSearchManager?.cleanup()
     }
 
     /**
