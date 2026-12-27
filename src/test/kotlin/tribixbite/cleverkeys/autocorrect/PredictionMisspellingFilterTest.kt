@@ -107,10 +107,12 @@ class PredictionMisspellingFilterTest {
 
     @Test
     fun aDictionaryResidentMisspellingIsNotOffered() {
-        // The premise: `until` (rank 80) and `untill` (rank 180) are the only two words under
-        // `unti`, and `until` is the far more frequent one — so the strip is where the user would
-        // meet the wrong one, next to the right one.
-        assertThat(wordsUnder("unti")).containsExactly("until", "untill")
+        // The premise: `until` (rank 80) and `untill` (rank 180) are the two most frequent of the
+        // ten words under `unti` — and ten is above FULL_ROW_FOR_FUZZY with a best exact frequency
+        // above the strong-exact floor, so the typo-tolerant path adds nothing here: the three
+        // slots are the first three entries of this ranking, and the misspelling was second.
+        assertThat(wordsUnder("unti").sortedBy { dictionary[it] }.take(2))
+            .containsExactly("until", "untill")
 
         val words = predictor.predictWords("unti")
         assertThat(words).contains("until")
@@ -147,12 +149,15 @@ class PredictionMisspellingFilterTest {
         assertThat(accomo).doesNotContain("accomodate")
         assertThat(accomo).doesNotContain("accomodation")
 
-        // `gramme` has three: the misspelling outranks both real words, so it was in the three
-        // slots — and the two real ones must survive, which is what the filter is scoped to.
+        // `gramme` has three words and the misspelling outranks both real ones, so it held a slot.
+        // Only three exact candidates means the fuzzy path runs too, and its two reserved slots
+        // evict the lowest-scoring exact entry — which is `gramme` itself (rank 227). So the claim
+        // is the one this round is about: the misspelling is gone and the real words are not.
         assertThat(wordsUnder("gramme")).containsExactly("grammer", "grammes", "gramme")
+        assertThat(wordsUnder("gramme").sortedBy { dictionary[it] }.first()).isEqualTo("grammer")
         val gramme = predictor.predictWords("gramme")
         assertThat(gramme).doesNotContain("grammer")
-        assertThat(gramme).containsAtLeast("grammes", "gramme")
+        assertThat(gramme).contains("grammes")
     }
 
     @Test
@@ -169,13 +174,5 @@ class PredictionMisspellingFilterTest {
         assertThat(wordsUnder("hell")).containsAtLeast("hell", "hello")
         assertThat(predictor.predictWords("hell")).containsAtLeast("hell", "hello")
         assertThat(predictor.predictWords("the")).contains("the")
-    }
-
-    @Test
-    fun theCorrectSpellingsAreStillOffered() {
-        // The filter removes the wrong spelling, not the word family: `until` is the only word
-        // left under `until`, and `accomm` keeps the real spellings a user needs.
-        assertThat(predictor.predictWords("until")).contains("until")
-        assertThat(predictor.predictWords("accomm")).containsAtLeast("accommodation", "accommodate")
     }
 }

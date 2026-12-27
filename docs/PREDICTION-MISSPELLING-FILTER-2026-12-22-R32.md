@@ -36,27 +36,36 @@ New `PredictionMisspellingFilterTest` (mock runner — `predictInternal` calls `
 `android.os.Trace` unconditionally), driving the **real** `WordPredictor` over the **real** shipped
 dictionary and prefix index, the same fixture the autocorrect harness uses.
 
-The first CI run of this class was red, and the reason is worth keeping: **`predictWords` returns at
-most three** of 98,181 words (`MAX_PREDICTIONS_TYPING`), so "the misspelling is not offered" proves
-nothing unless the misspelling would otherwise have been in those three — and my first draft asserted
-completions that rank fourth (`hel` → `hello`, behind `help`, `held`, `hell`) and "corrections" that
-do not share the typed prefix at all (`accomod` → `accommodate`; the real spelling is `accomm…`).
-Both read as failures of the filter and were failures of the test.
+The first two CI runs of this class were red, and the reasons are worth keeping, because both are
+things a reader would otherwise assume:
 
-Every absence assertion is now paired with a premise read from the shipped asset in the same test:
+- **`predictWords` returns at most three** of 98,181 words (`MAX_PREDICTIONS_TYPING = 3`). My first
+  draft asserted `hel` → `hello`; `hello` (rank 114) is *fourth*, behind `help`, `held`, `hell`.
+  "The misspelling is not offered" is only evidence if it would otherwise have been in those three,
+  so every absence assertion is now paired with a premise read from the shipped asset.
+- **The typo-tolerant path takes two of those three slots on weak prefixes.** `shouldSearchFuzzy`
+  runs when fewer than five exact candidates exist (`FULL_ROW_FOR_FUZZY`) or the best of them is
+  below the dictionary's 5 % frequency (485,200 here), and `selectTopCandidates` *evicts the
+  lowest-scoring exact entry* to honour `FUZZY_RESERVED_SLOTS`. So for three exact candidates
+  (`gramme`: `grammer` 191, `grammes` 219, `gramme` 227) the third slot is not the third word — the
+  run returned `[grammes, trammel, grammar]`. Similarly `accomm` has seven exact candidates but its
+  best (454,000) is under the floor, so fuzzy runs there too. My "the correction is still offered"
+  assertion was reading a ranking that the reservation had already changed.
+
+The tests now:
 
 - `theMisspellingIsTheOnlyWordUnderItsPrefix` — ten prefixes (`occure`, `occurin`, `accomodatio`,
   `tommo`, `wier`, `publicall`, `dissapointe`, `embarasse`, `milleniu`, `prefered`) have **exactly
-  one** dictionary word under them, and it is the misspelling. Before round 32 the strip had nothing
-  else it could have shown; `containsExactly(wrong)` pins that premise first.
-- `aDictionaryResidentMisspellingIsNotOffered` — `until` (rank 80) and `untill` (180) are the only
-  two words under `unti`; `until` is asserted present in the same call.
+  one** dictionary word under them, and it is the misspelling. `containsExactly(wrong)` pins that
+  premise first: before round 32 the strip had nothing else it could have shown.
+- `aDictionaryResidentMisspellingIsNotOffered` — `until` (80) and `untill` (180) are the two most
+  frequent of the ten words under `unti`, which is above the fuzzy thresholds, so the three slots are
+  the top three of that ranking; `until` is asserted present in the same call.
 - `misspellingsSharingAPrefixWithTheirCorrectionAreNotOffered` — under `accomo` **both** words are
-  misspellings; under `gramme` the misspelling outranks the two real words, and `grammes`/`gramme`
-  are asserted to survive, which is what scopes the filter.
-- `theCorrectSpellingsAreStillOffered` — `until`→`until`, `accomm`→`accommodation`/`accommodate`.
-- `ordinaryCompletionsAreUntouched` — `hell`→`hell`/`hello` (the two most frequent of the 34 words
-  under it) and `the`→`the`.
+  misspellings; under `gramme` the misspelling outranks both real words and `grammes` is asserted to
+  survive, which is what scopes the filter (and where the reservation bites is recorded, not relied on).
+- `ordinaryCompletionsAreUntouched` — `hell` → `hell`/`hello` (the two most frequent of the 34 words
+  under it) and `the` → `the`.
 - `theUsersOwnWordIsStillOffered` — a hand-added `untill` comes back.
 
 ## Seen, not changed
