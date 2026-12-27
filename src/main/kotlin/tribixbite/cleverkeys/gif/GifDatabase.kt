@@ -112,6 +112,7 @@ class GifDatabase private constructor(private val appContext: Context) {
                 FROM gifs_fts fts
                 JOIN gifs g ON g.gif_id = fts.docid
                 WHERE fts.search_text MATCH ?
+                ORDER BY g.gif_id
                 LIMIT ? OFFSET ?
                 """.trimIndent(),
                 arrayOf(ftsQuery, limit.toString(), offset.toString())
@@ -170,6 +171,7 @@ class GifDatabase private constructor(private val appContext: Context) {
                 FROM gifs g
                 JOIN gif_category_map gcm ON g.gif_id = gcm.gif_id
                 WHERE gcm.category_id = ?
+                ORDER BY g.gif_id
                 LIMIT ? OFFSET ?
                 """.trimIndent(),
                 arrayOf(category.id.toString(), limit.toString(), offset.toString())
@@ -198,7 +200,7 @@ class GifDatabase private constructor(private val appContext: Context) {
             FROM gifs g
             JOIN gif_usage u ON g.gif_id = u.gif_id
             WHERE u.use_count > 0
-            ORDER BY u.last_used DESC
+            ORDER BY u.last_used DESC, g.gif_id
             LIMIT ? OFFSET ?
             """.trimIndent(),
             arrayOf(limit.toString(), offset.toString())
