@@ -294,6 +294,9 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         val emoji = emojiArray[pos]
         val used = lastUsed[emoji]
         lastUsed[emoji] = (used ?: 0) + 1
+        // Keep the history bounded before the debounced write snapshots it: the snapshot below
+        // serialises the whole map, so an unbounded map made every tap's write grow too.
+        pruneRecents()
 
         // #41 v8: Temporarily disable search routing so emoji goes to app, not search bar
         searchManager?.onEmojiSelected()
@@ -399,6 +402,28 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
             val emoji = Emoji.getEmojiByString(data[1]) ?: continue
             lastUsed[emoji] = data[0].toIntOrNull() ?: continue
         }
+        // An install that has been in use since before the cap existed can hand over years of
+        // taps; bound it here so the first pane open does not have to page through all of them.
+        pruneRecents()
+    }
+
+    /**
+     * Forget the least-used recents entries once the history passes
+     * [EmojiRecentsPolicy.MAX_RECENTS].
+     *
+     * Called from the only two places the history can grow: [loadLastUsed] (a legacy blob) and
+     * [onItemClick] (this session's taps, before the debounced write snapshots the map). Nothing
+     * else removes entries, deliberately — filtering the *view* must never touch persistent
+     * history (`Issue118EmojiOverflowTest` pins that).
+     */
+    private fun pruneRecents() {
+        if (lastUsed.size <= EmojiRecentsPolicy.MAX_RECENTS) return
+        // Keyed by emoji string: `Emoji` has no `equals`, and the string is the identity the
+        // persisted "count-emoji" format and `getEmojiByString` both use.
+        val counts = lastUsed.entries.associate { (emoji, count) -> emoji.kv().getString() to count }
+        val evicted = EmojiRecentsPolicy.evicted(counts)
+        if (evicted.isEmpty()) return
+        lastUsed.keys.removeAll { it.kv().getString() in evicted }
     }
 
     private fun emojiSharedPreferences(): SharedPreferences {

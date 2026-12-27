@@ -1169,6 +1169,8 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.EmojiBrowseEntryPolicyTest',
     'tribixbite.cleverkeys.EmojiGridUpdateTest',
     'tribixbite.cleverkeys.EmojiPaneReleaseDriftTest',
+    // 2026-12-17: the emoji recents history is bounded instead of growing for the life of the install.
+    'tribixbite.cleverkeys.EmojiRecentsPolicyTest',
     'tribixbite.cleverkeys.swipe.ContractionOverlayTest',
     // 2026-09-26: geometric <-> CTC promotion parity (same en_enhanced.json base frequencies).
     'tribixbite.cleverkeys.swipe.PairingBaseFrequenciesTest',
