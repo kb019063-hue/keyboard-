@@ -23,8 +23,13 @@ class GifGridLoadGate {
     /** Start a load. Only the token returned here may paint until the next [begin]. */
     fun begin(): Int = ++current
 
-    /** Whether the load that took [token] is still the newest one. */
-    fun isCurrent(token: Int): Boolean = token == current
+    /**
+     * Whether the load that took [token] is still the newest one.
+     *
+     * Tokens come from [begin] and start at 1, so the zero a caller would get from an
+     * uninitialised field never counts as a current load — a default token cannot paint.
+     */
+    fun isCurrent(token: Int): Boolean = token > 0 && token == current
 
     /** The number of loads started so far — for logs and tests. */
     val started: Int get() = current
