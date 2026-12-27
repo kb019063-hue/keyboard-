@@ -20,6 +20,7 @@ import java.time.format.DateTimeFormatter
 
 class KeyEventHandler(
     private val recv: IReceiver
+) : Config.IKeyEventHandler, ClipboardHistoryService.ClipboardPasteCallback {
 
     /**
      * The editor the keys are going into — `EditorInfo.packageName` is what the terminal and
@@ -27,7 +28,6 @@ class KeyEventHandler(
      * runs from a hook that only carries the [InputConnection].
      */
     fun currentEditorInfo(): EditorInfo? = recv.getCurrentEditorInfo()
-) : Config.IKeyEventHandler, ClipboardHistoryService.ClipboardPasteCallback {
 
     private val autocap: Autocapitalisation = Autocapitalisation(
         recv.getHandler(),
