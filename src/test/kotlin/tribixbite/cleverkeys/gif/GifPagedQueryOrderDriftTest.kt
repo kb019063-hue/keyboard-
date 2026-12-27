@@ -87,6 +87,8 @@ class GifPagedQueryOrderDriftTest {
             .findAll(withoutComments)
             .map { it.groupValues[1] }
             .filter { it.contains("LIMIT ? OFFSET ?") }
+            .toList() // Truth's assertThat has no Sequence overload
         assertThat(blocks.filterNot { it.contains("ORDER BY") }).isEmpty()
+        assertThat(blocks.size).isAtLeast(3)
     }
 }
