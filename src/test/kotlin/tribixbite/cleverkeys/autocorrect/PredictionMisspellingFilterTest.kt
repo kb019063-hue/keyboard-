@@ -111,7 +111,8 @@ class PredictionMisspellingFilterTest {
         // ten words under `unti` — and ten is above FULL_ROW_FOR_FUZZY with a best exact frequency
         // above the strong-exact floor, so the typo-tolerant path adds nothing here: the three
         // slots are the first three entries of this ranking, and the misspelling was second.
-        assertThat(wordsUnder("unti").sortedBy { dictionary[it] }.take(2))
+        // `dictionary` maps word → frequency, so the ranking is DESCENDING frequency.
+        assertThat(wordsUnder("unti").sortedByDescending { dictionary[it] }.take(2))
             .containsExactly("until", "untill")
 
         val words = predictor.predictWords("unti")
@@ -154,7 +155,7 @@ class PredictionMisspellingFilterTest {
         // evict the lowest-scoring exact entry — which is `gramme` itself (rank 227). So the claim
         // is the one this round is about: the misspelling is gone and the real words are not.
         assertThat(wordsUnder("gramme")).containsExactly("grammer", "grammes", "gramme")
-        assertThat(wordsUnder("gramme").sortedBy { dictionary[it] }.first()).isEqualTo("grammer")
+        assertThat(wordsUnder("gramme").sortedByDescending { dictionary[it] }.first()).isEqualTo("grammer")
         val gramme = predictor.predictWords("gramme")
         assertThat(gramme).doesNotContain("grammer")
         assertThat(gramme).contains("grammes")
