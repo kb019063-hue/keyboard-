@@ -54,6 +54,20 @@ class GifGridManager(
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob() + crashGuard)
     private var searchJob: Job? = null
 
+    /**
+     * The grid load in flight. Starting another load cancels this one, but a query already inside
+     * [GifDatabase]'s `withContext(Dispatchers.IO)` keeps running — see [loadGate].
+     */
+    private var loadJob: Job? = null
+
+    /**
+     * Last-request-wins for the grid's loads. Cancelling [loadJob] does not stop a query that is
+     * already on the IO dispatcher, so without this the *slower* of two loads would paint last:
+     * tapping "All" right after "Recently used" could leave All's larger result under the newer
+     * chip, and a page step finishing late could paint page n of the previous category.
+     */
+    private val loadGate = GifGridLoadGate()
+
     /** Coil image loader with IME-friendly memory limits.
      * Default Coil cache is 25% of available RAM (~200-300MB on modern phones).
      * Cap at 32MB — Coil caches uncompressed ARGB_8888 bitmaps (~160KB at 200px),
@@ -99,8 +113,9 @@ class GifGridManager(
         recyclerView.setHasFixedSize(true)
         recyclerView.itemAnimator = null // No animations for perf
 
-        // Load recently used on init, fall back to "All" if empty
-        scope.launch { loadDefaultView() }
+        // Load recently used on init, fall back to "All" if empty. Through the gate, so a chip
+        // tapped while this is still in flight is not repainted by it.
+        loadJob = scope.launch { loadDefaultView(loadGate.begin()) }
     }
 
     /**
@@ -110,18 +125,18 @@ class GifGridManager(
      * it at RECENTLY_USED while displaying the All list, so the next-page reload fetched
      * recently-used (empty on a fresh install) and blanked the grid.
      */
-    private suspend fun loadDefaultView() {
+    private suspend fun loadDefaultView(token: Int) {
         currentCategory = GifCategory.RECENTLY_USED
-        loadCategory(GifCategory.RECENTLY_USED)
-        if (gifList.isEmpty()) {
+        loadCategory(GifCategory.RECENTLY_USED, token)
+        if (gifList.isEmpty() && loadGate.isCurrent(token)) {
             // No usage history yet — show all available GIFs
             currentCategory = GifCategory.ALL
-            loadCategory(GifCategory.ALL)
+            loadCategory(GifCategory.ALL, token)
         }
         // Announce the landING category, not the one that was asked for. loadDefaultView is also
         // what a cleared search restores, so the category bar has no other reliably-timed signal
         // that the grid moved to ALL on a fresh install. (2026-11-21, `gif`/look pass.)
-        notifyPagination()
+        if (loadGate.isCurrent(token)) notifyPagination()
     }
 
     /**
@@ -132,7 +147,14 @@ class GifGridManager(
         currentSearchQuery = ""
         currentPage = 0
         searchJob?.cancel() // a pending debounced search must not overwrite the category view
-        scope.launch { loadCategory(category) }
+        launchCategoryLoad(category)
+    }
+
+    /** Start [category]'s load as THE load; an older category/page load may no longer paint. */
+    private fun launchCategoryLoad(category: GifCategory) {
+        val token = loadGate.begin()
+        loadJob?.cancel()
+        loadJob = scope.launch { loadCategory(category, token) }
     }
 
     /**
@@ -148,6 +170,7 @@ class GifGridManager(
         // in-flight search so fast typing doesn't queue N full FTS passes behind
         // one SQLite connection (issue #152), and coalesce keystrokes briefly.
         searchJob?.cancel()
+        loadJob?.cancel() // an older category/page load may no longer paint
         searchJob = scope.launch {
             if (query.isBlank()) {
                 // Audit E-4: a cleared search restores the DEFAULT view (recent, falling
@@ -155,21 +178,29 @@ class GifGridManager(
                 // emptied the grid on any install without usage history. loadDefaultView
                 // notifies adapter/pagination itself.
                 currentPage = 0
-                loadDefaultView()
+                loadDefaultView(loadGate.begin())
+                // Audit E-5: report the landed result count for THIS query (main thread here).
+                onResultsChanged?.invoke(query, gifList.size)
             } else {
                 delay(SEARCH_DEBOUNCE_MS) // cancelled by the next keystroke
+                // A search supersedes a load already inside the database, so it takes the gate
+                // too — the mirror of what [searchJob] does for a pending category view.
+                val token = loadGate.begin()
                 val page = database.searchGifs(query, ITEMS_PER_PAGE, 0)
                 // A partial first page IS the complete result set — skip the
                 // second FTS traversal that countSearchResults would run.
-                totalItems = if (page.size < ITEMS_PER_PAGE) page.size
+                val total = if (page.size < ITEMS_PER_PAGE) page.size
                     else database.countSearchResults(query)
-                gifList = page
-                adapter.notifyDataSetChanged()
-                recyclerView.scrollToPosition(0)
-                notifyPagination()
+                if (loadGate.isCurrent(token)) {
+                    totalItems = total
+                    gifList = page
+                    adapter.notifyDataSetChanged()
+                    recyclerView.scrollToPosition(0)
+                    notifyPagination()
+                    // Audit E-5: report the landed result count for THIS query (main thread here).
+                    onResultsChanged?.invoke(query, gifList.size)
+                }
             }
-            // Audit E-5: report the landed result count for THIS query (main thread here).
-            onResultsChanged?.invoke(query, gifList.size)
         }
     }
 
@@ -190,14 +221,21 @@ class GifGridManager(
     fun nextPage() {
         if (!hasNextPage()) return
         currentPage++
-        scope.launch { reloadCurrentView() }
+        launchReload()
     }
 
     /** Navigate to previous page. */
     fun previousPage() {
         if (currentPage <= 0) return
         currentPage--
-        scope.launch { reloadCurrentView() }
+        launchReload()
+    }
+
+    /** Start the page load as THE load; a late one may not paint over a newer category/search. */
+    private fun launchReload() {
+        val token = loadGate.begin()
+        loadJob?.cancel()
+        loadJob = scope.launch { reloadCurrentView(token) }
     }
 
     fun hasNextPage(): Boolean = (currentPage + 1) * ITEMS_PER_PAGE < totalItems
@@ -206,9 +244,13 @@ class GifGridManager(
     // notifyDataSetChanged is correct here: the entire gifList is swapped for a new category
     // page (every item changes), so there is no meaningful granular delta.
     @SuppressLint("NotifyDataSetChanged")
-    private suspend fun loadCategory(category: GifCategory) {
-        totalItems = database.getCategoryCount(category)
-        gifList = database.getGifsByCategory(category, ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
+    private suspend fun loadCategory(category: GifCategory, token: Int) {
+        val total = database.getCategoryCount(category)
+        val gifs = database.getGifsByCategory(category, ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
+        // Superseded while those queries ran: leave the newer load's result on screen.
+        if (!loadGate.isCurrent(token)) return
+        totalItems = total
+        gifList = gifs
         withContext(Dispatchers.Main) {
             adapter.notifyDataSetChanged()
             recyclerView.scrollToPosition(0)
@@ -220,12 +262,15 @@ class GifGridManager(
     // notifyDataSetChanged is correct here: the entire gifList is swapped for a new page
     // (every item changes), so there is no meaningful granular delta.
     @SuppressLint("NotifyDataSetChanged")
-    private suspend fun reloadCurrentView() {
-        if (currentSearchQuery.isNotBlank()) {
-            gifList = database.searchGifs(currentSearchQuery, ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
+    private suspend fun reloadCurrentView(token: Int) {
+        val gifs = if (currentSearchQuery.isNotBlank()) {
+            database.searchGifs(currentSearchQuery, ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
         } else {
-            gifList = database.getGifsByCategory(currentCategory, ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
+            database.getGifsByCategory(currentCategory, ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
         }
+        // Superseded while the query ran: a newer category/search owns the grid now.
+        if (!loadGate.isCurrent(token)) return
+        gifList = gifs
         withContext(Dispatchers.Main) {
             adapter.notifyDataSetChanged()
             recyclerView.scrollToPosition(0)
