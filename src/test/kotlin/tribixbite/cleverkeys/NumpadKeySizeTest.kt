@@ -45,8 +45,11 @@ class NumpadKeySizeTest {
         /** The explicit width `pin.xml` carried before the #58 fix. */
         const val WIDTH_BEFORE_FIX = 6.0f
 
-        /** The auto-computed width after it (`shift 1.0` + four unit-width keys). */
-        const val WIDTH_AFTER_FIX = 5.0f
+        /**
+         * Centered edge-to-edge width after removing the leftover `shift="1.0"` on each row:
+         * four unit-width keys with zero dead margin on either side.
+         */
+        const val WIDTH_AFTER_FIX = 4.0f
     }
 
     /** `<keyboard width=…>`, or 0 when absent — mirrors `attribute_float(parser, "width", 0f)`. */
@@ -91,31 +94,38 @@ class NumpadKeySizeTest {
     }
 
     @Test
-    fun pinLayout_keysAreExactlyTwentyPercentLargerThanBeforeTheFix() {
-        // Key width scales as screenWidth / keyboardUnits, so the enlargement factor is the
-        // ratio of the old declared width to the new computed one.
+    fun pinLayout_keysFillFullWidthWithNoLeadingShift() {
+        // Removing both the old explicit width="6.0" and the leftover shift="1.0" on every row
+        // enlarges each key by 1.50x and centers the four-column dialpad edge-to-edge.
         val enlargement = WIDTH_BEFORE_FIX / computedWidth(PIN)
-        assertThat(enlargement).isWithin(1e-6f).of(1.20f)
+        assertThat(enlargement).isWithin(1e-6f).of(1.50f)
     }
 
     @Test
-    fun pinLayout_everyRowIsTheSameFiveUnitsWide() {
+    fun pinLayout_everyRowIsCenteredFourUnitsWideWithEnterPrimary() {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(PIN)
         val rows = doc.getElementsByTagName("row")
         assertThat(rows.length).isEqualTo(4)
-        // compute_max_width takes the WIDEST row: a single over-wide row would silently shrink
-        // every key on every other row back down.
+        // compute_max_width takes the WIDEST row: a single over-wide row or stray shift would
+        // shove the dialpad off-center or shrink every other row back down.
         for (r in 0 until rows.length) {
             val row = rows.item(r) as Element
             val keys = row.getElementsByTagName("key")
             var sum = 0f
             for (k in 0 until keys.length) {
                 val key = keys.item(k) as Element
+                assertThat(key.getAttribute("shift").toFloatOrNull() ?: 0f).isEqualTo(0f)
                 sum += (key.getAttribute("width").toFloatOrNull() ?: 1f) +
                     (key.getAttribute("shift").toFloatOrNull() ?: 0f)
             }
             assertThat(sum).isEqualTo(WIDTH_AFTER_FIX)
         }
+        // Keep enter in key0 (matching bottom_row.xml / numeric.xml) so the bottom-right key
+        // never vanishes when an editor has no actionLabel.
+        val lastRowKeys = (rows.item(3) as Element).getElementsByTagName("key")
+        val bottomRight = lastRowKeys.item(lastRowKeys.length - 1) as Element
+        assertThat(bottomRight.getAttribute("key0")).isEqualTo("enter")
+        assertThat(bottomRight.getAttribute("key2")).isEqualTo("action")
     }
 
     @Test
