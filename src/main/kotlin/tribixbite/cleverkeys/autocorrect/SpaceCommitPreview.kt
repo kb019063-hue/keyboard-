@@ -58,6 +58,8 @@ object SpaceCommitResolver {
      *   would otherwise replace the word, so the common no-correction keystroke does no editor
      *   read.
      * @param autoCorrect the predictor's correction (returns its input when it would not correct).
+     *   Not consulted for a [SplitCorrections] slip: those need two words, which no single-word
+     *   correction can produce.
      */
     fun resolve(
         typed: String,
@@ -74,6 +76,16 @@ object SpaceCommitResolver {
         if (iWord != typed) return SpaceCommit(SpaceCommit.Kind.CAPITALIZE_I, iWord)
 
         if (autocorrectEnabled) {
+            // A slip that dropped a space is two words, and no single-word rule can answer it
+            // (round 29: the sweep committed "alot" as "lot"). [SplitCorrections] answers first,
+            // so the key and the bar highlight keep agreeing on what a boundary commits.
+            val split = SplitCorrections.fixFor(typed)
+            if (split != null && !isNonProse()) {
+                return SpaceCommit(
+                    SpaceCommit.Kind.AUTOCORRECT,
+                    capitalizeI(preserveCapitalization(typed, split)),
+                )
+            }
             val corrected = autoCorrect(typed)
             if (corrected != typed && !isNonProse()) {
                 // Same post-processing the space path always applied to a correction.

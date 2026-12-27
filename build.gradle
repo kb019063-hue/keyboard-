@@ -780,6 +780,9 @@ tasks.register('runPureTests', JavaExec) {
     // ("in the dictionary → keep it") made "untill"/"occured"/"wierd" uncorrectable at any
     // boundary. A curated table now answers those 13; the tests pin the size and the exclusions.
     'tribixbite.cleverkeys.autocorrect.KnownMisspellingsTest',
+    // Round 29: alot, aswell, ofcourse are two-word slips that no single-word correction can
+    // answer — the sweep committed alot as lot. SplitCorrections answers at the boundary.
+    'tribixbite.cleverkeys.autocorrect.SplitCorrectionsTest',
     // 2026-12-17 audit: "Key Repeat Enabled" also gates hold-to-navigate and short-swipe-then-hold
     // selection; the switch said neither, so turning repeat off silently killed both gestures.
     'tribixbite.cleverkeys.KeyRepeatDependencyTest',
