@@ -292,8 +292,11 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
     override fun onItemClick(parent: AdapterView<*>?, v: View, pos: Int, id: Long) {
         val config = Config.globalConfig()
         val emoji = emojiArray[pos]
-        val used = lastUsed[emoji]
-        lastUsed[emoji] = (used ?: 0) + 1
+        // The stored number is a RECENCY RANK, not a use count: one above everything already in the
+        // history, so this selection sorts first in the recents group no matter how often the other
+        // entries have been used. A count here made "recents" a most-used list — the emoji just
+        // picked landed below every emoji that had been tapped more often.
+        lastUsed[emoji] = EmojiRecentsPolicy.nextRank(lastUsed.values)
         // Keep the history bounded before the debounced write snapshots it: the snapshot below
         // serialises the whole map, so an unbounded map made every tap's write grow too.
         pruneRecents()
@@ -389,6 +392,7 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         })
     }
 
+    /** Recently used, most recent first: descending recency rank (see [EmojiRecentsPolicy.nextRank]). */
     private fun getLastEmojis(): List<Emoji> {
         val list = lastUsed.keys.toMutableList()
         list.sortByDescending { lastUsed[it] ?: 0 }
@@ -405,6 +409,9 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
 
         val lastUseSet = prefs.getStringSet(LAST_USE_PREF, null) ?: return
 
+        // Format "rank-emoji". On an install that stored use counts here, the numbers are read as
+        // ranks: the relative order is the one that build displayed, and every new selection takes a
+        // rank above all of them (EmojiRecentsPolicy.nextRank).
         for (emojiData in lastUseSet) {
             val data = emojiData.split("-", limit = 2)
             if (data.size != 2) continue
@@ -422,16 +429,16 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
      * [EmojiRecentsPolicy.MAX_RECENTS].
      *
      * Called from the only two places the history can grow: [loadLastUsed] (a legacy blob) and
-     * [onItemClick] (this session's taps, before the debounced write snapshots the map). Nothing
+     * [onItemClick] (this session's selections, before the debounced write snapshots the map). Nothing
      * else removes entries, deliberately — filtering the *view* must never touch persistent
      * history (`Issue118EmojiOverflowTest` pins that).
      */
     private fun pruneRecents() {
         if (lastUsed.size <= EmojiRecentsPolicy.MAX_RECENTS) return
         // Keyed by emoji string: `Emoji` has no `equals`, and the string is the identity the
-        // persisted "count-emoji" format and `getEmojiByString` both use.
-        val counts = lastUsed.entries.associate { (emoji, count) -> emoji.kv().getString() to count }
-        val evicted = EmojiRecentsPolicy.evicted(counts)
+        // persisted "rank-emoji" format and `getEmojiByString` both use.
+        val ranks = lastUsed.entries.associate { (emoji, rank) -> emoji.kv().getString() to rank }
+        val evicted = EmojiRecentsPolicy.evicted(ranks)
         if (evicted.isEmpty()) return
         lastUsed.keys.removeAll { it.kv().getString() in evicted }
     }
