@@ -857,16 +857,25 @@ class BundledContractionDataTest {
     }
 
     @Test
-    fun `the English file lost its one unreachable mapping and nothing else`() {
+    fun `the English file carries no mapping that destroys a word, and nothing dead`() {
         // en is audited, not reclassified: its aliases come from the bundled ENGLISH base
         // (`contractions_non_paired.json` + `contraction_pairings.json`), which is loaded
         // FIRST and shadows every key `contractions_en.json` repeats — so moving an entry
-        // inside this file would be a no-op. The one change is the dead mapping:
-        // "high-falutin" is in no English lexicon in that spelling (the dictionaries carry
-        // the solid "highfalutin"), so nothing could ever have looked it up.
+        // inside this file would be a no-op. Two changes so far:
+        //  - "high-falutin" is in no English lexicon in that spelling (the dictionaries carry
+        //    the solid "highfalutin"), so nothing could ever have looked it up;
+        //  - round 34 (2026-12-22) removed four REPLACE keys whose base is an ordinary English
+        //    word and whose target was a foreign/variant apostrophised spelling — `dart` →
+        //    `d'art`, `sharia` → `shari'a`, `shias` → `shi'as`, `shiism` → `shi'ism`. See
+        //    docs/CONTRACTION-FOREIGN-VARIANTS-2026-12-22-R34.md.
         val en = jsonObject("contractions_en.json")
-        assertThat(en).hasSize(119)
+        assertThat(en).hasSize(115)
         assertThat(en).doesNotContainKey("high-falutin")
+        for (base in listOf("dart", "sharia", "shias", "shiism")) {
+            assertWithMessage("'%s' is an English word; REPLACE would destroy it", base)
+                .that(en).doesNotContainKey(base)
+            assertThat(jsonObject("contractions_non_paired.json")).doesNotContainKey(base)
+        }
         assertThat(en["dont"]).isEqualTo("don't")
         assertThat(en["cant"]).isEqualTo("can't")
         assertThat(File("$DICT_DIR/contraction_pairs_en.json").isFile).isFalse()

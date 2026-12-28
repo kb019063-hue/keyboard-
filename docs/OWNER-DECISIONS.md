@@ -216,6 +216,10 @@ notice (`anr first-dialog`).
   know", and a paired contraction stays offered next to the word instead of replacing it
   (2026-12-22, the inverse of rounds 28–32):
   [`CONTRACTION-LETS-2026-12-22-R33.md`](CONTRACTION-LETS-2026-12-22-R33.md).
+- The contraction data no longer rewrites English words into foreign spellings — "dart" stopped
+  becoming "d'art", and the shipped binary and collision sidecar moved with it (2026-12-22, the lead
+  round 33 measured and left):
+  [`CONTRACTION-FOREIGN-VARIANTS-2026-12-22-R34.md`](CONTRACTION-FOREIGN-VARIANTS-2026-12-22-R34.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner
