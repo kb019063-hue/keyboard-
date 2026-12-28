@@ -49,8 +49,13 @@ object DictImportApplier {
             val stored = LanguagePreferenceKeys.readCustomWords(prefs, key)
             val existing: MutableMap<String, Int> = stored.words
             // A list that cannot be read is kept beside the key before it is replaced. Until
-            // round 17 the import took it for an empty list and wrote over it.
-            LanguagePreferenceKeys.damagedCustomWordsKey(key, stored)?.let { aside ->
+            // round 17 the import took it for an empty list and wrote over it. A wrong-typed
+            // value has no lossless string copy; refuse the import instead of replacing it.
+            val damagedKey = LanguagePreferenceKeys.damagedCustomWordsKey(key, stored)
+            if (stored.damaged && damagedKey == null) {
+                throw IOException("The custom words in $key have an unreadable type; import stopped")
+            }
+            damagedKey?.let { aside ->
                 editor.putString(aside, stored.json)
             }
 
@@ -96,8 +101,7 @@ object DictImportApplier {
         // Disabled words: same pattern with StringSet storage.
         for ((lang, words) in plan.mergedDisabledWordsByLang) {
             val key = LanguagePreferenceKeys.disabledWordsKey(lang)
-            val existing: MutableSet<String> =
-                prefs.getStringSet(key, emptySet())?.toMutableSet() ?: mutableSetOf()
+            val existing = readDisabledWordsForImport(prefs, key)
 
             for (word in words) {
                 val lw = LangWord(lang, word)
@@ -115,6 +119,19 @@ object DictImportApplier {
             throw IOException("The dictionary words could not be saved (editor.commit() returned false)")
         }
         return customApplied to disabledApplied
+    }
+
+    /** Read a disabled-word set without ever treating a wrong-typed value as an empty set. */
+    private fun readDisabledWordsForImport(prefs: SharedPreferences, key: String): MutableSet<String> {
+        val raw = runCatching { prefs.all[key] }.getOrNull()
+        if (raw != null && (raw !is Set<*> || raw.any { it !is String })) {
+            throw IOException("The disabled words in $key have an unreadable type; import stopped")
+        }
+        return try {
+            prefs.getStringSet(key, emptySet())?.toMutableSet() ?: mutableSetOf()
+        } catch (e: Exception) {
+            throw IOException("The disabled words in $key could not be read; import stopped", e)
+        }
     }
 
     /**

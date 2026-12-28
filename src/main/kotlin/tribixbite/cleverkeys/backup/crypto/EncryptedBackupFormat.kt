@@ -72,9 +72,14 @@ object EncryptedBackupFormat {
 
     /** GCM authentication-tag length in bits. */
     const val TAG_BITS: Int = 128
+    /** GCM authentication-tag length in bytes. */
+    const val TAG_BYTES: Int = TAG_BITS / 8
 
     /** Total header length in bytes (== AAD length, == ciphertext offset). */
     const val HEADER_LEN: Int = 51
+
+    /** Bytes added around plaintext by a CKENC1 container: header plus the GCM tag. */
+    const val OVERHEAD_BYTES: Int = HEADER_LEN + TAG_BYTES
 
     // --- field offsets within the header ---
     private const val OFF_MAGIC = 0

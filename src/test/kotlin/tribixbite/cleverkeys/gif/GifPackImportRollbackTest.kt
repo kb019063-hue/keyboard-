@@ -137,4 +137,40 @@ class GifPackImportRollbackTest {
         // The old gate inspected thumbnails only — the claim in its own comment was false.
         assertThat(lines.none { it.contains("thumbCount == 0 || thumbResult.failed > 0") }).isTrue()
     }
+
+    @Test
+    fun databaseSnapshotDoesNotCloseTheSharedHelper() {
+        val database = source("src/main/kotlin/tribixbite/cleverkeys/gif/GifDatabase.kt")
+        val snapshot = database.substringAfter("fun snapshotDatabase(")
+            .substringBefore("fun restoreDatabaseSnapshot(")
+        val restore = database.substringAfter("fun restoreDatabaseSnapshot(")
+            .substringBefore("fun packGifIds(")
+
+        assertThat(snapshot).contains("ATTACH DATABASE")
+        assertThat(snapshot).doesNotContain("dbHelper.close()")
+        assertThat(restore).contains("INSERT INTO main.")
+        assertThat(restore).contains("VALUES('rebuild')")
+        assertThat(restore).doesNotContain("dbHelper.close()")
+    }
+
+    @Test
+    fun replacementSnapshotIncludesSharedAndIncomingMediaIds() {
+        val backup = source("src/main/kotlin/tribixbite/cleverkeys/gif/GifPackReplacementBackup.kt")
+
+        assertThat(backup).contains("database.packGifIds(packId)")
+        assertThat(backup).contains("mediaIds(thumbsDir)")
+        assertThat(backup).contains("mediaIds(fullDir)")
+    }
+
+    @Test
+    fun replacementSnapshotsBeforeRemovalAndRestoresOnFailure() {
+        val manager = source("src/main/kotlin/tribixbite/cleverkeys/gif/GifPackManager.kt")
+        val create = manager.indexOf("GifPackReplacementBackup.create(")
+        val remove = manager.indexOf("database.removePack(manifest.packId)")
+        assertThat(create).isAtLeast(0)
+        assertThat(remove).isAtLeast(0)
+        assertThat(create).isLessThan(remove)
+        assertThat(manager).contains("backup.restore()")
+        assertThat(manager).contains("replacementCommitted = true")
+    }
 }

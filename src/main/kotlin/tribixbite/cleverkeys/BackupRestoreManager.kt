@@ -20,6 +20,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.InputStreamReader
+import java.io.IOException
 import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.*
@@ -280,7 +281,11 @@ open class BackupRestoreManager(
                     output = out,
                     passphrase = passphrase,
                     maxContainerBytes = importLimits.archiveContainerBytes,
-                    maxPlaintextBytes = importLimits.archiveContainerBytes,
+                    // archiveContainerBytes is the raw-container ceiling. The authenticated
+                    // plaintext is smaller by the header and GCM tag; using the same number for
+                    // both rejected every valid container within a few bytes of that ceiling.
+                    maxPlaintextBytes = (importLimits.archiveContainerBytes -
+                        EncryptedBackupFormat.OVERHEAD_BYTES).coerceAtLeast(0L),
                 )
             }
             if (expectedContentTypes.isNotEmpty() && header.contentType !in expectedContentTypes) {
@@ -715,7 +720,15 @@ open class BackupRestoreManager(
                 String(payload.bytes, Charsets.UTF_8) to
                     BackupSourceInfo.encrypted(payload.timestampMillis)
             }
-            else -> String(bytes, Charsets.UTF_8) to BackupSourceInfo.PLAINTEXT
+            else -> {
+                if (bytes.size > BackupCrypto.MAX_IN_MEMORY_BYTES) {
+                    throw ClassifiedIoException(
+                        IoFailureReason.TOO_LARGE,
+                        "Plaintext backup exceeds ${BackupCrypto.MAX_IN_MEMORY_BYTES} bytes",
+                    )
+                }
+                String(bytes, Charsets.UTF_8) to BackupSourceInfo.PLAINTEXT
+            }
         }
     }
 
@@ -755,9 +768,9 @@ open class BackupRestoreManager(
                 val read = stream.read(buffer)
                 if (read < 0) break
                 total += read
-                // Cap the in-memory JSON read (types 1-3) — mirrors the crypto
-                // substrate's guard so a giant plaintext JSON can't OOM either.
-                if (total > BackupCrypto.MAX_IN_MEMORY_BYTES.toLong() + EncryptedBackupFormat.HEADER_LEN) {
+                // Cap the in-memory read at the raw crypto-container ceiling. After sniffing,
+                // plaintext JSON is checked against the smaller plaintext ceiling as well.
+                if (total > BackupCrypto.MAX_CONTAINER_BYTES.toLong()) {
                     throw ClassifiedIoException(
                         IoFailureReason.TOO_LARGE,
                         "Backup file exceeds ${BackupCrypto.MAX_IN_MEMORY_BYTES / (1024 * 1024)} MB " +
@@ -1158,18 +1171,39 @@ open class BackupRestoreManager(
 
         for (lang in languages) {
             val langKey = LanguagePreferenceKeys.customWordsKey(lang)
+            val asideKey = langKey + LanguagePreferenceKeys.UNREADABLE_SUFFIX
             val stored = LanguagePreferenceKeys.readCustomWords(prefs, langKey)
             if (stored.damaged) {
+                if (!stored.canPreserve) {
+                    throw ClassifiedIoException(
+                        IoFailureReason.READ_WRITE,
+                        "The custom words in $langKey have an unreadable type; refusing an incomplete export",
+                    )
+                }
                 unreadableLists.add(lang)
-            } else if (stored.words.isNotEmpty()) {
-                val wordsObject = JsonObject()
-                for ((word, frequency) in stored.words) wordsObject.addProperty(word, frequency)
-                customWordsPerLang.add(lang, wordsObject)
-                totalCustomWords += stored.words.size
-                languagesWithData += lang
+                val asideText = prefs.getString(asideKey, null)
+                val currentText = stored.json
+                if (currentText != null && asideText != null && currentText != asideText) {
+                    throw ClassifiedIoException(
+                        IoFailureReason.READ_WRITE,
+                        "Both the custom words and their aside copy in $langKey are damaged; refusing to drop either",
+                    )
+                }
+                // Include the current damaged value even when no aside copy exists yet. Naming
+                // the language in metadata alone would silently omit the only recoverable text.
+                val preservedText = currentText ?: asideText
+                if (preservedText != null) keptAside.addProperty(lang, preservedText)
+            } else {
+                if (stored.words.isNotEmpty()) {
+                    val wordsObject = JsonObject()
+                    for ((word, frequency) in stored.words) wordsObject.addProperty(word, frequency)
+                    customWordsPerLang.add(lang, wordsObject)
+                    totalCustomWords += stored.words.size
+                    languagesWithData += lang
+                }
+                val asideText = prefs.getString(asideKey, null)
+                if (asideText != null) keptAside.addProperty(lang, asideText)
             }
-            val asideText = prefs.getString(langKey + LanguagePreferenceKeys.UNREADABLE_SUFFIX, null)
-            if (asideText != null) keptAside.addProperty(lang, asideText)
         }
         root.add("custom_words_by_language", customWordsPerLang)
         if (unreadableLists.size() > 0) metadata.add("custom_words_unreadable_languages", unreadableLists)
@@ -1501,9 +1535,11 @@ open class BackupRestoreManager(
                         )
                     for (mediaPath in mediaPaths) {
                         val file = mediaManager.getMediaFile(mediaPath)
-                        if (!file.exists()) {
-                            Log.w(TAG, "Media file not found during export, skipping: $mediaPath")
-                            continue
+                        if (!file.isFile) {
+                            throw ClassifiedIoException(
+                                IoFailureReason.FILE_NOT_FOUND,
+                                "Media file referenced by clipboard backup is missing: $mediaPath",
+                            )
                         }
                         // mediaPath already contains "clipboard_media/" prefix from DB
                         val zipMediaEntry = java.util.zip.ZipEntry(mediaPath)
@@ -1614,6 +1650,7 @@ open class BackupRestoreManager(
                             "ZIP does not contain clipboard_data.json manifest",
                         )
                     }
+                    requireCompleteClipboardMedia(jsonData, stagedMedia)
 
                     // Commit staged media reversibly, then run the transactional DB import. A DB
                     // failure restores every pre-existing media file and removes every new one.
@@ -1885,18 +1922,16 @@ open class BackupRestoreManager(
             val clipboardDb = ClipboardDatabase.getInstance(context)
             // #156 option B: include private entries only when the full backup is genuinely encrypted.
             val clipboardJson = clipboardDb.exportToJSON(textOnly = false, includePrivate = enc.willEncrypt)
-            val clipboardBytes: ByteArray
-            if (clipboardJson != null) {
-                clipboardEntryCount = clipboardJson.optInt("total_active", 0) +
-                    clipboardJson.optInt("total_pinned", 0) +
-                    clipboardJson.optInt("total_todo", 0)
-                // #156 F2: how many private entries the plaintext export dropped (0 when encrypted).
-                privateSkipped = clipboardJson.optInt("private_skipped", 0)
-                clipboardBytes = clipboardJson.toString(2).toByteArray(Charsets.UTF_8)
-            } else {
-                Log.w(TAG, "Clipboard export returned null; ZIP will omit clipboard section")
-                clipboardBytes = ByteArray(0)
-            }
+                ?: throw ClassifiedIoException(
+                    IoFailureReason.READ_WRITE,
+                    "Clipboard export returned null; refusing to write an incomplete full backup",
+                )
+            clipboardEntryCount = clipboardJson.optInt("total_active", 0) +
+                clipboardJson.optInt("total_pinned", 0) +
+                clipboardJson.optInt("total_todo", 0)
+            // #156 F2: how many private entries the plaintext export dropped (0 when encrypted).
+            privateSkipped = clipboardJson.optInt("private_skipped", 0)
+            val clipboardBytes = clipboardJson.toString(2).toByteArray(Charsets.UTF_8)
 
             // Manifest entry — written FIRST so importers can sanity-check format
             // and refuse forward-incompatible files without scanning the whole ZIP.
@@ -1954,9 +1989,11 @@ open class BackupRestoreManager(
                         )
                     for (mediaPath in mediaPaths) {
                         val file = mediaManager.getMediaFile(mediaPath)
-                        if (!file.exists()) {
-                            Log.w(TAG, "Media file not found during full backup, skipping: $mediaPath")
-                            continue
+                        if (!file.isFile) {
+                            throw ClassifiedIoException(
+                                IoFailureReason.FILE_NOT_FOUND,
+                                "Media file referenced by full backup is missing: $mediaPath",
+                            )
                         }
                         zipOut.putNextEntry(java.util.zip.ZipEntry(mediaPath))
                         val streamed = file.inputStream().use { it.copyTo(zipOut) }
@@ -1994,6 +2031,53 @@ open class BackupRestoreManager(
             )
         } finally {
             enc.zero()
+        }
+    }
+
+    /**
+     * Refuse an archive whose clipboard manifest references media that was not staged from the
+     * ZIP. This check runs before [commitStagedMedia], so an incomplete archive cannot replace a
+     * working media file and then report a partial restore as success. The walk intentionally
+     * looks for `media_path` wherever an entry appears, covering both current and legacy array
+     * names without duplicating the database's format knowledge.
+     */
+    private fun requireCompleteClipboardMedia(
+        json: org.json.JSONObject,
+        staged: List<StagedMedia>,
+    ) {
+        val referenced = mutableSetOf<String>()
+        val pending = java.util.ArrayDeque<Any>()
+        pending.add(json)
+        while (pending.isNotEmpty()) {
+            when (val value = pending.removeFirst()) {
+                is org.json.JSONObject -> {
+                    val mimeType = value.opt("mime_type") as? String
+                    if (mimeType != null && mimeType != ClipboardEntry.MIME_TEXT_PLAIN) {
+                        val mediaPath = value.opt("media_path")
+                        if (mediaPath !is String || mediaPath.isBlank()) {
+                            throw ClassifiedIoException(
+                                IoFailureReason.INVALID_FORMAT,
+                                "Backup contains a media entry without a usable media_path",
+                            )
+                        }
+                    }
+                    val path = value.opt("media_path")
+                    if (path is String && path.isNotEmpty()) referenced += path
+                    val keys = value.keys()
+                    while (keys.hasNext()) pending.add(value.get(keys.next()))
+                }
+                is org.json.JSONArray -> {
+                    for (index in 0 until value.length()) pending.add(value.get(index))
+                }
+            }
+        }
+        val available = staged.mapTo(mutableSetOf()) { it.entryName }
+        val missing = referenced.filter { it !in available }.sorted()
+        if (missing.isNotEmpty()) {
+            throw ClassifiedIoException(
+                IoFailureReason.INVALID_FORMAT,
+                "Backup is missing referenced media file(s): ${missing.joinToString()}",
+            )
         }
     }
 
@@ -2141,6 +2225,7 @@ open class BackupRestoreManager(
             if (manifestJson == null) {
                 throw Exception("Full backup is missing manifest.json")
             }
+            clipboardJsonData?.let { requireCompleteClipboardMedia(it, stagedMedia) }
 
             // The entire archive is now parsed, bounded, duplicate-free, and has a valid
             // manifest. Only now may media enter the live tree; the commit remains reversible
@@ -2155,6 +2240,7 @@ open class BackupRestoreManager(
             // dictionary state cannot survive a failed import. Nothing writes prefs between here
             // and the config apply, so this snapshot is also the plan builder's `currentSnapshot`.
             val prefsSnapshot: Map<String, Any?> = prefs.all.toMap()
+            requireRestorablePrefsSnapshot(prefsSnapshot)
             // The short swipes have a file of their own, and REPLACE clears them.
             val shortSwipeSnapshot = if (configJsonBytes == null) null else runBlocking { shortSwipeImporter.snapshot() }
             var learnedDataJson: String? = null
@@ -2343,15 +2429,31 @@ open class BackupRestoreManager(
      * `clear()` drops every key the failed sections added, then each snapshot value is
      * rewritten through the typed `put*` that matches its runtime class (SharedPreferences
      * has no untyped put). Android's `getAll()` contract limits values to
-     * Boolean/Int/Long/Float/String/Set&lt;String&gt;; anything else is a corrupted prefs file
-     * and is logged rather than dropped silently.
+     * Boolean/Int/Long/Float/String/Set&lt;String&gt;; anything else is a corrupted prefs file.
+     * The snapshot is preflighted before `clear()`: an unsupported value makes the restore fail
+     * instead of dropping that value and reporting a successful rollback.
      *
      * Single editor, single [SharedPreferences.Editor.commit] — the restore is as atomic as
      * the applier it undoes, and `commit` (not `apply`) so the caller's failure result is not
      * reported before the rollback has actually hit disk. The restore assumes the import owns
      * prefs for its duration: a concurrent writer's change made mid-import would be reverted.
      */
+    private fun requireRestorablePrefsSnapshot(snapshot: Map<String, Any?>) {
+        val unsupported = snapshot.filter { (_, value) ->
+            value != null && value !is Boolean && value !is Int && value !is Long &&
+                value !is Float && value !is String &&
+                (value !is Set<*> || value.any { it !is String })
+        }
+        if (unsupported.isNotEmpty()) {
+            throw IOException(
+                "Cannot restore preferences with unsupported value(s): " +
+                    unsupported.keys.sorted().joinToString() + "; no destructive rollback was attempted"
+            )
+        }
+    }
+
     private fun restorePrefsSnapshot(prefs: SharedPreferences, snapshot: Map<String, Any?>) {
+        requireRestorablePrefsSnapshot(snapshot)
         val editor = prefs.edit()
         editor.clear()
         for ((key, value) in snapshot) {
@@ -2362,19 +2464,14 @@ open class BackupRestoreManager(
                 is Float -> editor.putFloat(key, value)
                 is String -> editor.putString(key, value)
                 is Set<*> -> {
-                    // getAll() only ever yields Set<String> for set-valued preferences.
                     @Suppress("UNCHECKED_CAST")
                     editor.putStringSet(key, value as Set<String>)
                 }
                 null -> Unit // Absent key — `clear()` already leaves it unset.
-                else -> Log.e(
-                    TAG,
-                    "Cannot restore preference '$key': unsupported type ${value.javaClass.name}"
-                )
             }
         }
         if (!editor.commit()) {
-            Log.e(TAG, "Settings rollback commit() returned false — prefs may be partially restored")
+            throw IOException("Settings rollback commit() returned false")
         }
     }
 

@@ -722,6 +722,9 @@ class WordPredictor : Predictor {
         return disabledWords.contains(lower) && !customAndUserWords.contains(lower)
     }
 
+    /** The explicit personal-dictionary set, case-insensitively. */
+    override fun isUserWord(word: String): Boolean = customAndUserWords.contains(word.lowercase())
+
     /**
      * True when a boundary will rewrite [word], so the bar must not offer it as typed.
      *

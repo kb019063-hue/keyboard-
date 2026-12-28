@@ -30,6 +30,7 @@ class SplitCorrectionsTest {
         inTerminal: Boolean = false,
         stemUnmerged: Boolean = false,
         isNonProse: Boolean = false,
+        isWordDisabled: (String) -> Boolean = { false },
         isUserWord: (String) -> Boolean = { false },
         autoCorrect: (String) -> String = { error("the single-word correction must not run for a split") },
     ): SpaceCommit = SpaceCommitResolver.resolve(
@@ -40,6 +41,7 @@ class SplitCorrectionsTest {
         capitalizeI = { it },
         isNonProse = { isNonProse },
         autoCorrect = autoCorrect,
+        isWordDisabled = isWordDisabled,
         isUserWord = isUserWord,
     )
 
@@ -133,6 +135,26 @@ class SplitCorrectionsTest {
         val nonProse = resolve("alot", isNonProse = true) { it }
         assertThat(nonProse.kind).isEqualTo(SpaceCommit.Kind.KEEP)
         assertThat(nonProse.commit).isEqualTo("alot")
+    }
+
+    @Test
+    fun aHandAddedWordIsNotReplacedByACuratedSplit() {
+        val commit = resolve(
+            "alot",
+            isUserWord = { it.equals("alot", ignoreCase = true) },
+            autoCorrect = { it },
+        )
+
+        assertThat(commit.kind).isEqualTo(SpaceCommit.Kind.KEEP)
+        assertThat(commit.commit).isEqualTo("alot")
+    }
+
+    @Test
+    fun aSplitDoesNotIntroduceAWordTheUserDisabled() {
+        val commit = resolve("alot", isWordDisabled = { it == "lot" })
+
+        assertThat(commit.kind).isEqualTo(SpaceCommit.Kind.KEEP)
+        assertThat(commit.commit).isEqualTo("alot")
     }
 
     @Test

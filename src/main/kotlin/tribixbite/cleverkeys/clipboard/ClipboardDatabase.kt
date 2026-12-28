@@ -1697,6 +1697,9 @@ class ClipboardDatabase private constructor(context: Context) :
                     val isMedia = mimeType != ClipboardEntry.MIME_TEXT_PLAIN
                     if (isPrivate && !includePrivate) { privateSkipped++; continue }
                     if (textOnly && isMedia) { mediaSkipped++; continue }
+                    if (isMedia && mediaPath.isNullOrBlank()) {
+                        throw IllegalStateException("Cannot export a media entry without media_path")
+                    }
                     activeArray.put(JSONObject().apply {
                         put("content", cursor.getString(0))
                         put("timestamp", cursor.getLong(1))
@@ -1731,6 +1734,9 @@ class ClipboardDatabase private constructor(context: Context) :
                     val isMedia = mimeType != ClipboardEntry.MIME_TEXT_PLAIN
                     if (isPrivate && !includePrivate) { privateSkipped++; continue }
                     if (textOnly && isMedia) { mediaSkipped++; continue }
+                    if (isMedia && mediaPath.isNullOrBlank()) {
+                        throw IllegalStateException("Cannot export a media entry without media_path")
+                    }
                     pinnedArray.put(JSONObject().apply {
                         put("content", cursor.getString(0))
                         put("content_hash", cursor.getString(1))
@@ -1768,6 +1774,9 @@ class ClipboardDatabase private constructor(context: Context) :
                     val isMedia = mimeType != ClipboardEntry.MIME_TEXT_PLAIN
                     if (isPrivate && !includePrivate) { privateSkipped++; continue }
                     if (textOnly && isMedia) { mediaSkipped++; continue }
+                    if (isMedia && mediaPath.isNullOrBlank()) {
+                        throw IllegalStateException("Cannot export a media entry without media_path")
+                    }
                     todoArray.put(JSONObject().apply {
                         put("content", cursor.getString(0))
                         put("content_hash", cursor.getString(1))
@@ -1914,6 +1923,23 @@ class ClipboardDatabase private constructor(context: Context) :
         return db.rawQuery("SELECT 1 FROM $table WHERE $where LIMIT 1", args).use { it.moveToFirst() }
     }
 
+    /**
+     * Read the optional file reference without turning a damaged media row into a text-like row.
+     * Plain text has no file reference by design; every non-text entry does, because the original
+     * bytes are not stored in the clipboard database.
+     */
+    private fun readMediaPath(entry: JSONObject, mimeType: String): String? {
+        val path = when (val raw = entry.opt("media_path")) {
+            null, JSONObject.NULL -> null
+            is String -> raw
+            else -> throw IllegalArgumentException("Clipboard media_path must be a string or null")
+        }
+        if (mimeType != ClipboardEntry.MIME_TEXT_PLAIN && path.isNullOrBlank()) {
+            throw IllegalArgumentException("Cannot import a media entry without a media_path")
+        }
+        return path
+    }
+
     /** Import history entries into clipboard_entries.
      *  Uses exported content_hash when available (preserves SHA-256 for media entries).
      *  Falls back to String.hashCode() for text entries or old exports without hash. */
@@ -1927,7 +1953,7 @@ class ClipboardDatabase private constructor(context: Context) :
             val content = entry.getString("content")
             val mimeType = entry.optString("mime_type", ClipboardEntry.MIME_TEXT_PLAIN)
             val isMedia = mimeType != ClipboardEntry.MIME_TEXT_PLAIN
-            val mediaPath = if (entry.has("media_path")) entry.getString("media_path") else null
+            val mediaPath = readMediaPath(entry, mimeType)
             // Prefer exported hash (preserves SHA-256 for media); fall back to hashCode for text
             val contentHash = entry.optString("content_hash", "").ifEmpty { content.hashCode().toString() }
 
@@ -1966,7 +1992,7 @@ class ClipboardDatabase private constructor(context: Context) :
             val content = entry.getString("content")
             val mimeType = entry.optString("mime_type", ClipboardEntry.MIME_TEXT_PLAIN)
             val isMedia = mimeType != ClipboardEntry.MIME_TEXT_PLAIN
-            val mediaPath = if (entry.has("media_path")) entry.getString("media_path") else null
+            val mediaPath = readMediaPath(entry, mimeType)
             // Prefer exported hash (preserves SHA-256 for media); fall back to hashCode for text
             val contentHash = entry.optString("content_hash", "").ifEmpty { content.hashCode().toString() }
 
@@ -2039,7 +2065,7 @@ class ClipboardDatabase private constructor(context: Context) :
             val content = entry.getString("content")
             val mimeType = entry.optString("mime_type", ClipboardEntry.MIME_TEXT_PLAIN)
             val isMedia = mimeType != ClipboardEntry.MIME_TEXT_PLAIN
-            val mediaPath = if (entry.has("media_path")) entry.getString("media_path") else null
+            val mediaPath = readMediaPath(entry, mimeType)
             // Prefer exported hash (preserves SHA-256 for media); fall back to hashCode for text
             val contentHash = entry.optString("content_hash", "").ifEmpty { content.hashCode().toString() }
 

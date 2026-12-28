@@ -406,6 +406,38 @@ class BackupRestoreFullBackupTest {
         )
     }
 
+    @Test
+    fun exportFullBackup_carriesCurrentDamagedWordTextWithoutAnAsideCopy() {
+        val damaged = """{"alpha":255,"beta":"""
+        every { prefs.all } returns mapOf("custom_words_en" to damaged)
+        every { prefs.getString("custom_words_en", any()) } returns damaged
+        every { prefs.getString("custom_words_en_unreadable", any()) } returns null
+
+        val result = newManager().exportFullBackup(fakeUriForOutput(), prefs)
+
+        assertTrue("the damaged value must still be exported: ${result.errorMessage}", result.success)
+        val entries = zipEntries(capturedOutput.toByteArray())
+        val dict = JsonParser
+            .parseString(String(entries[BackupRestoreManager.ENTRY_DICTIONARIES]!!, Charsets.UTF_8))
+            .asJsonObject
+        assertEquals(
+            damaged,
+            dict.getAsJsonObject(BackupRestoreManager.CUSTOM_WORDS_KEPT_ASIDE).get("en").asString,
+        )
+    }
+
+    @Test
+    fun exportFullBackup_wrongTypedWordListFailsInsteadOfOmittingIt() {
+        every { prefs.all } returns mapOf("custom_words_en" to 42)
+        every { prefs.getString("custom_words_en", any()) } throws ClassCastException("not a string")
+        every { prefs.getInt(any(), any()) } returns 1
+
+        val result = newManager().exportFullBackup(fakeUriForOutput(), prefs)
+
+        assertFalse("an unreadable raw value cannot be omitted silently", result.success)
+        assertTrue(result.errorMessage.orEmpty().contains("unreadable type"))
+    }
+
     // ── ARC-022: learned n-grams ride the dictionaries payload ─────────────────
 
     /**
@@ -695,6 +727,99 @@ class BackupRestoreFullBackupTest {
         assertFalse(result.success)
         assertNotNull(result.errorMessage)
         assertTrue(result.errorMessage!!.contains("simulated db failure"))
+    }
+
+    @Test
+    fun exportFullBackup_nullClipboardExportFailsInsteadOfOmittingTheSection() {
+        every { clipboardDb.exportToJSON(any(), any()) } returns null
+
+        val result = newManager().exportFullBackup(fakeUriForOutput(), prefs)
+
+        assertFalse("a missing clipboard payload must fail the export", result.success)
+        assertTrue(result.errorMessage.orEmpty().contains("incomplete full backup"))
+    }
+
+    @Test
+    fun exportFullBackup_missingReferencedMediaFailsInsteadOfSkippingIt() {
+        val path = "clipboard_media/missing-export.png"
+        File(System.getProperty("java.io.tmpdir"), "ck-test-files/$path").delete()
+        every { clipboardDb.mediaPathsInUseOrNull(any()) } returns setOf(path)
+
+        val result = newManager().exportFullBackup(fakeUriForOutput(), prefs)
+
+        assertFalse("a backup without a referenced file is incomplete", result.success)
+        assertTrue(result.errorMessage.orEmpty().contains("missing"))
+    }
+
+    @Test
+    fun importFullBackup_missingReferencedMediaIsRejectedBeforeImport() {
+        val path = "clipboard_media/not-in-archive.bin"
+        val clipboard = JSONObject().apply {
+            put("total_active", 1)
+            put("active_entries", org.json.JSONArray().apply {
+                put(JSONObject().apply {
+                    put("content", "image")
+                    put("mime_type", "image/png")
+                    put("media_path", path)
+                })
+            })
+        }
+        val zipBytes = buildZip(listOf(
+            BackupRestoreManager.ENTRY_MANIFEST to
+                """{"format":"cleverkeys_full_backup","format_version":1}""".toByteArray(),
+            BackupRestoreManager.ENTRY_CLIPBOARD_JSON to clipboard.toString().toByteArray(),
+        ))
+
+        val result = newManager().importFullBackup(fakeUriForInput(zipBytes), prefs)
+
+        assertFalse("an incomplete archive must not be imported", result.success)
+        assertTrue(result.errorMessage.orEmpty().contains("missing referenced media"))
+        verify(exactly = 0) { clipboardDb.importFromJSON(any()) }
+    }
+
+    @Test
+    fun importFullBackup_mediaEntryWithoutPathIsRejectedBeforeImport() {
+        val clipboard = JSONObject().apply {
+            put("active_entries", org.json.JSONArray().apply {
+                put(JSONObject().apply {
+                    put("content", "image")
+                    put("mime_type", "image/png")
+                })
+            })
+        }
+        val zipBytes = buildZip(listOf(
+            BackupRestoreManager.ENTRY_MANIFEST to
+                """{"format":"cleverkeys_full_backup","format_version":1}""".toByteArray(),
+            BackupRestoreManager.ENTRY_CLIPBOARD_JSON to clipboard.toString().toByteArray(),
+        ))
+
+        val result = newManager().importFullBackup(fakeUriForInput(zipBytes), prefs)
+
+        assertFalse("a media row without its bytes reference is incomplete", result.success)
+        assertTrue(result.errorMessage.orEmpty().contains("media_path"))
+        verify(exactly = 0) { clipboardDb.importFromJSON(any()) }
+    }
+
+    @Test
+    fun importFullBackup_textEntryWithoutPathRemainsValid() {
+        val clipboard = JSONObject().apply {
+            put("active_entries", org.json.JSONArray().apply {
+                put(JSONObject().apply {
+                    put("content", "plain text")
+                    put("timestamp", 1L)
+                })
+            })
+        }
+        val zipBytes = buildZip(listOf(
+            BackupRestoreManager.ENTRY_MANIFEST to
+                """{"format":"cleverkeys_full_backup","format_version":1}""".toByteArray(),
+            BackupRestoreManager.ENTRY_CLIPBOARD_JSON to clipboard.toString().toByteArray(),
+        ))
+
+        val result = newManager().importFullBackup(fakeUriForInput(zipBytes), prefs)
+
+        assertTrue("plain text never has a media file reference: ${result.errorMessage}", result.success)
+        verify(exactly = 1) { clipboardDb.importFromJSON(any()) }
     }
 
     @Test

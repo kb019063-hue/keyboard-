@@ -493,12 +493,23 @@ class DisabledDictionarySource(
      * whole tab of the Dictionary Manager with it (round 17): the answer is then "none", and
      * the log says why.
      */
-    fun getDisabledWords(): Set<String> {
+    fun getDisabledWords(): Set<String> = readDisabledWordsOrNull() ?: emptySet()
+
+    /**
+     * Null means that the stored value could not be read safely; an empty set means it was read
+     * and really contains no disabled words. The distinction matters to the writer below.
+     */
+    private fun readDisabledWordsOrNull(): Set<String>? {
+        val raw = runCatching { prefs.all[disabledWordsKey] }.getOrNull()
+        if (raw != null && (raw !is Set<*> || raw.any { it !is String })) {
+            Log.e(TAG, "The disabled words in $disabledWordsKey have an unreadable type")
+            return null
+        }
         return try {
-            prefs.getStringSet(disabledWordsKey, emptySet()) ?: emptySet()
-        } catch (e: ClassCastException) {
-            Log.e(TAG, "The disabled words in $disabledWordsKey are not a set of words", e)
-            emptySet()
+            prefs.getStringSet(disabledWordsKey, emptySet())?.toSet() ?: emptySet()
+        } catch (e: Exception) {
+            Log.e(TAG, "The disabled words in $disabledWordsKey are not readable", e)
+            null
         }
     }
 
@@ -510,7 +521,8 @@ class DisabledDictionarySource(
      *   "…failed" dialog and reloads the row.
      */
     fun setWordEnabled(word: String, enabled: Boolean) {
-        val disabled = getDisabledWords().toMutableSet()
+        val disabled = readDisabledWordsOrNull()?.toMutableSet()
+            ?: throw IOException("The disabled words could not be read; nothing was changed")
         if (enabled) {
             disabled.remove(word)
         } else {

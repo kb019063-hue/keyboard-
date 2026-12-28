@@ -52,6 +52,8 @@ class GifPackManager private constructor(private val context: Context) {
 
         val tempDir = File(context.cacheDir, "gif_pack_import_${System.currentTimeMillis()}")
         tempDir.mkdirs()
+        var replacementBackup: GifPackReplacementBackup? = null
+        var replacementCommitted = false
 
         try {
             // Step 1: Extract ZIP to temp directory
@@ -113,15 +115,19 @@ class GifPackManager private constructor(private val context: Context) {
                 )
             }
 
-            // Step 5: If replacing, remove existing pack first
+            // Step 5: If replacing, preserve the complete old state until the new import commits.
+            // Removing the old pack first without this snapshot turns a failed copy into data loss.
+            val fullDir = File(tempDir, FULL_DIR)
             if (replaceExisting && database.isPackInstalled(manifest.packId)) {
+                replacementBackup = GifPackReplacementBackup.create(
+                    context, database, manifest.packId, thumbsDir, fullDir,
+                )
                 val result = database.removePack(manifest.packId)
                 assetManager.removeThumbnails(result.orphanedThumbIds)
                 assetManager.removeFullGifs(result.orphanedFullIds)
             }
 
             // Step 6: Detect if pack includes full animated GIFs
-            val fullDir = File(tempDir, FULL_DIR)
             val hasFullGifs = fullDir.exists() && fullDir.walkTopDown().any {
                 it.isFile && it.extension == "webp"
             }
@@ -201,6 +207,7 @@ class GifPackManager private constructor(private val context: Context) {
 
             // A new pack must be visible to a grid that is already open (same signal as removal).
             publishPackChange("importPack(${manifest.packId})")
+            replacementCommitted = true
             GifPackImportResult.Success(
                 packId = manifest.packId,
                 name = manifest.name,
@@ -210,6 +217,24 @@ class GifPackManager private constructor(private val context: Context) {
             Log.e(TAG, "Pack import failed", e)
             GifPackImportResult.Error(PackImportFailure.fromException(e))
         } finally {
+            val backup = replacementBackup
+            if (backup != null) {
+                if (replacementCommitted) {
+                    backup.delete()
+                } else {
+                    val restored = runCatching { backup.restore() }
+                    if (restored.isSuccess) {
+                        backup.delete()
+                    } else {
+                        // Keep the snapshot: it may be the only remaining copy of the old pack.
+                        Log.e(
+                            TAG,
+                            "GIF replacement rollback was incomplete; snapshot retained at ${backup.snapshotPath}",
+                            restored.exceptionOrNull(),
+                        )
+                    }
+                }
+            }
             // Clean up temp directory
             tempDir.deleteRecursively()
         }
