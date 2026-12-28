@@ -171,15 +171,17 @@ class ClipboardMediaManager(private val context: Context) {
                 else -> null
             } ?: return null
 
-            // Scale to maxDim × maxDim preserving aspect ratio
+            // Scale to maxDim × maxDim preserving aspect ratio.
+            // scaleBitmap returns `bitmap` unchanged when it already fits (e.g. every PDF and
+            // every <= 80×80 image/sticker); recycling before compressToWebP recycled `scaled`
+            // too and threw IllegalStateException, silently dropping those thumbnails.
             val scaled = scaleBitmap(bitmap, maxDim)
-            bitmap.recycle()
-
-            // Compress to WebP, targeting ≤10KB
-            val blob = compressToWebP(scaled, MAX_THUMBNAIL_BYTES)
-            scaled.recycle()
-
-            blob
+            try {
+                compressToWebP(scaled, MAX_THUMBNAIL_BYTES)
+            } finally {
+                if (scaled !== bitmap) scaled.recycle()
+                bitmap.recycle()
+            }
         } catch (e: Exception) {
             Log.w(TAG, "Thumbnail generation failed for $mimeType: ${e.message}")
             null
@@ -436,28 +438,34 @@ class ClipboardMediaManager(private val context: Context) {
         return try {
             val file = File(path)
             val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-            val renderer = PdfRenderer(pfd)
+            try {
+                val renderer = PdfRenderer(pfd)
+                try {
+                    if (renderer.pageCount == 0) return null
+                    val page = renderer.openPage(0)
+                    try {
+                        // Render directly to target size (not full-page then scale)
+                        val scale = maxDim.toFloat() / maxOf(page.width, page.height)
+                        val width = (page.width * scale).toInt().coerceAtLeast(1)
+                        val height = (page.height * scale).toInt().coerceAtLeast(1)
 
-            if (renderer.pageCount == 0) {
-                renderer.close()
+                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                        try {
+                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            bitmap
+                        } catch (e: Exception) {
+                            bitmap.recycle()
+                            throw e
+                        }
+                    } finally {
+                        page.close()
+                    }
+                } finally {
+                    renderer.close()
+                }
+            } finally {
                 pfd.close()
-                return null
             }
-
-            val page = renderer.openPage(0)
-
-            // Render directly to target size (not full-page then scale)
-            val scale = maxDim.toFloat() / maxOf(page.width, page.height)
-            val width = (page.width * scale).toInt().coerceAtLeast(1)
-            val height = (page.height * scale).toInt().coerceAtLeast(1)
-
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-
-            page.close()
-            renderer.close()
-            pfd.close()
-            bitmap
         } catch (e: SecurityException) {
             // Password-protected PDF — fall back to MIME icon
             Log.w(TAG, "PDF is password-protected, skipping thumbnail")
@@ -481,6 +489,7 @@ class ClipboardMediaManager(private val context: Context) {
             // Scan for application extension with NETSCAPE2.0 (animation loop marker)
             val buf = ByteArray(4096)
             val bytesRead = input.read(buf)
+            if (bytesRead <= 0) return false
             val content = String(buf, 0, bytesRead, Charsets.ISO_8859_1)
             return content.contains("NETSCAPE2.0") || content.contains("ANIMEXTS1.0")
         }
