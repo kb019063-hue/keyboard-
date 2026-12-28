@@ -1879,8 +1879,8 @@ tasks.register('runMockTests', JavaExec) {
     // Round 33: "lets" is a verb; the contraction alias map replaced it at every boundary. Real
     // dictionary + the real alias merge, with the shipped pairing/non-paired assets as evidence.
     'tribixbite.cleverkeys.autocorrect.ContractionRealWordTest',
-    // Round 34: 'dart'/'sharia'/'shias'/'shiism' were REPLACE keys mapped to d'art/shari'a/... in
-    // the contraction data, so both the bar and the boundary replaced real English words. Reads the
+    // Round 34: dart, sharia, shias and shiism were REPLACE keys mapped to d'art/shari'a/... in the
+    // contraction data, so both the bar and the boundary replaced real English words. Reads the
     // shipped JSON, the regenerated .bin and the regenerated collision sidecar.
     'tribixbite.cleverkeys.autocorrect.ContractionForeignVariantTest',
     // 2026-10-11 Pixel report: the bar highlighted `Hello` for `Helo`, space committed `Help`.
