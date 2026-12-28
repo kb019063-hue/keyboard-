@@ -453,6 +453,11 @@ class CleverKeysService : InputMethodService(),
 
         // Prewarm emoji keyword index for fast search (loads in background on IO thread)
         EmojiKeywordIndex.prewarm(this)
+        // ...and the emoji table itself (same reason, same thread). The index that powers emoji
+        // search was warmed here while the ~4,100-entry table both its results and the pane's grid
+        // are resolved against was still parsed on the main thread at first open — the one piece of
+        // pane-open work left on the UI thread. Emoji.init() stays the fallback; see Emoji.prewarm.
+        Emoji.prewarm(resources)
 
         // Let the pure CTC language table see this device's imported language packs. Must run
         // before the first swipe: `performCtcSwipeTyping` asks CtcEngineAdapter.supportsLanguage

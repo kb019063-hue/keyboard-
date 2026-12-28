@@ -1531,6 +1531,8 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.EmojiTooltipPlacementTest',
     // 2026-12-17: the long-press tooltip dies with a content swap, not just its 2 s timer.
     'tribixbite.cleverkeys.EmojiTooltipLifecycleDriftTest',
+    // 2026-12-17: the emoji table is parsed off the main thread at service start, not at first open.
+    'tribixbite.cleverkeys.EmojiTablePrewarmDriftTest',
     'tribixbite.cleverkeys.MoreToolsPanelTest',
     'tribixbite.cleverkeys.TextFontStyleTest',
     // Round 19: one reader for "does this character end a word". The invisible format characters
