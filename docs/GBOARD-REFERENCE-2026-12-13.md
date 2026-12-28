@@ -700,7 +700,7 @@ Every item below was checked against this repository (`AndroidManifest.xml`, `Co
 - **Keyboard-managed Undo / Redo history** (Gboard 15.0+; the fork's `undo`/`redo` commands emit `Ctrl+Z`/`Ctrl+Y` and therefore depend on the host app implementing undo)
 - **Sentence-level tap-to-undo auto-corrections** (Gboard Oct 2025 highlights every autocorrected word for later reversion; the fork supports immediate backspace-to-undo and reverting the *most recent* autocorrection only)
 - **Dedicated Text Editing D-pad pane** — *implemented 2026-12-25* (PR #119): opened from the Tools panel (`TextEditPanel.kt` / `TextEditPanelView.kt`); 3×3 directional pad (`Undo` / `▲` / `Select All`, `◄` / `Select` toggle / `►`, `Home` / `▼` / `End`) plus a bottom `Cut` / `Copy` / `Paste` / `Backspace` strip with hold-to-repeat on arrows and backspace.
-- **Personal dictionary text-expansion shortcuts** (`UserDictionary.Words.SHORTCUT`, e.g. `@@` → email, `omw` → *"On my way"*; `UserDictionaryObserver.kt` and `UserDictionaryWords.kt` query only `WORD` and `FREQUENCY`)
+- **Personal dictionary text-expansion shortcuts** — *implemented 2026-12-27*: reads Android's `UserDictionary.Words.SHORTCUT` column (`UserDictionaryWords.kt` / `UserDictionaryShortcuts.kt`), offering exact-match expansions (including alphabetic triggers like `omw` and symbol triggers like `@@` or `;sig`) at the front of the suggestion strip with cursor-verified replacement on tap; skipped in password and terminal/blind fields.
 - **Smart Compose** (whole-phrase/sentence grey inline completion) & **Grammar check**
 - **Don't suggest offensive words** / voice **Block offensive words** toggles
 - **Inline emoji suggestions while typing** (e.g. typing *coffee* suggests ☕ in the strip; requires a curated/filtered keyword table rather than raw `emoji_keywords.tsv`, whose first entries for common words include noisy/emoticon matches)
@@ -750,7 +750,7 @@ Gboard differences that genuinely speed up everyday typing. Grouped by real-worl
 
 | Gboard feature | Why it actually helps | Effort / risk in this fork |
 |---|---|---|
-| **Personal dictionary text-expansion shortcuts (`SHORTCUT`)** | Turn `@@` → email, `addr` → street address, `omw` → *"On my way"* in any app — faster and more reliable than re-typing or pinning | **Low–medium.** `UserDictionaryObserver.kt` and `UserDictionaryWords.kt` already query the provider; add `SHORTCUT` column + exact-trigger suggestion chip |
+| **Personal dictionary text-expansion shortcuts (`SHORTCUT`)** | *Implemented 2026-12-27* (`UserDictionaryWords.kt` / `UserDictionaryShortcuts.kt`) — `@@` → email, `omw` → *"On my way"* surfaced in the strip from Android's `UserDictionary.Words.SHORTCUT` | Done |
 | **Clipboard quick-paste chip in suggestion strip (+ `×` dismiss)** | Paste a 2FA code, link, or copied address in **1 tap** without opening the full clipboard pane; Gboard's `18.0.3` beta `×` dismiss button solves the #1 annoyance (stale chips blocking suggestions) | **Medium.** Needs careful privacy gating (respect `IS_SENSITIVE`, password fields, incognito) and strip layout handling |
 | **Auto-switch back to letters after apostrophe** *(Gboard 16.7)* | Typing `don't`, `I'm`, `it's` from `?123` stops needing a manual tap back to letters — small friction hit dozens of times a day | **Low.** Tiny opt-out toggle in the layer-switch handler; minimal risk |
 | **Auto-space after punctuation** | Eliminates manual space taps after `,`, `.`, `!`, `?`, `:`, `;` while typing fast | **Low–medium.** Must skip decimals (`3.14`), URLs (`example.com`), ellipses (`...`), and emails |
@@ -1175,7 +1175,7 @@ not that the feature is necessarily better or worse.
 | Typing | Sentence-level tap-to-undo autocorrect | Yes (Oct 2025, highlights changed words) | No (only reverts most recent autocorrect) | Gboard-only |
 | Typing | Smart Compose (whole-phrase completion) | Yes, supported messaging apps | No | Gboard-only |
 | Typing | Grammar check & system `SpellCheckerService` | Yes | No | Gboard-only |
-| Typing | Personal dictionary text-expansion shortcuts (`SHORTCUT`) | Yes (e.g. `@@` → email) | No (`UserDictionaryObserver` reads word/freq only) | Gboard-only |
+| Typing | Personal dictionary text-expansion shortcuts (`SHORTCUT`) | Yes (e.g. `@@` → email) | Yes, since 2026-12-27 (`UserDictionaryWords.kt`, `UserDictionaryShortcuts.kt`) | Shared |
 | Typing | Suggest Contacts | Optional (`READ_CONTACTS`) | No (permission not declared) | Gboard-only |
 | Typing | Block / don't suggest offensive words toggle | Yes (separate typing & voice toggles) | No | Gboard-only |
 | Typing | Auto-space after punctuation | Yes | Partial (`SmartAutoSpace` handles suggestions & closers only) | Divergent |
