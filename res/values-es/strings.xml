@@ -1945,6 +1945,7 @@
     <string name="pack_error_model_checksum">%1$s no coincide con la suma de comprobación del manifiesto del paquete.</string>
     <string name="pack_error_install_failed">No se ha podido instalar el paquete.</string>
     <string name="gif_pack_error_no_thumbnails">Este paquete usa un formato antiguo sin miniaturas, así que sus GIF no se pueden mostrar. Descarga un paquete actual.</string>
+    <string name="gif_pack_error_incomplete_pack">Este paquete está incompleto: %1$d de sus %2$d GIF no tienen miniatura, así que no se pueden mostrar. Descarga el paquete de nuevo.</string>
     <string name="gif_pack_error_partial_thumbnails">La copia de las miniaturas falló a medias (puede que el almacenamiento esté lleno). El paquete no se ha instalado; libera espacio e inténtalo de nuevo.</string>
     <string name="import_preview_skip_internal">Ajuste interno</string>
     <string name="import_preview_skip_deprecated">Ya no se usa</string>

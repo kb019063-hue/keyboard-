@@ -1902,6 +1902,7 @@
     <string name="pack_error_model_checksum">%1$s stimmt nicht mit der Prüfsumme im Manifest des Pakets überein.</string>
     <string name="pack_error_install_failed">Das Paket konnte nicht installiert werden.</string>
     <string name="gif_pack_error_no_thumbnails">Dieses Paket hat ein altes Format ohne Vorschaubilder, daher können seine GIFs nicht angezeigt werden. Laden Sie ein aktuelles Paket herunter.</string>
+    <string name="gif_pack_error_incomplete_pack">Dieses Paket ist unvollständig: %1$d von %2$d GIFs haben kein Vorschaubild und können daher nicht angezeigt werden. Laden Sie das Paket erneut herunter.</string>
     <string name="gif_pack_error_partial_thumbnails">Das Kopieren der Vorschaubilder ist mittendrin fehlgeschlagen (Speicher möglicherweise voll). Das Paket wurde nicht installiert; geben Sie Speicherplatz frei und versuchen Sie es erneut.</string>
     <string name="import_preview_skip_internal">Interne Einstellung</string>
     <string name="import_preview_skip_deprecated">Wird nicht mehr verwendet</string>

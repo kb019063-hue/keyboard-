@@ -1893,6 +1893,7 @@
     <string name="pack_error_model_checksum">%1$s, paket manifestindeki sağlama toplamıyla eşleşmiyor.</string>
     <string name="pack_error_install_failed">Paket yüklenemedi.</string>
     <string name="gif_pack_error_no_thumbnails">Bu paket küçük resimleri olmayan eski bir biçim kullanıyor, bu yüzden GIF\'leri gösterilemiyor. Güncel bir paket indirin.</string>
+    <string name="gif_pack_error_incomplete_pack">Bu paket eksik: %2$d GIF\'ten %1$d tanesinin küçük resmi yok, bu yüzden gösterilemiyor. Paketi yeniden indirin.</string>
     <string name="gif_pack_error_partial_thumbnails">Küçük resimlerin kopyalanması yarıda başarısız oldu (depolama dolu olabilir). Paket yüklenmedi; yer açıp tekrar deneyin.</string>
     <string name="import_preview_skip_internal">Dahili ayar</string>
     <string name="import_preview_skip_deprecated">Artık kullanılmıyor</string>

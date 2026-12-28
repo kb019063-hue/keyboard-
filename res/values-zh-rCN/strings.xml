@@ -1835,6 +1835,7 @@
     <string name="pack_error_model_checksum">%1$s 与包清单中的校验和不匹配。</string>
     <string name="pack_error_install_failed">无法安装该包。</string>
     <string name="gif_pack_error_no_thumbnails">此包使用没有缩略图的旧格式，因此无法显示其中的 GIF。请下载最新的包。</string>
+    <string name="gif_pack_error_incomplete_pack">此包不完整：%2$d 个 GIF 中有 %1$d 个没有缩略图，因此无法显示。请重新下载该包。</string>
     <string name="gif_pack_error_partial_thumbnails">缩略图复制中途失败（存储空间可能已满）。包未安装；请释放空间后重试。</string>
     <string name="import_preview_skip_internal">内部设置</string>
     <string name="import_preview_skip_deprecated">已不再使用</string>

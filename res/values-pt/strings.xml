@@ -1927,6 +1927,7 @@
     <string name="pack_error_model_checksum">%1$s não corresponde ao checksum do manifesto do pacote.</string>
     <string name="pack_error_install_failed">Não foi possível instalar o pacote.</string>
     <string name="gif_pack_error_no_thumbnails">Este pacote usa um formato antigo sem miniaturas, então os GIFs dele não podem ser exibidos. Baixe um pacote atual.</string>
+    <string name="gif_pack_error_incomplete_pack">Este pacote está incompleto: %1$d dos %2$d GIFs não têm miniatura, então não podem ser exibidos. Baixe o pacote novamente.</string>
     <string name="gif_pack_error_partial_thumbnails">A cópia das miniaturas falhou no meio (o armazenamento pode estar cheio). O pacote não foi instalado; libere espaço e tente novamente.</string>
     <string name="import_preview_skip_internal">Configuração interna</string>
     <string name="import_preview_skip_deprecated">Não é mais usada</string>

@@ -87,11 +87,34 @@ class GifPackManager private constructor(private val context: Context) {
             // the duplicate check and before Step 5's replace-removal, so a rejected import never
             // writes a DB row and never destroys an already-installed pack.
             val thumbsDir = File(tempDir, THUMBS_DIR)
-            if (manifest.gifCount > 0 && !hasImportableThumbnails(thumbsDir)) {
-                Log.w(TAG, "Pack '${manifest.packId}' declares ${manifest.gifCount} GIFs but carries no thumbnails")
-                return@withContext GifPackImportResult.Error(
-                    PackImportFailure.GifNoThumbnails(ERROR_MISSING_THUMBNAILS)
-                )
+            if (manifest.gifCount > 0) {
+                // ARC-038 rejected a pack with NONE; 2026-12-17 counted them. A pack that declares
+                // 100 GIFs and ships 3 thumbnails passed the "any" check, copied three files with
+                // no failures, and returned Success with 97 tiles that cannot render — the symptom
+                // the zero-check exists for, reached by absence. Counted here, before the duplicate
+                // check and the replace-removal, so a refused pack never writes a row and never
+                // destroys an installed one.
+                val importableThumbs = countImportableThumbnails(thumbsDir, manifest.gifCount)
+                if (importableThumbs == 0) {
+                    Log.w(TAG, "Pack '${manifest.packId}' declares ${manifest.gifCount} GIFs but carries no thumbnails")
+                    return@withContext GifPackImportResult.Error(
+                        PackImportFailure.GifNoThumbnails(ERROR_MISSING_THUMBNAILS)
+                    )
+                }
+                val missing = GifPackCompleteness.missingThumbnails(manifest.gifCount, importableThumbs)
+                if (missing > 0) {
+                    Log.w(
+                        TAG,
+                        "Pack '${manifest.packId}' declares ${manifest.gifCount} GIFs but ships only " +
+                            "$importableThumbs thumbnails ($missing would be blank)"
+                    )
+                    return@withContext GifPackImportResult.Error(
+                        PackImportFailure.GifIncompletePack(
+                            missingGifs = missing,
+                            declaredGifs = manifest.gifCount
+                        )
+                    )
+                }
             }
 
             // Step 4: Check for duplicate
@@ -385,9 +408,30 @@ class GifPackManager private constructor(private val context: Context) {
          */
         @androidx.annotation.VisibleForTesting
         internal fun hasImportableThumbnails(thumbsDir: File): Boolean =
-            thumbsDir.isDirectory && thumbsDir.walkTopDown().any {
-                it.isFile && it.extension == "webp" && it.nameWithoutExtension.toLongOrNull() != null
+            countImportableThumbnails(thumbsDir, limit = 1) > 0
+
+        /**
+         * How many thumbnails `GifAssetManager.importThumbnails` would actually copy, up to [limit].
+         *
+         * Same criterion as the importer — a `.webp` whose base name parses as a numeric id, in
+         * either the flat or the partitioned layout — and it stops at [limit] because the only
+         * question that needs the count is "does this pack cover the GIFs it declares", which is
+         * answered as soon as the count reaches the declared number. Walking the whole directory of
+         * a 130k-GIF pack to learn that would cost a second pass over 130k entries.
+         */
+        internal fun countImportableThumbnails(thumbsDir: File, limit: Int = Int.MAX_VALUE): Int {
+            if (!thumbsDir.isDirectory || limit <= 0) return 0
+            var count = 0
+            for (file in thumbsDir.walkTopDown()) {
+                if (file.isFile && file.extension == "webp" &&
+                    file.nameWithoutExtension.toLongOrNull() != null
+                ) {
+                    count++
+                    if (count >= limit) return count
+                }
             }
+            return count
+        }
 
         /**
          * ARC-038 / #149: rejection message for a pack that declares GIFs but ships no

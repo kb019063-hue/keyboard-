@@ -1938,6 +1938,7 @@
     <string name="pack_error_model_checksum">%1$s neatbilst kontrolsummai pakotnes manifestā.</string>
     <string name="pack_error_install_failed">Pakotni neizdevās instalēt.</string>
     <string name="gif_pack_error_no_thumbnails">Šī pakotne izmanto vecu formātu bez sīktēliem, tāpēc tās GIF nevar parādīt. Lejupielādējiet aktuālu pakotni.</string>
+    <string name="gif_pack_error_incomplete_pack">Šī pakotne ir nepilnīga: %1$d no %2$d GIF nav sīktēla, tāpēc tos nevar parādīt. Lejupielādējiet pakotni vēlreiz.</string>
     <string name="gif_pack_error_partial_thumbnails">Sīktēlu kopēšana neizdevās pusceļā (iespējams, krātuve ir pilna). Pakotne netika instalēta; atbrīvojiet vietu un mēģiniet vēlreiz.</string>
     <string name="import_preview_skip_internal">Iekšējs iestatījums</string>
     <string name="import_preview_skip_deprecated">Vairs netiek lietots</string>

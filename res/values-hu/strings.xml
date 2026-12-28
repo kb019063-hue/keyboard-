@@ -1888,6 +1888,7 @@
     <string name="pack_error_model_checksum">A(z) %1$s nem egyezik a csomag manifestjében szereplő ellenőrzőösszeggel.</string>
     <string name="pack_error_install_failed">A csomag nem telepíthető.</string>
     <string name="gif_pack_error_no_thumbnails">Ez a csomag régi, bélyegképek nélküli formátumú, ezért a GIF-jei nem jeleníthetők meg. Töltsön le egy aktuális csomagot.</string>
+    <string name="gif_pack_error_incomplete_pack">Ez a csomag hiányos: a %2$d GIF-ből %1$d-nak nincs bélyegképe, ezért ezek nem jeleníthetők meg. Töltse le újra a csomagot.</string>
     <string name="gif_pack_error_partial_thumbnails">A bélyegképek másolása félúton meghiúsult (lehet, hogy megtelt a tárhely). A csomag nem lett telepítve; szabadítson fel helyet, és próbálja újra.</string>
     <string name="import_preview_skip_internal">Belső beállítás</string>
     <string name="import_preview_skip_deprecated">Már nincs használatban</string>

@@ -1920,6 +1920,7 @@
     <string name="pack_error_model_checksum">%1$s با جمع آزمایی ثبت‌شده در مانیفست بسته مطابقت ندارد.</string>
     <string name="pack_error_install_failed">نصب بسته ممکن نشد.</string>
     <string name="gif_pack_error_no_thumbnails">این بسته قالب قدیمی و بدون تصویرک دارد، بنابراین گیف‌های آن نمایش داده نمی‌شوند. یک بستهٔ جدید بارگیری کنید.</string>
+    <string name="gif_pack_error_incomplete_pack">این بسته ناقص است: %1$d از %2$d گیف آن تصویرک ندارد، بنابراین نمایش داده نمی‌شوند. بسته را دوباره بارگیری کنید.</string>
     <string name="gif_pack_error_partial_thumbnails">رونوشت‌برداری از تصویرک‌ها در میانهٔ کار ناموفق بود (شاید حافظه پر باشد). بسته نصب نشد؛ فضا آزاد کنید و دوباره امتحان کنید.</string>
     <string name="import_preview_skip_internal">تنظیم داخلی</string>
     <string name="import_preview_skip_deprecated">دیگر استفاده نمی‌شود</string>

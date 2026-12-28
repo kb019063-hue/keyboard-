@@ -1865,6 +1865,7 @@
     <string name="pack_error_model_checksum">%1$s không khớp với mã kiểm tra trong manifest của gói.</string>
     <string name="pack_error_install_failed">Không thể cài đặt gói.</string>
     <string name="gif_pack_error_no_thumbnails">Gói này dùng định dạng cũ không có hình thu nhỏ nên không thể hiển thị GIF. Hãy tải xuống gói mới.</string>
+    <string name="gif_pack_error_incomplete_pack">Gói này không đầy đủ: %1$d trong %2$d GIF không có hình thu nhỏ nên không thể hiển thị. Hãy tải lại gói.</string>
     <string name="gif_pack_error_partial_thumbnails">Sao chép hình thu nhỏ bị lỗi giữa chừng (bộ nhớ có thể đã đầy). Gói chưa được cài đặt; hãy giải phóng dung lượng rồi thử lại.</string>
     <string name="import_preview_skip_internal">Cài đặt nội bộ</string>
     <string name="import_preview_skip_deprecated">Không còn được dùng</string>

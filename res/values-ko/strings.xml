@@ -1837,6 +1837,7 @@
     <string name="pack_error_model_checksum">%1$s이(가) 팩 매니페스트의 체크섬과 일치하지 않습니다.</string>
     <string name="pack_error_install_failed">팩을 설치할 수 없습니다.</string>
     <string name="gif_pack_error_no_thumbnails">이 팩은 미리보기 이미지가 없는 이전 형식이라 GIF를 표시할 수 없습니다. 최신 팩을 다운로드하세요.</string>
+    <string name="gif_pack_error_incomplete_pack">이 팩은 불완전합니다: GIF %2$d개 중 %1$d개에 미리보기 이미지가 없어 표시할 수 없습니다. 팩을 다시 다운로드하세요.</string>
     <string name="gif_pack_error_partial_thumbnails">미리보기 이미지를 복사하는 도중 실패했습니다(저장 공간이 가득 찼을 수 있습니다). 팩이 설치되지 않았습니다. 공간을 확보한 후 다시 시도하세요.</string>
     <string name="import_preview_skip_internal">내부 설정</string>
     <string name="import_preview_skip_deprecated">더 이상 사용되지 않음</string>
