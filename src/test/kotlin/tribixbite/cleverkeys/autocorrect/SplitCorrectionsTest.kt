@@ -190,8 +190,11 @@ class SplitCorrectionsTest {
     @Test
     fun aSplitIsLearnedByItsLastWord() {
         // The context window holds one word per entry, and the first word of the split was never
-        // typed; learning "a lot" as one token would put a space into a unigram key.
+        // typed; learning "a lot" as one token would put a space into a unigram key. Round 37 moved
+        // the rule into [SplitCorrections.learnedTokenOf] so the tapped two-word chip learns the
+        // same way (its own cases are in SplitCompletionTest); the space path still calls it.
+        assertThat(SplitCorrections.learnedTokenOf("a lot")).isEqualTo("lot")
         val handler = source("src/main/kotlin/tribixbite/cleverkeys/SuggestionHandler.kt")
-        assertThat(handler).contains("updateContext(correctedWord.substringAfterLast(' '))")
+        assertThat(handler).contains("updateContext(SplitCorrections.learnedTokenOf(correctedWord))")
     }
 }

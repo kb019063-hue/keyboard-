@@ -228,6 +228,10 @@ notice (`anr first-dialog`).
   incognito, or with the correction's own word disabled, the strip shows it again (2026-12-22, the
   mirror rounds 32 and 35 had made too simple):
   [`PREDICTION-FILTER-MIRRORS-BOUNDARY-2026-12-22-R36.md`](PREDICTION-FILTER-MIRRORS-BOUNDARY-2026-12-22-R36.md).
+- The two-word slip is offered while it is still being typed — "in fact" for "infac", "every time"
+  for "everyt" — once the prefix names exactly one slip, and only where the space bar would split it
+  (2026-12-22, the chip rounds 32–36 kept naming):
+  [`SPLIT-COMPLETION-2026-12-22-R37.md`](SPLIT-COMPLETION-2026-12-22-R37.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner

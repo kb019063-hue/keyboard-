@@ -783,6 +783,11 @@ tasks.register('runPureTests', JavaExec) {
     // Round 29: alot, aswell, ofcourse are two-word slips that no single-word correction can
     // answer — the sweep committed alot as lot. SplitCorrections answers at the boundary.
     'tribixbite.cleverkeys.autocorrect.SplitCorrectionsTest',
+    // Round 37: the slip is offered as a completion while it is being typed — "in fact" for
+    // "infac" — but only when the prefix names one slip, autocorrect is on, the slip is not the
+    // user word and the token is prose. The wiring test pins the one place that asks.
+    'tribixbite.cleverkeys.autocorrect.SplitCompletionTest',
+    'tribixbite.cleverkeys.autocorrect.SplitCompletionWiringTest',
     // Round 31: a typo sent with the message — the last word often never gets a space, so Enter
     // and the IME action correct it first (finish still never rewrites text).
     'tribixbite.cleverkeys.autocorrect.ActionBoundaryCorrectionTest',
