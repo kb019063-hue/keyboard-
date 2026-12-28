@@ -37,23 +37,36 @@ word the space bar would have kept.
 ## Tests
 
 New `PredictionFilterMirrorsBoundaryTest` (mock runner — `predictInternal` calls `android.util.Log`
-and `android.os.Trace`), over the real shipped dictionary and prefix index:
+and `android.os.Trace`), over the real shipped dictionary and prefix index. `isRewrittenAtBoundary`
+was widened from `private` to `internal` for this: it is the thing the round changed, and the
+three-place row is a lossy view of its answer (see the next section), so the state questions are
+asked at the function and the row is checked where it can show the difference.
 
 - **premises from the asset**: `until` has exactly `until` and `untill` under it; `infac` has exactly
   `infact`; `infact` is a `SplitCorrections` key; `untill` is a `KnownMisspellings` key;
-- **autocorrect off** → `infact` and `untill` are offered again;
+- **autocorrect off** → no word in either table is filtered out, and `infact` is back in the strip;
 - **incognito on** (autocorrect still enabled in the preference) → the same, because the filter reads
   the folded value rather than the raw field;
+- **every table entry, both tables** → with autocorrect on and nothing disabled, all 27 typed forms
+  are filtered out — the switch gates the tables, it is not a per-word rule;
 - **`until` disabled** → `untill` is offered and `until` itself is not;
 - **the regression half** → with autocorrect on and nothing disabled, `infact` stays hidden and
-  `until` is the only misspelling-free answer under its prefix (`contains`, not `containsExactly`:
-  with the second word gone the candidate count drops below `FULL_ROW_FOR_FUZZY`, so the
-  typo-tolerant path fills the remaining slots);
+  `until` stays in the row next to its typo-tolerant neighbours (`contains`, not `containsExactly`:
+  the row is three places wide and the typo-tolerant path fills the rest of it);
 - **a disabled word does not resurrect a split slip** → disabling `fact`/`time` leaves `infact`
   hidden, which is what the resolver does with splits;
 - **the user-word exemption holds in every state**.
 
 ## Seen, not changed
+
+- **A three-place row cannot show `untill` at all.** Measured while writing the tests: for the typed
+  prefix `until` the row is `[until, untold, unfilled]` — the typo-tolerant path runs (two exact
+  candidates is fewer than `FULL_ROW_FOR_FUZZY`) and its neighbours score above the exact `untill`,
+  which then sits fourth. With autocorrect off the row is unchanged. So the round-32 filter never
+  had a visible effect on this word, and the fix's effect on it is only observable at the filter.
+  With `until` disabled the row does show `untill` (`[untold, unfilled, untill]`-shaped), which is
+  the case pinned end to end. That an exact word ranks below typo-tolerant neighbours is a ranking
+  question, not this round's.
 
 - **`autoCorrect` still rewrites a split in a disabled-word context.** The split path has no
   disabled-word rule at all (round 29's design); this round only keeps the strip honest about that,

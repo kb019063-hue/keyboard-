@@ -104,9 +104,14 @@ class PredictionFilterMirrorsBoundaryTest {
         setField("customAndUserWords", emptySet<String>())
     }
 
+    /** Every typed form either table rewrites — the misspellings and the joined two-word slips. */
+    private fun allTableWords(): List<String> =
+        (KnownMisspellings.entries().keys + SplitCorrections.entries().keys).toList()
+
     @Test
     fun theTwoPremises() {
-        // Both cases need a word that a table rewrites AND that the strip would otherwise offer.
+        // Premises from the shipped assets: each table word exists in the dictionary under its own
+        // prefix, and each lookup is as narrow as the test needs it to be.
         assertThat(wordsUnder("until")).containsExactly("until", "untill")
         assertThat(wordsUnder("infac")).containsExactly("infact")
         assertThat(SplitCorrections.fixFor("infact")).isEqualTo("in fact")
@@ -118,8 +123,10 @@ class PredictionFilterMirrorsBoundaryTest {
         // SpaceCommitResolver: `if (autocorrectEnabled)` — nothing else is consulted, so the typed
         // word is kept. The strip must show what the keyboard would write.
         config.autocorrect_enabled = false
+        assertThat(allTableWords().filter { predictor.isRewrittenAtBoundary(it) }).isEmpty()
+        // End to end, on the case the three-place row can show: `infac` has one exact candidate
+        // (`infact`) and no fuzzy neighbour, so nothing evicts it and the row is honest.
         assertThat(predictor.predictWords("infac")).contains("infact")
-        assertThat(predictor.predictWords("until")).contains("untill")
     }
 
     @Test
@@ -128,8 +135,17 @@ class PredictionFilterMirrorsBoundaryTest {
         // word there as well; the filter reads the folded value, not the raw preference.
         config.autocorrect_enabled = true
         config.incognito_enabled = true
+        assertThat(allTableWords().filter { predictor.isRewrittenAtBoundary(it) }).isEmpty()
         assertThat(predictor.predictWords("infac")).contains("infact")
-        assertThat(predictor.predictWords("until")).contains("untill")
+    }
+
+    @Test
+    fun everyTableEntryIsGatedByTheSwitch() {
+        // The switch is not a per-word rule: with autocorrect on and nothing disabled, every entry
+        // in both tables is exactly what the boundary would rewrite.
+        val words = allTableWords()
+        assertThat(words).hasSize(KnownMisspellings.entries().size + SplitCorrections.entries().size)
+        assertThat(words.filter { !predictor.isRewrittenAtBoundary(it) }).isEmpty()
     }
 
     @Test
@@ -146,8 +162,8 @@ class PredictionFilterMirrorsBoundaryTest {
     fun withAutocorrectOnTheFilterStillFires() {
         // The regression half: the ordinary case must be unchanged.
         assertThat(predictor.predictWords("infac")).doesNotContain("infact")
-        // `contains`, not `containsExactly`: with the second word gone the candidate count drops
-        // below FULL_ROW_FOR_FUZZY, so the typo-tolerant path fills the remaining slots.
+        // `contains`, not `containsExactly`: with the second word gone the two typo-tolerant
+        // neighbours fill the rest of the three-place row.
         assertThat(predictor.predictWords("until")).contains("until")
         assertThat(predictor.predictWords("until")).doesNotContain("untill")
     }

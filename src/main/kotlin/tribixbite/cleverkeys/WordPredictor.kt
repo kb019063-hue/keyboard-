@@ -750,8 +750,16 @@ class WordPredictor : Predictor {
      *    known misspelling when the user disabled the canonical spelling: disabling `until` takes
      *    that word out of the vocabulary, and `untill` is then kept, not corrected. The strip hid
      *    `untill` anyway.
+     *
+     * Round 36, visibility: `internal` so the tests can ask the question directly. The strip still
+     * reaches this function only through [predictInternal], but a three-place row alone cannot show
+     * the answer for every word: under a long typed prefix the typo-tolerant path runs (fewer than
+     * [FULL_ROW_FOR_FUZZY] exact candidates), and its neighbours then rank above some exact words —
+     * measured on the shipped dictionary, `untill` sits below `untold` and `unfilled`, so the row
+     * never shows it with or without the filter. The states this function distinguishes are only
+     * observable here; the row can show the `infact` cases end to end.
      */
-    private fun isRewrittenAtBoundary(word: String): Boolean {
+    internal fun isRewrittenAtBoundary(word: String): Boolean {
         if (word.isEmpty()) return false
         // Same gate as SpaceCommitResolver: with autocorrect off (or suspended in incognito) no
         // table is consulted at any boundary, so nothing may be hidden.
