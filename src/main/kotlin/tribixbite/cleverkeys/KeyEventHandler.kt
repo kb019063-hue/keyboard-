@@ -587,6 +587,17 @@ class KeyEventHandler(
         } else {
             TextFontStyle.apply(plainCommit.toString(), fontStyle)
         }
+        val textBeforeApostrophe = if (
+            config.auto_switch_after_apostrophe &&
+            !isKeyRepeat &&
+            recv.isInSpecialLayout() &&
+            !isInlineFieldActive() &&
+            ApostropheAutoSwitchPolicy.isApostrophe(textToCommit)
+        ) {
+            conn.getTextBeforeCursor(1, 0)
+        } else {
+            null
+        }
         conn.commitText(editorCommit, 1)
         if (reMarkAutoSpaceAfterCommit) {
             // SAS-1: fixes the v1.2.7 clobber where the chain flag was set BEFORE the
@@ -598,6 +609,18 @@ class KeyEventHandler(
         // Keep autocap, prediction, and learning on plain ASCII even when stylized Unicode is sent.
         autocap.typed(textToCommit)
         recv.handle_text_typed(textToCommit.toString())
+        if (ApostropheAutoSwitchPolicy.shouldSwitchToText(
+                enabled = config.auto_switch_after_apostrophe,
+                isKeyRepeat = isKeyRepeat,
+                text = textToCommit,
+                isInSpecialLayout = recv.isInSpecialLayout(),
+                isInlineFieldActive = isInlineFieldActive(),
+                inputType = recv.getCurrentEditorInfo()?.inputType ?: 0,
+                textBeforeApostrophe = textBeforeApostrophe,
+            )
+        ) {
+            recv.handle_event_key(KeyValue.Event.SWITCH_TEXT)
+        }
     }
 
     /** Active Unicode text font style after auto-suspending in sensitive/terminal/inline editors. */
@@ -1836,6 +1859,7 @@ class KeyEventHandler(
         fun navigateClipboardEdit(command: EditorTextNavigation.Command): Boolean = false
         // #41 v5: Emoji search routes typing to visible EditText (IME can't type into own views)
         fun isEmojiPaneOpen(): Boolean = false // Check if emoji pane is visible
+        fun isInSpecialLayout(): Boolean = false // True while a numbers/symbols overlay layout is active
         fun appendToEmojiSearch(text: String) {} // Append text to emoji search EditText
         fun backspaceEmojiSearch() {} // Handle backspace in emoji search
         // GIF search: same pattern — route typing to GIF search EditText

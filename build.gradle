@@ -1971,6 +1971,7 @@ tasks.register('runMockTests', JavaExec) {
     'tribixbite.cleverkeys.KeyboardViewLateBindingDriftTest',
     'tribixbite.cleverkeys.KeyEventReceiverBridgeDelegationTest',
     'tribixbite.cleverkeys.DoubleSpacePeriodTest',
+    'tribixbite.cleverkeys.ApostropheAutoSwitchPolicyTest',
     'tribixbite.cleverkeys.gif.GifFtsSanitizerTest',
     'tribixbite.cleverkeys.gif.GifAssetManagerPartialImportTest',
     // ARC-079 (2026-08-29): with DictionaryManager's duplicate predictor cache deleted, the

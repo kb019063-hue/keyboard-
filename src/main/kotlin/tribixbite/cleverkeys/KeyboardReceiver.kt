@@ -1586,6 +1586,8 @@ class KeyboardReceiver(
         return emojiSearchManager?.isEmojiPaneOpen() ?: false
     }
 
+    override fun isInSpecialLayout(): Boolean = layoutManager.getCurrentSpecialLayout() != null
+
     override fun appendToEmojiSearch(text: String) {
         emojiSearchManager?.appendToSearch(text)
     }

@@ -140,6 +140,9 @@ object Defaults {
     // ON makes Enter insert a newline in multi-line fields; see EditorInfoHelper.shouldSwapEnterActionKey.
     const val ENTER_ALWAYS_NEWLINE = false
     const val SMART_PUNCTUATION = true
+    // Gboard 16.7: return to letters after typing an apostrophe on the numbers/symbols layout
+    // following a letter (e.g. don' → t, I' → m).
+    const val AUTO_SWITCH_AFTER_APOSTROPHE = true
 
     // Gesture settings
     const val SWIPE_DIST = "23"
@@ -1291,6 +1294,7 @@ class Config private constructor(
     @JvmField var double_space_to_period = Defaults.DOUBLE_SPACE_TO_PERIOD // Enable double-space-to-period feature
     @JvmField var double_space_threshold = Defaults.DOUBLE_SPACE_THRESHOLD.toLong() // Max time between spaces for period replacement (ms)
     @JvmField var smart_punctuation = Defaults.SMART_PUNCTUATION // Attach punctuation to end of last word (no space before)
+    @JvmField var auto_switch_after_apostrophe = Defaults.AUTO_SWITCH_AFTER_APOSTROPHE // Return to letters after ' following a letter on special layout
     @JvmField var swipe_min_dwell_time = Defaults.SWIPE_MIN_DWELL_TIME.toLong() // Min time to register a key during swipe (ms)
     @JvmField var swipe_noise_threshold = Defaults.SWIPE_NOISE_THRESHOLD // Min distance to register movement (pixels)
     @JvmField var swipe_high_velocity_threshold = Defaults.SWIPE_HIGH_VELOCITY_THRESHOLD // Velocity threshold for fast swipes (px/sec)
@@ -1680,6 +1684,7 @@ class Config private constructor(
         double_space_to_period = _prefs.getBoolean("double_space_to_period", Defaults.DOUBLE_SPACE_TO_PERIOD)
         double_space_threshold = safeGetInt(_prefs, "double_space_threshold", Defaults.DOUBLE_SPACE_THRESHOLD).toLong()
         smart_punctuation = _prefs.getBoolean("smart_punctuation", Defaults.SMART_PUNCTUATION)
+        auto_switch_after_apostrophe = _prefs.getBoolean("auto_switch_after_apostrophe", Defaults.AUTO_SWITCH_AFTER_APOSTROPHE)
         swipe_min_dwell_time = safeGetInt(_prefs, "swipe_min_dwell_time", Defaults.SWIPE_MIN_DWELL_TIME).toLong()
         swipe_noise_threshold = safeGetFloat(_prefs, "swipe_noise_threshold", Defaults.SWIPE_NOISE_THRESHOLD)
         swipe_high_velocity_threshold = safeGetFloat(_prefs, "swipe_high_velocity_threshold", Defaults.SWIPE_HIGH_VELOCITY_THRESHOLD)
