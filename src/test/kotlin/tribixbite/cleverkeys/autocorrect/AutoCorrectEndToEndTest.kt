@@ -279,6 +279,73 @@ class AutoCorrectEndToEndTest {
     }
 
     // ─────────────────────────────────────────────────────────────────────
+    // Round 39: a correction may not WRITE what the tables rewrite
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * The doubled final letter of a table key collapses straight onto the key: `untilll` → the
+     * collapse `untill`, `infactt` → `infact`. Rounds 28–36 keep those words out of the bar and out
+     * of the commit, so committing one through a correction made the keyboard write a word it
+     * refuses to offer — and, for a joined form, one the space bar splits when it is typed. The one
+     * funnel every correction returns through now asks both tables (`tableRoutedCorrection`), so
+     * the answer is the table's own.
+     */
+    @Test
+    fun theDoubledLetterOfATableKeyLandsOnItsReplacement() {
+        assertEquals("until", predictor.autoCorrect("untilll"))
+        assertEquals("in fact", predictor.autoCorrect("infactt"))
+        assertEquals("thank you", predictor.autoCorrect("thankyouu"))
+        assertEquals("weird", predictor.autoCorrect("wierdd"))
+        // Capitalisation is the typed word's, as for any correction.
+        assertEquals("In fact", predictor.autoCorrect("Infactt"))
+        assertEquals("IN FACT", predictor.autoCorrect("INFACTT"))
+        assertEquals("Until", predictor.autoCorrect("Untilll"))
+    }
+
+    /**
+     * The same rule over both tables, with no word named: whatever a slip's doubled last letter
+     * collapses to, the commit must not be the slip. (Only the 17 table keys the dictionary
+     * carries can be reached by a collapse; the other ten are not dictionary words, so their
+     * doubled form cannot collapse onto them either — the loop covers both without assuming.)
+     */
+    @Test
+    fun aCorrectedWordIsNeverOneTheTablesRewrite() {
+        val wrong = (KnownMisspellings.entries() + SplitCorrections.entries()).mapNotNull { (key, replacement) ->
+            val typed = key + key.last()
+            val got = predictor.autoCorrect(typed)
+            if (got.lowercase() == key) {
+                "'$typed' → '$got' (the tables rewrite '$key' to '$replacement')"
+            } else {
+                null
+            }
+        }
+        assertWithMessage("corrections that landed on a word the keyboard refuses to offer")
+            .that(wrong).isEmpty()
+    }
+
+    /** The tables' own exemption, on this path too: a hand-added slip is not a slip. */
+    @Test
+    fun aHandAddedSlipIsNotRewrittenByACorrection() {
+        setField("customAndUserWords", setOf("everytime"))
+        try {
+            assertEquals("everytime", predictor.autoCorrect("everytimee"))
+        } finally {
+            setField("customAndUserWords", emptySet<String>())
+        }
+    }
+
+    /** Step 0.5's exemption, on this path too: a disabled canonical spelling is never written. */
+    @Test
+    fun aDisabledCanonicalSpellingIsNotWrittenByACorrection() {
+        setField("disabledWords", mutableSetOf("until"))
+        try {
+            assertEquals("untill", predictor.autoCorrect("untilll"))
+        } finally {
+            setField("disabledWords", mutableSetOf<String>())
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
     // AC-4: possessive-typo — correct the BASE, re-append the suffix
     // ─────────────────────────────────────────────────────────────────────
 
