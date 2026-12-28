@@ -112,7 +112,12 @@ class TerminalTypedWordTrackingTest {
         }
         // A shell token is "corrected" to prose if autocorrect is allowed to run.
         every { predictor.autoCorrect(any()) } answers {
-            when (firstArg<String>()) { "ls" -> "is"; "cd" -> "ce"; else -> firstArg() }
+            when (firstArg<String>()) {
+                "ls" -> "is"; "cd" -> "ce"
+                // Round 41: a non-prose user word and a prose typo, for the swipe-path guard.
+                "x86" -> "xbee"; "recieve" -> "receive"
+                else -> firstArg()
+            }
         }
         every { predictor.isInDictionary(any()) } returns true
         every { predictor.isInDictionary(any(), any()) } returns true
@@ -457,6 +462,38 @@ class TerminalTypedWordTrackingTest {
         handler.onSuggestionSelected("ls", ic, termux, mockk<Resources>(relaxed = true), isManualSelection = false)
         verify(exactly = 0) { ic.commitText(match { it.toString().startsWith("is") }, any()) }
         verify { ic.commitText(match { it.toString().startsWith("ls") }, any()) }
+    }
+
+    @Test
+    fun swipeFinalAutocorrectNeverRewritesANonProseWord() {
+        // Round 41. `x86` is a word with a digit in it, not a typo of a prose word: the space and
+        // Enter paths have always refused to correct it (`AutocorrectContextGuard`), and the swipe
+        // path refused only in a terminal — so on an ordinary field the sweep rewrote the user's
+        // token. The word being corrected here IS `processedWord` (the decoder's word or the strip
+        // entry), so the guard reads that, not the editor.
+        tracker.setWasLastInputSwipe(true)
+
+        handler.onSuggestionSelected(
+            "x86", ic, editor("com.example.notes"), mockk<Resources>(relaxed = true),
+            isManualSelection = false
+        )
+
+        verify(exactly = 0) { ic.commitText(match { it.toString().startsWith("xbee") }, any()) }
+        verify { ic.commitText(match { it.toString().startsWith("x86") }, any()) }
+    }
+
+    @Test
+    fun swipeFinalAutocorrectStillRewritesAProseTypo() {
+        // The other half of the same guard: prose must still be corrected, or the fix would be a
+        // feature switch rather than a scope fix.
+        tracker.setWasLastInputSwipe(true)
+
+        handler.onSuggestionSelected(
+            "recieve", ic, editor("com.example.notes"), mockk<Resources>(relaxed = true),
+            isManualSelection = false
+        )
+
+        verify { ic.commitText(match { it.toString().startsWith("receive") }, any()) }
     }
 
     // ------------------------------------------------------------------ key routing
