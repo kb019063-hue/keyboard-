@@ -1620,8 +1620,15 @@ class SuggestionHandler(
             // SKIP for known contractions, raw predictions, and manual selections
             // Never in a terminal: a shell token is not prose (`ls` must not become `is`), the
             // same rule the typed-word autocorrect at the space already follows.
+            //
+            // Round 41: and never on a non-prose token (`x86`, `node.js`, `w/`). The space and
+            // Enter paths read the token from the editor because that is where their word comes
+            // from; here the word is [processedWord] itself — the decoder's word or the strip
+            // entry — so that is what gets read. No editor round-trip, and no excuse for the
+            // sweep: a user word with a digit or one of `./:@#?&=%~\` in it is the user's word.
             if (config.swipeFinalAutocorrectEffective && predictionCoordinator.getWordPredictor() != null &&
-                !isTerminalEditor(editorInfo)
+                !isTerminalEditor(editorInfo) &&
+                !AutocorrectContextGuard.isNonProseContext(processedWord)
             ) {
                 var correctedWord = predictionCoordinator.getWordPredictor()?.autoCorrect(processedWord)
 
