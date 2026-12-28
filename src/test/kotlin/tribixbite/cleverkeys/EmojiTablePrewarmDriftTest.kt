@@ -60,7 +60,7 @@ class EmojiTablePrewarmDriftTest {
 
     @Test
     fun theServiceWarmsTheTableNextToTheKeywordIndex() {
-        val service = code(readSource("../CleverKeysService.kt"))
+        val service = code(readSource("CleverKeysService.kt"))
 
         val index = service.indexOf("EmojiKeywordIndex.prewarm(this)")
         val table = service.indexOf("Emoji.prewarm(resources)")
