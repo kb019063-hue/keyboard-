@@ -79,6 +79,7 @@ class ClipboardHistoryViewStateGuardsTest {
         val cacheClass = Class.forName("tribixbite.cleverkeys.ClipboardHistoryView\$thumbnailCache\$1")
         val cache = mockkClass(cacheClass.kotlin, relaxed = true)
         view.setField("thumbnailCache", cache)
+        view.setField("thumbnailLoading", mutableSetOf<Pair<ClipboardTab, Long>>())
         view.setField("animatedCache", mutableMapOf<Long, Any>())
         // A real inner adapter whose notifyDataSetChanged is stubbed (the BaseAdapter
         // observable was never constructed under Objenesis).
@@ -421,6 +422,27 @@ class ClipboardHistoryViewStateGuardsTest {
         view.acceptLoadedHistory(listOf(newer, second), ClipboardTab.HISTORY)
         assertThat(view.resolveEntryPosition(first, ClipboardTab.HISTORY)).isEqualTo(-1)
         assertThat(view.resolveEntryPosition(second, ClipboardTab.PINNED)).isEqualTo(-1)
+    }
+
+    @Test
+    fun thumbnailLoadingIsClearedOnTabSwitchAndAlwaysReleasedInFinally() {
+        val media = ClipboardEntry("img", 1L, rowId = 7L, mimeType = "image/png", mediaPath = "/tmp/a.png")
+        buildReadyView(listOf(media))
+        @Suppress("UNCHECKED_CAST")
+        val loading = view.getField("thumbnailLoading") as MutableSet<Pair<ClipboardTab, Long>>
+        loading.add(ClipboardTab.HISTORY to 7L)
+
+        // Different tab with the same rowId must never share the in-flight key, and switching clears it.
+        assertThat(loading.contains(ClipboardTab.PINNED to 7L)).isFalse()
+        view.setTab(ClipboardTab.PINNED)
+        assertThat(loading).isEmpty()
+
+        val source = java.io.File("src/main/kotlin/tribixbite/cleverkeys/clipboard/ClipboardHistoryView.kt").readText()
+        val body = source.substringAfter("private fun requestThumbnailLoad(").substringBefore("\n    // #156")
+        assertWithMessage("thumbnailLoading must be released in finally so CancellationException never sticks a row")
+            .that(body).contains("finally {")
+        assertWithMessage("finally block must remove the tab-scoped requestKey")
+            .that(body.substringAfter("finally {")).contains("thumbnailLoading.remove(requestKey)")
     }
 
     @Test

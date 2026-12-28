@@ -107,8 +107,9 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
     private val animatedCache = mutableMapOf<Long, Boolean>()
 
     // Rows with a thumbnail fetch in flight (lazy thumbnails): prevents one DB read per
-    // getView() pass while a scroll keeps rebinding the same unloaded row.
-    private val thumbnailLoading = mutableSetOf<Long>()
+    // getView() pass while a scroll keeps rebinding the same unloaded row. Keyed by
+    // (tab, entryKey) so row ids from different tables never block each other.
+    private val thumbnailLoading = mutableSetOf<Pair<ClipboardTab, Long>>()
 
     /**
      * Cache key for a row across [expandedStates], [thumbnailCache] and [animatedCache]:
@@ -129,30 +130,36 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
      */
     private fun requestThumbnailLoad(entry: ClipboardEntry, key: Long) {
         if (entry.rowId <= 0L) return  // no DB identity to load by (no current source produces these)
-        if (!thumbnailLoading.add(key)) return  // already in flight
         val tab = currentTab
+        val requestKey = tab to key
+        if (!thumbnailLoading.add(requestKey)) return  // already in flight
         val scope = viewScope
         if (scope == null) {
-            thumbnailLoading.remove(key)
+            thumbnailLoading.remove(requestKey)
             return
         }
         scope.launch {
-            val bitmap = try {
-                withContext(Dispatchers.IO) {
-                    ClipboardDatabase.getInstance(context).getThumbnailBlob(tab, entry.rowId)
-                        ?.let { blob -> BitmapFactory.decodeByteArray(blob, 0, blob.size) }
+            try {
+                val bitmap = try {
+                    withContext(Dispatchers.IO) {
+                        ClipboardDatabase.getInstance(context).getThumbnailBlob(tab, entry.rowId)
+                            ?.let { blob -> BitmapFactory.decodeByteArray(blob, 0, blob.size) }
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
                 }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
-            }
-            thumbnailLoading.remove(key)
-            // A tab switch evicts the cache and rebinds from another table, whose row ids
-            // may collide with this one's — publish only when the row is still on screen.
-            if (bitmap != null && currentTab == tab) {
-                thumbnailCache.put(key, bitmap)
-                clipboardAdapter.notifyDataSetChanged()
+                // A tab switch evicts the cache and rebinds from another table, whose row ids
+                // may collide with this one's — publish only when the row is still on screen.
+                if (bitmap != null && currentTab == tab) {
+                    thumbnailCache.put(key, bitmap)
+                    clipboardAdapter.notifyDataSetChanged()
+                }
+            } finally {
+                // Always release even on CancellationException (detach/rotation/pane close), or
+                // this row stays permanently stuck on the generic MIME fallback icon.
+                thumbnailLoading.remove(requestKey)
             }
         }
     }
@@ -621,6 +628,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         filterPending = false
         viewScope?.cancel()
         viewScope = null
+        thumbnailLoading.clear()
         super.onDetachedFromWindow()
     }
 
@@ -651,6 +659,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         }
         expandedStates.clear()
         thumbnailCache.evictAll()
+        thumbnailLoading.clear()
         animatedCache.clear()  // D-6: same lifecycle as the thumbnail cache
         // Reset tag/status filters on tab switch — tags are tab-specific
         // NOTE: searchFilter, regexMode, dateFilter* are NOT reset — they persist across tabs
