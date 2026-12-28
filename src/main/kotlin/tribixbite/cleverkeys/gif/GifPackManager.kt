@@ -154,6 +154,16 @@ class GifPackManager private constructor(private val context: Context) {
             val hasFullGifs = fullDir.exists() && fullDir.walkTopDown().any {
                 it.isFile && it.extension == "webp"
             }
+            // Round 76: the DB claim is per GIF id — the ids this pack ships an animation for, by
+            // the same rule the copier in Step 9 uses. A pack-wide boolean made every row of a
+            // mostly-thumbnail pack claim an animation it never shipped.
+            val shippedFullIds = if (hasFullGifs) {
+                GifPackAnimationClaims.shippingIds(
+                    fullDir.walkTopDown().filter { it.isFile }.map { it.name }.asIterable()
+                )
+            } else {
+                emptySet()
+            }
 
             // Step 7: Import database entries
             val imported = database.importPack(
@@ -162,7 +172,7 @@ class GifPackManager private constructor(private val context: Context) {
                 packName = manifest.name,
                 gifCount = manifest.gifCount,
                 sizeBytes = extractedSize,
-                hasFullGifs = hasFullGifs
+                fullGifIds = shippedFullIds
             )
 
             // Step 8: Copy thumbnails to app storage

@@ -1174,6 +1174,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17: a pack removal rewrites the GIF database only when it freed enough to be worth it,
     // and only after the change is published.
     'tribixbite.cleverkeys.gif.GifVacuumPolicyTest',
+    // 2026-12-17: has_full_gif is claimed per GIF id, from what the pack ships and the copier
+    // actually places - not one pack-wide boolean that pinned animation files forever.
+    'tribixbite.cleverkeys.gif.GifPackAnimationClaimsTest',
     // 2026-12-17: a pack must ship a thumbnail for every GIF it declares, not just one.
     'tribixbite.cleverkeys.gif.GifPackCompletenessTest',
     'tribixbite.cleverkeys.gif.GifPackImportRollbackTest',
