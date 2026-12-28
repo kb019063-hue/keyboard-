@@ -16,6 +16,8 @@ import tribixbite.cleverkeys.autocorrect.AutocorrectMemo
 import tribixbite.cleverkeys.autocorrect.AutocorrectTuning
 import tribixbite.cleverkeys.autocorrect.BarHighlightPlanner
 import tribixbite.cleverkeys.autocorrect.CommitTrigger
+import tribixbite.cleverkeys.autocorrect.SplitCompletion
+import tribixbite.cleverkeys.autocorrect.SplitCorrections
 import tribixbite.cleverkeys.autocorrect.SpaceCommit
 import tribixbite.cleverkeys.autocorrect.SpaceCommitResolver
 import tribixbite.cleverkeys.swipe.SwipeContextRescorer
@@ -672,6 +674,27 @@ class SuggestionHandler(
             // `replaceModeContractionFor`), so the bar highlight and the space press agree for a
             // user word too.
             isUserWord = { w -> predictionCoordinator.getDictionaryManager()?.isUserWordIgnoringCase(w) ?: false },
+        )
+    }
+
+    /**
+     * Round 37: the two-word slip [partial] is heading for, as a bar chip — or null. A termux
+     * editor gets none (a phrase is prose, not a shell token), and the offer itself is
+     * [SplitCompletion]'s rule: autocorrect on, a four-letter prefix that names exactly one slip,
+     * not the user's own word, and a prose token. [isNonProse] reads the editor, so its caller owns
+     * the thread it runs on (the bar re-asks it on the main thread).
+     */
+    private fun splitCompletion(
+        partial: String,
+        inTerminal: Boolean,
+        isNonProse: () -> Boolean,
+    ): SplitCompletion.Offer? {
+        if (inTerminal) return null
+        return SplitCompletion.offer(
+            typed = partial,
+            autocorrectEnabled = config.autocorrectEffective,
+            isUserWord = { w -> predictionCoordinator.getDictionaryManager()?.isUserWordIgnoringCase(w) ?: false },
+            isNonProse = isNonProse,
         )
     }
 
@@ -2043,11 +2066,19 @@ class SuggestionHandler(
             // every mis-swipe as if the user had chosen it, and a corrective tap then only tied
             // the score. The auto-inserted word's other learning (context LM + vocabulary via
             // updateContext below) is kept, and rolled back if the user replaces or undoes it.
-            if (isManualSelection && !inPasswordField &&
+            // Round 37: a two-word chip ("in fact") is not a word. Both learn funnels receive its
+            // LAST word — the context window holds one word per entry and the earlier word was
+            // never typed (the space bar's split learns "a lot" the same way, see
+            // [SplitCorrections.learnedTokenOf]) — and the phrase is NOT recorded as an adaptation
+            // selection: the user typed a half-word, not this word, and a phrase in a table scored
+            // per word is noise. Single-word commits are unaffected: the token is the word.
+            val learnToken = SplitCorrections.learnedTokenOf(processedWord)
+            val isPhraseCommit = learnToken != processedWord.trim()
+            if (isManualSelection && !isPhraseCommit && !inPasswordField &&
                 LearningGate.canLearnAdaptation(config.learningEffective) &&
                 fieldAllowsPersonalizedLearning
             ) {
-                predictionCoordinator.getAdaptationManager()?.recordSelection(processedWord.trim())
+                predictionCoordinator.getAdaptationManager()?.recordSelection(learnToken)
             }
 
             // The selection REPLACES any typed partial / joiner stem (W5/W7): the selected word
@@ -2056,7 +2087,7 @@ class SuggestionHandler(
             pendingJoinerStem = null
 
             // Update context with the selected word — never from a password field (W8).
-            if (!inPasswordField) updateContext(processedWord)
+            if (!inPasswordField) updateContext(learnToken)
 
             // Clear current word
             // NOTE: Don't clear suggestions here - they're re-displayed after auto-insertion
@@ -2094,7 +2125,9 @@ class SuggestionHandler(
             }
         }
 
-        processedWord?.let { rememberVerifiedWord(ic, editorInfo, it, isSwipeAutoInsert = isSwipeAutoInsert) }
+        processedWord?.let {
+            rememberVerifiedWord(ic, editorInfo, SplitCorrections.learnedTokenOf(it), isSwipeAutoInsert = isSwipeAutoInsert)
+        }
         return processedWord
     }
 
@@ -3554,7 +3587,7 @@ class SuggestionHandler(
                             // Update context with corrected word (learn-once: typed words only).
                             // A two-word split ("a lot") is learned by its last word: the context
                             // window holds one word per entry and the earlier word was never typed.
-                            if (typedThisSession) updateContext(correctedWord.substringAfterLast(' '))
+                            if (typedThisSession) updateContext(SplitCorrections.learnedTokenOf(correctedWord))
                             // Swipe corrections: the committed word is autocorrect's, not the
                             // user's — it cannot answer a swipe undo. (A kept re-swipe settles;
                             // the bar is about to show the autocorrect undo, so its offer waits.)
@@ -4058,6 +4091,13 @@ class SuggestionHandler(
                     if (inTerminal) TerminalSuggestionPolicy.restrictBar(partial, it) else it
                 }
 
+                // Round 37: the two-word slip `partial` is heading for, as a completion chip
+                // ("infac" → "in fact"). Computed here so the "nothing to offer" test below counts
+                // it — for `infac` it is the ONLY thing the bar has. The non-prose read is a main
+                // thread job (it reads the editor through the InputConnection), so this first pass
+                // answers without it and the posted block re-asks with it.
+                val splitChip = splitCompletion(partial, inTerminal) { false }
+
                 // Bar highlight == space commit (2026-10-11): run the dictionary-sweeping
                 // correction HERE, on the worker, so the main-thread resolve in the post below
                 // (and the space press) hits the memo. Its guards are evaluated there.
@@ -4068,7 +4108,7 @@ class SuggestionHandler(
                 // Nothing to offer for this word: clear the bar rather than leave the previous
                 // word's chips up. Tapping one of those replaced the word being typed with a
                 // completion of what it used to be.
-                if (barRows.words.isEmpty() && !wouldCorrect) {
+                if (barRows.words.isEmpty() && splitChip == null && !wouldCorrect) {
                     mainHandler.post {
                         if (contextTracker.getCurrentWord() == partial && !specialPromptActive) {
                             suggestionBar?.clearSuggestions()
@@ -4101,7 +4141,30 @@ class SuggestionHandler(
                         val spaceCommit = resolveSpaceCommit(partial, inTerminal, isStemUnmerged(partial)) {
                             AutocorrectContextGuard.isNonProseContext(editorTextBeforeCursor(ic, 72))
                         }
-                        val plan = BarHighlightPlanner.plan(barRows.words, barRows.scores, barRows.metas, partial, spaceCommit)
+                        // Round 37: the chip is an offer, never the highlight — the highlight is
+                        // what SPACE commits, and space does not split a half-typed slip.
+                        val chip = splitChip?.let {
+                            splitCompletion(partial, inTerminal) {
+                                AutocorrectContextGuard.isNonProseContext(editorTextBeforeCursor(ic, 72))
+                            }
+                        }?.takeIf { offer ->
+                            // No second copy: a two-word entry can already be in the row (a personal
+                            // dictionary may hold the phrase itself, and predictions carry it then).
+                            barRows.words.none { it.equals(offer.chip, ignoreCase = true) }
+                        }
+                        val rows = if (chip == null) {
+                            barRows
+                        } else {
+                            TerminalSuggestionPolicy.BarRows(
+                                barRows.words + chip.chip,
+                                barRows.scores + 0, // appended, not ranked (the exact-add convention)
+                                barRows.metas + SuggestionMeta(
+                                    SuggestionOrigin.TYPO_CORRECTION,
+                                    note = ProvenanceNote.TypoCorrectionOf(partial),
+                                ),
+                            )
+                        }
+                        val plan = BarHighlightPlanner.plan(rows.words, rows.scores, rows.metas, partial, spaceCommit)
                         if (plan.words.isEmpty()) {
                             // The correction was the only thing to show and a guard refused it.
                             suggestionBar?.clearSuggestions()

@@ -61,4 +61,15 @@ internal object SplitCorrections {
      * (`Alot` → `A lot`, `ALOT` → `A LOT`).
      */
     fun fixFor(word: String): String? = if (word.isEmpty()) null else TABLE[word.lowercase()]
+
+    /**
+     * The word a two-word commit teaches: its last one.
+     *
+     * The context window holds one word per entry, and the earlier word of a split (`a` of
+     * `a lot`) was never typed — it is the artifact of the correction. Both commit paths learn by
+     * this answer: the space bar's split (`correctedWord` = `a lot`) and a tapped two-word chip
+     * (round 37, `in fact`). A single word comes back unchanged, so callers can apply it
+     * unconditionally.
+     */
+    fun learnedTokenOf(commit: String): String = commit.trim().substringAfterLast(' ')
 }
