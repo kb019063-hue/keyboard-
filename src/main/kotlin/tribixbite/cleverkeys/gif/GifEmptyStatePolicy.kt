@@ -28,7 +28,8 @@ object GifEmptyStatePolicy {
 
     /**
      * @param resultCount the size of the whole result set on screen (see the class note), i.e.
-     *   `GifGridManager.totalItems` for a category view and the search's hit count for a query.
+     *   the grid's published total ([GifPagingState.total]) for a category view and the search's
+     *   hit count for a query.
      */
     fun showsEmptyState(resultCount: Int): Boolean = resultCount <= 0
 }

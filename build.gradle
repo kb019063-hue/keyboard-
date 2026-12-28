@@ -1164,6 +1164,8 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.gif.GifPackChangeSignalTest',
     'tribixbite.cleverkeys.gif.GifEmptyStatePolicyTest',
     'tribixbite.cleverkeys.gif.GifPagedQueryOrderDriftTest',
+    // 2026-12-17: the page arrows are validated against the view they belong to, not the last one.
+    'tribixbite.cleverkeys.gif.GifPagingStateTest',
     'tribixbite.cleverkeys.gif.GifPackImportRollbackTest',
     'tribixbite.cleverkeys.gif.GifThumbnailBindDriftTest',
     'tribixbite.cleverkeys.EmojiBrowseEntryPolicyTest',
