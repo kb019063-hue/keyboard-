@@ -840,7 +840,9 @@ class LearningFunnelBookkeepingTest {
 
         handler.handleDeleteLastWord(ic, textField())
 
-        assertWithMessage("editor").that(editor.toString()).isEqualTo("fix ")
+        // The gesture deletes ONE word — the last, which is exactly the word the split taught —
+        // leaving the article the split wrote. That is the shape the rollback has to match.
+        assertWithMessage("editor").that(editor.toString()).isEqualTo("fix a ")
         assertWithMessage("fix→lot rolled back").that(bigram("fix", "lot")).isEqualTo(0)
         assertWithMessage("learn window").that(learnWindow()).containsExactly("fix").inOrder()
         verify(exactly = 1) { personalization.unrecordWordTyped("lot") }

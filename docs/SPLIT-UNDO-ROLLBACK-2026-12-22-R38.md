@@ -69,7 +69,8 @@ and the production commit bodies, with a fake editor):
   personalization tally was decremented for `lot` and never asked about `a lot`. It is the two-word
   mirror of the single-word case above it, which already passed — that asymmetry is the bug.
 - **`deletingTheLastWordOfASplitRollsBackTheWordItTaught`** — the same commit, then the
-  delete-last-word gesture: the editor loses `lot `, and the learn is rolled back.
+  delete-last-word gesture: the gesture deletes ONE word (`lot `, leaving `fix a ` — what a
+  word-delete means, and exactly the token the rollback names), and the learn is rolled back.
 
 `RejectedWordRollbackTest`'s source pin moved with the code: the funnel still asks both stores about
 one word — now the taught token — and the handler still has exactly one `rollbackCommittedWord` call
