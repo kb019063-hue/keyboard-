@@ -232,6 +232,9 @@ notice (`anr first-dialog`).
   for "everyt" — once the prefix names exactly one slip, and only where the space bar would split it
   (2026-12-22, the chip rounds 32–36 kept naming):
   [`SPLIT-COMPLETION-2026-12-22-R37.md`](SPLIT-COMPLETION-2026-12-22-R37.md).
+- Rejecting a split — undoing it or deleting it — unlearns the word the split taught, not the phrase
+  it wrote (2026-12-22, the rollback half of round 37's learning rule):
+  [`SPLIT-UNDO-ROLLBACK-2026-12-22-R38.md`](SPLIT-UNDO-ROLLBACK-2026-12-22-R38.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner

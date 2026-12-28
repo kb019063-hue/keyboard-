@@ -401,8 +401,11 @@ class LearningWiringDriftTest {
         // Every undo path funnels through the one helper (2026-09-26), which forwards the
         // incognito flag and also pops the rejected word off the context tracker.
         assertThat(handler).contains("rollbackRejectedWord(correctedWord)")
+        // Round 38: the helper forwards the word the commit TAUGHT — the derived token, not the
+        // committed string — because a two-word correction learns its last word only.
+        assertThat(handler).contains("val taught = SplitCorrections.learnedTokenOf(word)")
         assertThat(handler).contains(
-            "rollbackCommittedWord(word, fieldAllowsPersonalizedLearning)"
+            "rollbackCommittedWord(taught, fieldAllowsPersonalizedLearning)"
         )
 
         val predictor = readSource("WordPredictor.kt")

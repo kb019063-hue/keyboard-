@@ -86,7 +86,12 @@ class RejectedWordRollbackTest {
 
         val handler = File("src/main/kotlin/tribixbite/cleverkeys/SuggestionHandler.kt").readText()
         val rollback = handler.substringAfter("private fun rollbackRejectedWord(").substringBefore("\n    }\n")
-        assertTrue(rollback.contains("contextTracker.rollbackLastWord(word)"))
+        // Round 38: both stores are asked about the word the commit TAUGHT, which for a two-word
+        // correction is its last one ("lot" of "a lot") — the phrase matched neither store; the
+        // behavioural half is `LearningFunnelBookkeepingTest`'s split-undo cases.
+        assertTrue(rollback.contains("val taught = SplitCorrections.learnedTokenOf(word)"))
+        assertTrue(rollback.contains("rollbackCommittedWord(taught, fieldAllowsPersonalizedLearning)"))
+        assertTrue(rollback.contains("contextTracker.rollbackLastWord(taught)"))
         // Every undo path goes through the one helper (no direct predictor rollback left).
         assertEquals(1, Regex("""\.rollbackCommittedWord\(""").findAll(handler).count())
     }
