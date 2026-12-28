@@ -60,10 +60,13 @@ class SplitCompletionTest {
     // ---- the ambiguity rule ---------------------------------------------------------------------
 
     @Test
-    fun aPrefixThatNamesTwoSlipsOffersNothing() {
-        // `inf` is heading for `in fact` or `in front`; the bar does not guess.
+    fun ambiguityAndTheLengthFloorBothSayDoNotGuess() {
+        // `inf` is heading for `in fact` or `in front`; it is also below the four-letter floor, so
+        // it offers nothing for two reasons. Today's table has no ambiguous prefix of four or more
+        // letters, which is why the exhaustive case above carries the ambiguity rule: if a new
+        // entry made `infa` a prefix of two slips, it would have to offer neither.
         assertThat(SplitCompletion.offer("inf", autocorrectEnabled = true)).isNull()
-        // One more letter settles it.
+        // One more letter settles the phrase and clears the floor.
         assertThat(SplitCompletion.offer("infa", autocorrectEnabled = true)?.chip).isEqualTo("in fact")
         assertThat(SplitCompletion.offer("infr", autocorrectEnabled = true)?.chip).isEqualTo("in front")
     }

@@ -52,7 +52,7 @@ become the thing those rounds removed:
 | condition | why |
 |---|---|
 | **Autocorrect is on** (`config.autocorrectEffective`, so incognito counts) | The chip writes exactly what the boundary would write if the whole slip were typed. With autocorrect off the boundary keeps `infact`, so the bar must not argue with the setting — rounds 32–36's rule, now applied to this chip. |
-| **The prefix names exactly one slip** | `inf` is heading for `in fact` *or* `in front`. The bar does not guess; one more letter settles it (`infa`, `infr`). |
+| **The prefix names exactly one slip** | `inf` is heading for `in fact` *or* `in front`. The bar does not guess; one more letter settles it (`infa`, `infr`). Today the four-letter floor already excludes `inf`, and no four-letter prefix in the table is ambiguous — the rule is there so that adding an entry cannot make the bar pick a phrase arbitrarily. |
 | **The slip is not the user's own word** | Round 35's exemption: a hand-added `everytime` is not a slip, so nothing offers to split it. |
 | **The token is prose** | The split itself is refused in a URL/email/path token and in a terminal. Same two guards here, so the chip cannot appear where the space bar would have kept the word. The terminal half is the caller's (it already knows); the non-prose read is lazy and runs on the main thread only once a slip matched. |
 

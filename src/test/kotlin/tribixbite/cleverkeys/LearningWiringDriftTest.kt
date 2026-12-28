@@ -286,13 +286,17 @@ class LearningWiringDriftTest {
         assertThat(handler.indexOf("mlDataCollector.collectAndStoreSwipeData("))
             .isGreaterThan(rejectionIdx)
         // And the learn funnel records the FINAL word: the final-autocorrect
-        // rewrite (processedWord = correctedWord) happens BEFORE the single
-        // updateContext(processedWord) learn call in onSuggestionSelected.
+        // rewrite (processedWord = correctedWord) happens BEFORE the single learn call in
+        // onSuggestionSelected. Round 37 moved that call onto `learnToken`, derived from
+        // `processedWord` after the rewrite (`SplitCorrections.learnedTokenOf` — a tapped two-word
+        // chip teaches its last word), so the ordering is pinned through the derivation itself.
         val rewriteIdx = handler.indexOf("processedWord = correctedWord")
-        val learnIdx = handler.indexOf("updateContext(processedWord)")
+        val tokenIdx = handler.indexOf("val learnToken = SplitCorrections.learnedTokenOf(processedWord)")
+        val learnIdx = handler.indexOf("updateContext(learnToken)")
         assertThat(rewriteIdx).isGreaterThan(-1)
-        assertThat(learnIdx).isGreaterThan(rewriteIdx)
-        assertThat(handler.indexOf("updateContext(processedWord)", learnIdx + 1)).isEqualTo(-1)
+        assertThat(tokenIdx).isGreaterThan(rewriteIdx)
+        assertThat(learnIdx).isGreaterThan(tokenIdx)
+        assertThat(handler.indexOf("updateContext(learnToken)", learnIdx + 1)).isEqualTo(-1)
     }
 
     // -------------------------------------------- L5 (resolved 2026-08-06)

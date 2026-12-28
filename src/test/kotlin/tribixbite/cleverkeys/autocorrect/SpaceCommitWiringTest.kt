@@ -67,8 +67,10 @@ class SpaceCommitWiringTest {
         assertThat(source).contains(
             "resolveSpaceCommit(partial, inTerminal, isStemUnmerged(partial)) {"
         )
+        // Round 37: the rows handed to the planner are the bar's, plus the two-word completion chip
+        // when there is one (`rows`); the planner still receives the resolver's own answer.
         assertThat(source).contains(
-            "BarHighlightPlanner.plan(barRows.words, barRows.scores, barRows.metas, partial, spaceCommit)"
+            "BarHighlightPlanner.plan(rows.words, rows.scores, rows.metas, partial, spaceCommit)"
         )
         assertThat(source).contains("bar.setSuggestionsWithScores(plan.words, plan.scores, plan.metas, plan.highlightIndex)")
     }
@@ -79,7 +81,9 @@ class SpaceCommitWiringTest {
         // `wouldCorrect` exists only so an empty bar still posts when space will correct (and is
         // cleared when it will not, 2026-12-22); its value must never reach the bar as a highlight.
         assertThat(source).contains("val wouldCorrect = config.autocorrectEffective && !inTerminal &&")
-        assertThat(source).contains("if (barRows.words.isEmpty() && !wouldCorrect) {")
+        // Round 37: three things can be worth a post — a prediction, the two-word completion chip,
+        // or a correction — and `wouldCorrect` is still only a gate.
+        assertThat(source).contains("if (barRows.words.isEmpty() && splitChip == null && !wouldCorrect) {")
         assertThat(Regex("wouldCorrect").findAll(source).count()).isEqualTo(2)
     }
 
