@@ -105,8 +105,11 @@ through `SplitCorrections.learnedTokenOf`.
   prediction would still offer `everytime`/`infact` were it not for rounds 32/35's filter. The
   generator (`scripts/generate_binary_dict.py`) remains the long-term fix, and it is deliberately not
   attempted here: removing words shifts every downstream rank in a 98,181-word asset.
-- **`alot` → `a lot` in a terminal is still not offered** (a phrase has no place in a shell token),
-  and `alot` typed there is corrected by the ordinary sweep as before.
+- **`alot` → `a lot` in a terminal is still not offered** (a phrase has no place in a shell token).
+  Nothing else rewrites it there either: `SpaceCommitResolver` returns KEEP for a terminal before
+  any correction runs, so the word is committed exactly as typed. (This note originally repeated
+  round 35's claim that "the single-word sweep runs" in a terminal; it does not — corrected
+  2026-12-22 in round 39.)
 
 ## Not verified
 
