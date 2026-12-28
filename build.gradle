@@ -1544,6 +1544,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17: the emoji table is parsed off the main thread at service start, not at first open.
     // 2026-12-17: the "No emoji found" message is decided from each landing, so a search that
     // becomes drawable when EmojiCompat's font settles cannot leave it up over a populated grid.
+    // 2026-12-17: the manager's own clears of the search field no longer repopulate the grid
+    // through the typing watcher (twice per clear-button tap, once per close, once per chip tap).
+    'tribixbite.cleverkeys.EmojiSearchSilentClearDriftTest',
     'tribixbite.cleverkeys.EmojiEmptyStatePolicyTest',
     'tribixbite.cleverkeys.EmojiTablePrewarmDriftTest',
     'tribixbite.cleverkeys.MoreToolsPanelTest',

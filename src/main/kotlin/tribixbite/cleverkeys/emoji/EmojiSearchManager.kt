@@ -33,6 +33,24 @@ class EmojiSearchManager {
     private var isInitialized = false
     private var textWatcher: TextWatcher? = null
 
+    /**
+     * True while this manager changes the field itself, so the watcher does not treat it as typing.
+     *
+     * The watcher is the *typing* path: it runs the search for what the user wrote. The manager also
+     * clears the field for its own reasons — the pane closing, a category tap, the clear button —
+     * and every one of those used to run the watcher anyway, i.e. a full grid population (a group
+     * filter over every cell, with a glyph probe per emoji not already cached, an adapter update and
+     * a results report) for text the user never typed:
+     *
+     *  - **on close**, right before [releasePaneViews] drops the whole tree: pure waste, on the main
+     *    thread, in the frame that hands the keyboard back;
+     *  - **on the clear button**, via [clearSearch], which then restored browsing *again* explicitly
+     *    — two populations per tap;
+     *  - **on a category tap**, where the browse entry the clear painted was overwritten by the
+     *    chosen group in the very next statement.
+     */
+    private var updatingFieldSilently = false
+
     // #41 v5: Simple flag like ClipboardManager.searchMode - set true when pane open
     private var searchActive = false
 
@@ -87,6 +105,8 @@ class EmojiSearchManager {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
 
             override fun afterTextChanged(s: Editable?) {
+                // The manager's own clears must not repopulate the grid — see [setQuerySilently].
+                if (updatingFieldSilently) return
                 val query = s?.toString() ?: ""
                 onSearchQueryChanged(query)
             }
@@ -170,10 +190,32 @@ class EmojiSearchManager {
     }
 
     /**
+     * Put [text] in the field WITHOUT running the typing path ([onSearchQueryChanged]).
+     *
+     * For the manager's own clears — a close, a category tap, the clear button — where the paint
+     * that follows (or the teardown that follows) is the one that should run, not a search on text
+     * nobody typed. The typed paths ([appendToSearch], [backspaceSearch], [replaceSearchText],
+     * opening the pane with a pre-filled query) keep using `setText`, because for them the watcher
+     * *is* the point.
+     */
+    private fun setQuerySilently(text: String) {
+        val input = searchInput ?: return
+        updatingFieldSilently = true
+        try {
+            input.setText(text)
+            input.setSelection(input.text?.length ?: 0)
+        } finally {
+            updatingFieldSilently = false
+        }
+    }
+
+    /**
      * Clear the search and reset to default state.
      */
     fun clearSearch() {
-        searchInput?.setText("")
+        // Silent: the restore below is the paint this path wants, and letting the watcher run it
+        // meant populating the grid twice per tap.
+        setQuerySilently("")
         searchInput?.clearFocus()
         clearButton?.visibility = View.GONE
         showGrid()
@@ -209,8 +251,8 @@ class EmojiSearchManager {
             searchInput?.setSelection(initialQuery.length)
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Pane opened with initial query: '$initialQuery'")
         } else {
-            // No initial query - show last used emojis
-            searchInput?.setText("")
+            // No initial query - show last used emojis (silent: the browse entry below is the paint)
+            setQuerySilently("")
             clearButton?.visibility = View.GONE
             emojiGrid?.showBrowseEntry()
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Pane opened (no initial query)")
@@ -227,8 +269,10 @@ class EmojiSearchManager {
         if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Search active = false")
 
         // Clear search state when pane closes, then let go of the pane's views: the pane is about
-        // to be removed from the container, and this manager outlives it.
-        searchInput?.setText("")
+        // to be removed from the container, and this manager outlives it. The clear is SILENT: a
+        // watcher-driven one repopulated the grid (a group filter plus glyph probes) in the same
+        // frame that throws it away.
+        setQuerySilently("")
         searchInput?.clearFocus()
         clearButton?.visibility = View.GONE
         showGrid()
@@ -243,7 +287,9 @@ class EmojiSearchManager {
     fun onCategorySelected() {
         onBrowseCallback?.invoke()
         if (searchInput?.text?.isNotEmpty() == true) {
-            searchInput?.setText("")
+            // Silent: the category the user tapped paints in the very next statement, so a
+            // watcher-driven browse entry here was a full grid filter that nobody ever saw.
+            setQuerySilently("")
             clearButton?.visibility = View.GONE
             showGrid()
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Category selected, search cleared")
