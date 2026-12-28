@@ -498,7 +498,8 @@ class ClipboardDatabase private constructor(context: Context) :
         return try {
             readableDatabase.rawQuery(
                 "SELECT $COLUMN_IS_PRIVATE FROM $TABLE_CLIPBOARD " +
-                    "WHERE $COLUMN_CONTENT = ? AND $COLUMN_EXPIRY_TIMESTAMP > ? LIMIT 1",
+                    "WHERE $COLUMN_CONTENT = ? AND $COLUMN_EXPIRY_TIMESTAMP > ? " +
+                    "ORDER BY $COLUMN_TIMESTAMP DESC, $COLUMN_ID DESC LIMIT 1",
                 arrayOf(content, System.currentTimeMillis().toString())
             ).use { cursor -> cursor.moveToFirst() && cursor.getInt(0) != 0 }
         } catch (e: Exception) {

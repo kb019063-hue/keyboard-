@@ -172,6 +172,21 @@ class ClipboardQuickPastePolicyTest {
     }
 
     @Test
+    fun clearIfMatchesDropsMatchingClipIgnoringWhitespaceAndKeepsOthers() {
+        val state = ClipboardQuickPastePolicy.QuickPasteState()
+        val now = 700_000L
+
+        val first = state.record("  delete me  ", now)!!
+        assertThat(state.clearIfMatches("different")).isFalse()
+        assertThat(state.currentEligible(now)).isEqualTo(first)
+
+        // Trimmed comparison matches ClipboardDatabase.addClipboardEntry()'s stored content.
+        assertThat(state.clearIfMatches("delete me")).isTrue()
+        assertThat(state.currentEligible(now)).isNull()
+        assertThat(state.clearIfMatches("delete me")).isFalse()
+    }
+
+    @Test
     fun suggestionStripPolicyCountsClipboardChipAsOccupied() {
         assertThat(
             SuggestionStripPolicy.occupied(
@@ -186,12 +201,16 @@ class ClipboardQuickPastePolicyTest {
     @Test
     fun quickPasteChipIsWiredAcrossServiceAndBar() {
         val history = File("src/main/kotlin/tribixbite/cleverkeys/clipboard/ClipboardHistoryService.kt").readText()
+        val db = File("src/main/kotlin/tribixbite/cleverkeys/clipboard/ClipboardDatabase.kt").readText()
         val bar = File("src/main/kotlin/tribixbite/cleverkeys/SuggestionBar.kt").readText()
         val service = File("src/main/kotlin/tribixbite/cleverkeys/CleverKeysService.kt").readText()
 
         assertThat(history).contains("_quickPasteState.record(")
         assertThat(history).contains("_quickPasteState.clear()")
+        assertThat(history).contains("_quickPasteState.clearIfMatches(")
+        assertThat(history).contains("_database.isActiveHistoryEntryPrivate(processed.trim())")
         assertThat(history).contains("fun recentQuickPasteClip(")
+        assertThat(db).contains("ORDER BY \$COLUMN_TIMESTAMP DESC, \$COLUMN_ID DESC LIMIT 1")
         assertThat(bar).contains("fun setClipboardQuickPasteChip(")
         assertThat(bar).contains("clipboard_quick_paste_dismiss")
         assertThat(service).contains("ClipboardHistoryService.setQuickPasteListener")

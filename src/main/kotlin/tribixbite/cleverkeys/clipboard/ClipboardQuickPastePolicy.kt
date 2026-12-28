@@ -115,6 +115,19 @@ object ClipboardQuickPastePolicy {
             consumedId = id
         }
 
+        /**
+         * Drop [latestClip] when it matches [text] (ignoring surrounding whitespace, matching
+         * [ClipboardDatabase.addClipboardEntry]'s trimmed storage). Returns true when a clip was
+         * cleared so callers can notify listeners to remove a visible chip immediately.
+         */
+        @Synchronized
+        fun clearIfMatches(text: String): Boolean {
+            val clip = latestClip ?: return false
+            if (clip.text.trim() != text.trim()) return false
+            latestClip = null
+            return true
+        }
+
         @Synchronized
         fun clear() {
             latestClip = null
