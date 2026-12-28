@@ -629,8 +629,20 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         cancelEdit()
         // A selection names one table's rows: switching to ANOTHER tab ends it; re-targeting the
         // selection's own tab (pane reopen) keeps it.
+        val tabChanged = currentTab != tab
         if (selection != null && selection?.tab != tab) endSelection()
         currentTab = tab
+        if (tabChanged) {
+            // Reset pagination and drop the previous tab's rows immediately so a tab switch
+            // never lands on the old tab's page index (e.g. page 2 of Pinned) or renders/acts
+            // on the previous tab's rows while loadDataAsync() is still running.
+            currentPage = 0
+            history = emptyList()
+            filteredHistory = emptyList()
+            paginatedHistory = emptyList()
+            onPaginationChangeListener?.invoke(false, 1, 1)
+            clipboardAdapter.notifyDataSetChanged()
+        }
         expandedStates.clear()
         thumbnailCache.evictAll()
         animatedCache.clear()  // D-6: same lifecycle as the thumbnail cache
