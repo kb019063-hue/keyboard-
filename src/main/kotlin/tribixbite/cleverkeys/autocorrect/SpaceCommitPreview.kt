@@ -60,6 +60,10 @@ object SpaceCommitResolver {
      * @param autoCorrect the predictor's correction (returns its input when it would not correct).
      *   Not consulted for a [SplitCorrections] slip: those need two words, which no single-word
      *   correction can produce.
+     * @param isUserWord the user's own dictionary. Round 35: a two-word slip the user has added by
+     *   hand is theirs, so it is kept rather than split — the same exemption `autoCorrect` step 0.5
+     *   gives a hand-added `untill` and `replaceModeContractionFor` gives a hand-added contraction
+     *   base. Defaults to "nothing is a user word", which is the previous behaviour.
      */
     fun resolve(
         typed: String,
@@ -69,6 +73,7 @@ object SpaceCommitResolver {
         capitalizeI: (String) -> String,
         isNonProse: () -> Boolean,
         autoCorrect: (String) -> String,
+        isUserWord: (String) -> Boolean = { false },
     ): SpaceCommit {
         if (typed.isEmpty() || inTerminal || stemUnmerged) return SpaceCommit(SpaceCommit.Kind.KEEP, typed)
 
@@ -78,9 +83,11 @@ object SpaceCommitResolver {
         if (autocorrectEnabled) {
             // A slip that dropped a space is two words, and no single-word rule can answer it
             // (round 29: the sweep committed "alot" as "lot"). [SplitCorrections] answers first,
-            // so the key and the bar highlight keep agreeing on what a boundary commits.
+            // so the key and the bar highlight keep agreeing on what a boundary commits. A word
+            // the user added to their own dictionary is not a slip (round 35): it falls through to
+            // the ordinary correction below, which also exempts it.
             val split = SplitCorrections.fixFor(typed)
-            if (split != null && !isNonProse()) {
+            if (split != null && !isNonProse() && !isUserWord(typed)) {
                 return SpaceCommit(
                     SpaceCommit.Kind.AUTOCORRECT,
                     capitalizeI(preserveCapitalization(typed, split)),
