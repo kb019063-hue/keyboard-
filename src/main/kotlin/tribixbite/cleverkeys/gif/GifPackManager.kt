@@ -256,7 +256,19 @@ class GifPackManager private constructor(private val context: Context) {
         }
         Log.i(TAG, "Removed pack '$packId': ${result.orphanedThumbIds.size} thumbs, " +
             "${result.orphanedFullIds.size} full GIFs cleaned")
+
+        // Tell the rest of the app first: the grid on screen and the settings list must stop
+        // offering a pack that no longer exists, and they must not wait for a file rewrite.
         publishPackChange("removePack($packId)")
+
+        // Reclaim the freed pages only when that is worth rewriting the whole file, and only now.
+        // (This used to be a VACUUM inside GifDatabase.removePack — before the publish above — so the
+        // grid refreshed and the settings toast appeared only after a full rewrite of a database that
+        // can hold 130k GIF rows plus their FTS index, on the connection every GIF query shares.)
+        val remaining = runCatching { database.getTotalGifCount() }.getOrDefault(0)
+        if (GifVacuumPolicy.shouldReclaim(result.orphanedThumbIds.size, remaining)) {
+            database.reclaimSpace()
+        }
     }
 
     /**
