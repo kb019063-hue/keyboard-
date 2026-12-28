@@ -224,6 +224,10 @@ notice (`anr first-dialog`).
   split — "everytime" stopped appearing in the strip for a space bar that writes "every time"
   (2026-12-22, the step round 32 named and left, plus the missing user-word exemption):
   [`TWO-WORD-SLIPS-2026-12-22-R35.md`](TWO-WORD-SLIPS-2026-12-22-R35.md).
+- The strip hides a word only when the keyboard would really rewrite it — with autocorrect off, in
+  incognito, or with the correction's own word disabled, the strip shows it again (2026-12-22, the
+  mirror rounds 32 and 35 had made too simple):
+  [`PREDICTION-FILTER-MIRRORS-BOUNDARY-2026-12-22-R36.md`](PREDICTION-FILTER-MIRRORS-BOUNDARY-2026-12-22-R36.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner
