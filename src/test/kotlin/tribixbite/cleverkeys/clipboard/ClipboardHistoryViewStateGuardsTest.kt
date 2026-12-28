@@ -405,6 +405,25 @@ class ClipboardHistoryViewStateGuardsTest {
     }
 
     @Test
+    fun resolveEntryPositionFollowsShiftedRowAndRejectsRemovedOrOtherTab() {
+        val first = ClipboardEntry("first", 1L, rowId = 10L)
+        val second = ClipboardEntry("second", 2L, rowId = 20L)
+        buildReadyView(listOf(first, second))
+
+        assertThat(view.resolveEntryPosition(first, ClipboardTab.HISTORY)).isEqualTo(0)
+
+        // A new copy arrives at index 0 while the long-press menu for `first` is still open.
+        val newer = ClipboardEntry("newer", 3L, rowId = 30L)
+        view.acceptLoadedHistory(listOf(newer, first, second), ClipboardTab.HISTORY)
+        assertThat(view.resolveEntryPosition(first, ClipboardTab.HISTORY)).isEqualTo(1)
+
+        // Removed clip or switched tab: action must bail instead of hitting another clip.
+        view.acceptLoadedHistory(listOf(newer, second), ClipboardTab.HISTORY)
+        assertThat(view.resolveEntryPosition(first, ClipboardTab.HISTORY)).isEqualTo(-1)
+        assertThat(view.resolveEntryPosition(second, ClipboardTab.PINNED)).isEqualTo(-1)
+    }
+
+    @Test
     fun reopeningOnTheSelectionsOwnTabKeepsTheSelection() {
         // Reopening the pane re-targets the list at the selection's tab (resetSearchOnShow):
         // that must restore the selection, not end it.

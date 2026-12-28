@@ -602,9 +602,15 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         loadDataAsync()
     }
 
+    // Active long-press menu or private-copy confirmation dialog; dismissed on detach so hiding
+    // or rotating the keyboard never leaks an IME-attached window.
+    private var activeEntryDialog: AlertDialog? = null
+
     override fun onDetachedFromWindow() {
         // A gesture cannot survive the window; the pending row itself lives in the manager.
         abandonRowSwipe(springBack = false)
+        activeEntryDialog?.dismiss()
+        activeEntryDialog = null
         // Unregister to break singleton→view reference and stop receiving callbacks
         service?.setOnClipboardHistoryChange(null)
         holder?.let { if (it.observer === holderObserver) it.observer = null }
@@ -1403,7 +1409,28 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
      * The sheet is also where Browse went: a tap pastes now, so "show all" of a long clip and
      * the system-clipboard copy live here.
      */
-    private fun showEntryActions(entry: ClipboardEntry, pos: Int, expand: () -> Unit) {
+    /**
+     * Re-resolve [entry]'s current position in `paginatedHistory` for [tab] right before a
+     * held-clip dialog action executes. While the dialog sits open, a background copy, expiry,
+     * or filter change can shift indices; using the frozen `pos` captured at long-press time
+     * silently pastes, edits, pins, or deletes the wrong clip. Returns -1 when gone or tab changed.
+     */
+    @androidx.annotation.VisibleForTesting
+    internal fun resolveEntryPosition(entry: ClipboardEntry, tab: ClipboardTab): Int {
+        if (currentTab != tab) return -1
+        val key = entryKey(entry)
+        return paginatedHistory.indexOfFirst { entryKey(it) == key }
+    }
+
+    private fun showTrackedDialog(dialog: AlertDialog) {
+        activeEntryDialog?.dismiss()
+        activeEntryDialog = dialog
+        dialog.setOnDismissListener { if (activeEntryDialog === dialog) activeEntryDialog = null }
+        Utils.show_dialog_on_ime(dialog, windowToken)
+    }
+
+    private fun showEntryActions(entry: ClipboardEntry, @Suppress("UNUSED_PARAMETER") pos: Int, expand: () -> Unit) {
+        val actionTab = currentTab
         val labels = ArrayList<String>(12)
         val actions = ArrayList<() -> Unit>(12)
         fun offerLabel(label: String, action: () -> Unit) {
@@ -1411,19 +1438,25 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             actions.add(action)
         }
         fun offer(labelRes: Int, action: () -> Unit) = offerLabel(context.getString(labelRes), action)
+        fun withCurrentPos(run: (Int) -> Unit) {
+            val idx = resolveEntryPosition(entry, actionTab)
+            if (idx >= 0) run(idx)
+        }
 
         // Which actions this tab offers is [ClipboardEntryMenu]'s decision (2026-12-17 audit): the
         // sheet used to offer Pin with the Pinned tab disabled — storing a copy the user could not
         // see — and omitted the row's Add to Todos.
         val cfg = Config.globalConfig()
         for (action in ClipboardEntryMenu.actionsFor(
-            currentTab, entry.isMedia, cfg.clipboard_pinned_enabled, cfg.clipboard_todo_enabled
+            actionTab, entry.isMedia, cfg.clipboard_pinned_enabled, cfg.clipboard_todo_enabled
         )) {
             when (action) {
                 ClipboardEntryAction.PASTE -> {
                     offer(R.string.clipboard_action_paste) {
-                        paste_entry(pos)
-                        onPasteDone?.invoke()
+                        withCurrentPos { idx ->
+                            paste_entry(idx)
+                            onPasteDone?.invoke()
+                        }
                     }
                     // Gboard's "paste only part of it" (2026-12-17): a copied signature, delivery
                     // note or mail header usually carries one value the user actually wants — an
@@ -1444,20 +1477,28 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
                         }
                     }
                 }
-                ClipboardEntryAction.SHOW_ALL -> offer(R.string.clipboard_action_expand) { expand() }
-                ClipboardEntryAction.EDIT -> offer(R.string.clipboard_action_edit) {
-                    if (!isEditing()) edit_entry(pos)
+                ClipboardEntryAction.SHOW_ALL -> offer(R.string.clipboard_action_expand) {
+                    if (currentTab == actionTab) expand()
                 }
-                ClipboardEntryAction.PIN -> offer(R.string.clipboard_action_pin) { pin_entry(pos) }
-                ClipboardEntryAction.UNPIN -> offer(R.string.clipboard_action_unpin) { pin_entry(pos) }
+                ClipboardEntryAction.EDIT -> offer(R.string.clipboard_action_edit) {
+                    withCurrentPos { idx -> if (!isEditing()) edit_entry(idx) }
+                }
+                ClipboardEntryAction.PIN -> offer(R.string.clipboard_action_pin) {
+                    withCurrentPos { idx -> pin_entry(idx) }
+                }
+                ClipboardEntryAction.UNPIN -> offer(R.string.clipboard_action_unpin) {
+                    withCurrentPos { idx -> pin_entry(idx) }
+                }
                 ClipboardEntryAction.ADD_TO_TODOS -> offer(R.string.clipboard_action_add_to_todos) {
-                    todo_entry(pos)
+                    withCurrentPos { idx -> todo_entry(idx) }
                 }
                 // The pre-2026-11-13 long-press action, now one entry in the sheet.
                 ClipboardEntryAction.COPY -> offer(R.string.clipboard_action_copy) {
                     copyEntryToSystemClipboard(entry)
                 }
-                ClipboardEntryAction.DELETE -> offer(R.string.clipboard_action_delete) { delete_entry(pos) }
+                ClipboardEntryAction.DELETE -> offer(R.string.clipboard_action_delete) {
+                    withCurrentPos { idx -> delete_entry(idx) }
+                }
             }
         }
 
@@ -1467,7 +1508,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             .setItems(labels.toTypedArray()) { _, which -> actions.getOrNull(which)?.invoke() }
             .setNegativeButton(android.R.string.cancel, null)
             .create()
-        Utils.show_dialog_on_ime(dialog, windowToken)
+        showTrackedDialog(dialog)
     }
 
     /**
@@ -1488,7 +1529,8 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
 
     /** Ask before putting private [text] on the OS clipboard; writes it only on confirmation. */
     private fun confirmPrivateExposure(text: String) {
-        val dialog = AlertDialog.Builder(context)
+        val themed = ContextThemeWrapper(context, Config.globalConfig().theme)
+        val dialog = AlertDialog.Builder(themed)
             .setTitle(R.string.private_copy_expose_dialog_title)
             .setMessage(R.string.private_copy_expose_dialog_message)
             .setPositiveButton(R.string.private_copy_expose_dialog_confirm) { _, _ ->
@@ -1496,7 +1538,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             }
             .setNegativeButton(R.string.private_copy_expose_dialog_cancel, null)
             .create()
-        Utils.show_dialog_on_ime(dialog, windowToken)
+        showTrackedDialog(dialog)
     }
 
     /** Actually place [text] on the OS clipboard + confirm to the user. Only reached after the
