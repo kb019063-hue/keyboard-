@@ -1894,6 +1894,7 @@
     <string name="pack_error_model_checksum">Hindi tugma ang %1$s sa checksum sa manifest ng pack.</string>
     <string name="pack_error_install_failed">Hindi ma-install ang pack.</string>
     <string name="gif_pack_error_no_thumbnails">Lumang format na walang thumbnail ang pack na ito, kaya hindi maipapakita ang mga GIF nito. Mag-download ng kasalukuyang pack.</string>
+    <string name="gif_pack_error_incomplete_pack">Kulang ang pack na ito: %1$d sa %2$d GIF nito ay walang thumbnail, kaya hindi maipapakita ang mga ito. I-download muli ang pack.</string>
     <string name="gif_pack_error_partial_thumbnails">Pumalya ang pagkopya ng mga thumbnail sa kalagitnaan (maaaring puno ang storage). Hindi na-install ang pack; magbakante ng espasyo at subukan ulit.</string>
     <string name="import_preview_skip_internal">Internal na setting</string>
     <string name="import_preview_skip_deprecated">Hindi na ginagamit</string>

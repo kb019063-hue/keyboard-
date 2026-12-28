@@ -1882,6 +1882,7 @@
     <string name="pack_error_model_checksum">%1$s komt niet overeen met de controlesom in het manifest van het pakket.</string>
     <string name="pack_error_install_failed">Het pakket kan niet worden geïnstalleerd.</string>
     <string name="gif_pack_error_no_thumbnails">Dit pakket gebruikt een oude indeling zonder miniaturen, dus de GIF\'s kunnen niet worden getoond. Download een actueel pakket.</string>
+    <string name="gif_pack_error_incomplete_pack">Dit pakket is onvolledig: %1$d van de %2$d GIF\'s heeft geen miniatuur en kan dus niet worden getoond. Download het pakket opnieuw.</string>
     <string name="gif_pack_error_partial_thumbnails">Het kopiëren van de miniaturen is halverwege mislukt (de opslag is mogelijk vol). Het pakket is niet geïnstalleerd; maak ruimte vrij en probeer het opnieuw.</string>
     <string name="import_preview_skip_internal">Interne instelling</string>
     <string name="import_preview_skip_deprecated">Niet meer in gebruik</string>

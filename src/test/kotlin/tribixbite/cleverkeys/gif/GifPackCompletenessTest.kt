@@ -95,7 +95,7 @@ class GifPackCompletenessTest {
         assertThat(line).contains("%2\$d")
         assertThat(line).contains("incomplete")
 
-        val failure = code(readSource("../PackImportFailure.kt"))
+        val failure = code(readSource("PackImportFailure.kt"))
         assertThat(failure).contains("R.string.gif_pack_error_incomplete_pack, missingGifs, declaredGifs")
     }
 

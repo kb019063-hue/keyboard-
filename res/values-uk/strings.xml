@@ -1983,6 +1983,7 @@
     <string name="pack_error_model_checksum">%1$s не збігається з контрольною сумою в маніфесті пакета.</string>
     <string name="pack_error_install_failed">Не вдалося встановити пакет.</string>
     <string name="gif_pack_error_no_thumbnails">Цей пакет має старий формат без мініатюр, тому його GIF не можна показати. Завантажте актуальний пакет.</string>
+    <string name="gif_pack_error_incomplete_pack">Цей пакет неповний: у %1$d з %2$d GIF немає мініатюри, тому їх не можна показати. Завантажте пакет ще раз.</string>
     <string name="gif_pack_error_partial_thumbnails">Копіювання мініатюр перервалося на півдорозі (можливо, сховище заповнене). Пакет не встановлено; звільніть місце та спробуйте ще раз.</string>
     <string name="import_preview_skip_internal">Внутрішній параметр</string>
     <string name="import_preview_skip_deprecated">Більше не використовується</string>

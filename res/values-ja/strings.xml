@@ -1836,6 +1836,7 @@
     <string name="pack_error_model_checksum">%1$s がパックのマニフェストのチェックサムと一致しません。</string>
     <string name="pack_error_install_failed">パックをインストールできませんでした。</string>
     <string name="gif_pack_error_no_thumbnails">このパックはサムネイルのない古い形式のため、GIF を表示できません。最新のパックをダウンロードしてください。</string>
+    <string name="gif_pack_error_incomplete_pack">このパックは不完全です: %2$d 個の GIF のうち %1$d 個にサムネイルがないため、表示できません。パックを再度ダウンロードしてください。</string>
     <string name="gif_pack_error_partial_thumbnails">サムネイルのコピーが途中で失敗しました(ストレージがいっぱいの可能性があります)。パックはインストールされていません。空き容量を確保してもう一度お試しください。</string>
     <string name="import_preview_skip_internal">内部設定</string>
     <string name="import_preview_skip_deprecated">現在は使用されていません</string>

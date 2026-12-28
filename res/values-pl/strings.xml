@@ -1982,6 +1982,7 @@
     <string name="pack_error_model_checksum">%1$s nie zgadza się z sumą kontrolną w manifeście pakietu.</string>
     <string name="pack_error_install_failed">Nie udało się zainstalować pakietu.</string>
     <string name="gif_pack_error_no_thumbnails">Ten pakiet ma stary format bez miniatur, więc jego GIF-ów nie da się wyświetlić. Pobierz aktualny pakiet.</string>
+    <string name="gif_pack_error_incomplete_pack">Ten pakiet jest niekompletny: %1$d z %2$d GIF-ów nie ma miniatury, więc nie można ich wyświetlić. Pobierz pakiet ponownie.</string>
     <string name="gif_pack_error_partial_thumbnails">Kopiowanie miniatur przerwało się w połowie (pamięć może być pełna). Pakiet nie został zainstalowany; zwolnij miejsce i spróbuj ponownie.</string>
     <string name="import_preview_skip_internal">Ustawienie wewnętrzne</string>
     <string name="import_preview_skip_deprecated">Już nieużywane</string>

@@ -1954,6 +1954,7 @@
     <string name="pack_error_model_checksum">%1$s nu corespunde sumei de control din manifestul pachetului.</string>
     <string name="pack_error_install_failed">Pachetul nu a putut fi instalat.</string>
     <string name="gif_pack_error_no_thumbnails">Acest pachet folosește un format vechi, fără miniaturi, așa că GIF-urile sale nu pot fi afișate. Descărcați un pachet actual.</string>
+    <string name="gif_pack_error_incomplete_pack">Acest pachet este incomplet: %1$d dintre cele %2$d GIF-uri nu au miniatură, așa că nu pot fi afișate. Descărcați din nou pachetul.</string>
     <string name="gif_pack_error_partial_thumbnails">Copierea miniaturilor a eșuat la jumătate (este posibil ca spațiul de stocare să fie plin). Pachetul nu a fost instalat; eliberați spațiu și încercați din nou.</string>
     <string name="import_preview_skip_internal">Setare internă</string>
     <string name="import_preview_skip_deprecated">Nu mai este folosită</string>

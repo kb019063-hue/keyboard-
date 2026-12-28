@@ -1849,6 +1849,7 @@
     <string name="pack_error_model_checksum">%1$s tidak cocok dengan checksum di manifes paket.</string>
     <string name="pack_error_install_failed">Paket tidak dapat dipasang.</string>
     <string name="gif_pack_error_no_thumbnails">Paket ini memakai format lama tanpa gambar mini, sehingga GIF-nya tidak dapat ditampilkan. Unduh paket terbaru.</string>
+    <string name="gif_pack_error_incomplete_pack">Paket ini tidak lengkap: %1$d dari %2$d GIF tidak memiliki gambar mini, sehingga tidak dapat ditampilkan. Unduh ulang paketnya.</string>
     <string name="gif_pack_error_partial_thumbnails">Penyalinan gambar mini gagal di tengah jalan (penyimpanan mungkin penuh). Paket tidak dipasang; kosongkan ruang dan coba lagi.</string>
     <string name="import_preview_skip_internal">Pengaturan internal</string>
     <string name="import_preview_skip_deprecated">Tidak digunakan lagi</string>

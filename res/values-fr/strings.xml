@@ -1937,6 +1937,7 @@
     <string name="pack_error_model_checksum">%1$s ne correspond pas à la somme de contrôle du manifeste du pack.</string>
     <string name="pack_error_install_failed">Le pack n\'a pas pu être installé.</string>
     <string name="gif_pack_error_no_thumbnails">Ce pack utilise un ancien format sans miniatures ; ses GIF ne peuvent donc pas être affichés. Téléchargez un pack récent.</string>
+    <string name="gif_pack_error_incomplete_pack">Ce pack est incomplet : %1$d de ses %2$d GIF sont sans miniature et ne peuvent donc pas être affichés. Téléchargez à nouveau le pack.</string>
     <string name="gif_pack_error_partial_thumbnails">La copie des miniatures a échoué en cours de route (le stockage est peut-être plein). Le pack n\'a pas été installé ; libérez de l\'espace et réessayez.</string>
     <string name="import_preview_skip_internal">Paramètre interne</string>
     <string name="import_preview_skip_deprecated">N\'est plus utilisé</string>
