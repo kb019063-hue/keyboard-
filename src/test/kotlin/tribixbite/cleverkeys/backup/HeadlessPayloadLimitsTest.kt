@@ -16,15 +16,17 @@ import org.junit.Test
 class HeadlessPayloadLimitsTest {
 
     /**
-     * The ceiling must stay TIED to the crypto path's in-memory cap, not be an independent
-     * number that can drift. If someone raises `BackupCrypto.MAX_IN_MEMORY_BYTES` and the
-     * base64 path keeps a stale smaller ceiling, inline import silently refuses payloads the
-     * file-URI path accepts — a difference between two entry points to the same feature.
+     * The ceiling must stay TIED to the crypto path's raw-container cap, not be an independent
+     * number that can drift. Plaintext and encrypted containers have different framing sizes;
+     * the inline path must admit the largest one the file-URI path accepts.
      */
     @Test
-    fun `decoded cap equals the crypto path's in-memory cap`() {
+    fun `decoded cap equals the crypto path's container cap`() {
         assertThat(HeadlessPayloadLimits.MAX_DECODED_BYTES)
-            .isEqualTo(64 * 1024 * 1024)
+            .isEqualTo(
+                64 * 1024 * 1024 +
+                    tribixbite.cleverkeys.backup.crypto.EncryptedBackupFormat.OVERHEAD_BYTES
+            )
     }
 
     /**

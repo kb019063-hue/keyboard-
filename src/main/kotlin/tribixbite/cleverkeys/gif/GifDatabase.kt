@@ -8,6 +8,7 @@ import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /**
  * SQLite database handler for offline GIF storage with FTS4 full-text search.
@@ -582,6 +583,137 @@ class GifDatabase private constructor(private val appContext: Context) {
         File(dbFile.path + "-journal").delete()
         File(dbFile.path + "-wal").delete()
         File(dbFile.path + "-shm").delete()
+    }
+
+    /**
+     * Snapshot the regular GIF tables into [snapshot] without closing the shared connection.
+     *
+     * Copying the database file while another grid query is active can either race a writer or
+     * require closing the helper underneath that query. A second SQLite database avoids both:
+     * the schema and rows are copied through SQL in one transaction, and the live connection stays
+     * open throughout. The FTS table is deliberately rebuilt from [gifs] on restore rather than
+     * copied as a virtual table and its shadow tables.
+     *
+     * The caller keeps [snapshot] until the replacement either succeeds or has been rolled back.
+     */
+    @Synchronized
+    fun snapshotDatabase(snapshot: File) {
+        if (snapshot.exists() && !snapshot.delete()) {
+            throw IOException("Could not clear GIF database snapshot")
+        }
+        snapshot.parentFile?.let {
+            if (!it.isDirectory && !it.mkdirs() && !it.isDirectory) {
+                throw IOException("Could not create GIF snapshot directory")
+            }
+        }
+
+        val db = dbHelper.writableDatabase
+        var snapshotDb: SQLiteDatabase? = null
+        var attached = false
+        var transaction = false
+        try {
+            snapshotDb = SQLiteDatabase.openOrCreateDatabase(snapshot.absolutePath, null)
+            for (table in SNAPSHOT_TABLES) {
+                val sql = db.rawQuery(
+                    "SELECT sql FROM main.sqlite_master WHERE type = 'table' AND name = ?",
+                    arrayOf(table),
+                ).use { cursor ->
+                    if (!cursor.moveToFirst()) null else cursor.getString(0)
+                } ?: throw IOException("GIF database table is missing: $table")
+                snapshotDb.execSQL(sql)
+            }
+            snapshotDb.close()
+            snapshotDb = null
+
+            db.execSQL("ATTACH DATABASE ? AS gif_snapshot", arrayOf(snapshot.absolutePath))
+            attached = true
+            db.beginTransaction()
+            transaction = true
+            for (table in SNAPSHOT_TABLES) {
+                db.execSQL(
+                    "INSERT INTO gif_snapshot.${quoteIdentifier(table)} " +
+                        "SELECT * FROM main.${quoteIdentifier(table)}"
+                )
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            snapshotDb?.close()
+            if (transaction) db.endTransaction()
+            if (attached) {
+                try {
+                    db.execSQL("DETACH DATABASE gif_snapshot")
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not detach GIF snapshot: ${e.message}")
+                }
+            }
+        }
+    }
+
+    /**
+     * Restore [snapshot] in one transaction on the existing connection. No database file is
+     * replaced, so an open grid cursor never inherits a closed helper or a stale WAL file.
+     */
+    @Synchronized
+    fun restoreDatabaseSnapshot(snapshot: File) {
+        if (!snapshot.isFile) throw IOException("GIF database snapshot is missing")
+        val db = dbHelper.writableDatabase
+        var attached = false
+        var transaction = false
+        try {
+            db.execSQL("ATTACH DATABASE ? AS gif_snapshot", arrayOf(snapshot.absolutePath))
+            attached = true
+            db.beginTransaction()
+            transaction = true
+
+            // Children first, then parents; this keeps the restore valid with foreign keys on.
+            for (table in SNAPSHOT_TABLES.reversed()) {
+                db.execSQL("DELETE FROM main.${quoteIdentifier(table)}")
+            }
+            for (table in SNAPSHOT_TABLES) {
+                db.execSQL(
+                    "INSERT INTO main.${quoteIdentifier(table)} " +
+                        "SELECT * FROM gif_snapshot.${quoteIdentifier(table)}"
+                )
+            }
+            db.execSQL("INSERT INTO gifs_fts(gifs_fts) VALUES('rebuild')")
+            db.setTransactionSuccessful()
+        } finally {
+            if (transaction) db.endTransaction()
+            if (attached) {
+                try {
+                    db.execSQL("DETACH DATABASE gif_snapshot")
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not detach GIF snapshot: ${e.message}")
+                }
+            }
+        }
+    }
+
+    private fun quoteIdentifier(identifier: String): String = "\"${identifier.replace("\"", "\"\"")}\""
+
+    /** Regular tables only; [gifs_fts] and its shadow tables are rebuilt from [gifs]. */
+    private val SNAPSHOT_TABLES = listOf(
+        "categories",
+        "packs",
+        "gifs",
+        "gif_category_map",
+        "gif_usage",
+        "installed_packs",
+        "gif_pack_membership",
+    )
+
+    /** All GIF IDs claimed by [packId], including IDs shared with other packs. */
+    fun packGifIds(packId: String): List<Long> {
+        val db = dbHelper.readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT gif_id FROM gif_pack_membership WHERE pack_id = ?",
+            arrayOf(packId),
+        )
+        val ids = mutableListOf<Long>()
+        cursor.use {
+            while (it.moveToNext()) ids.add(it.getLong(0))
+        }
+        return ids
     }
 
     // ==================== PACK QUERIES ====================

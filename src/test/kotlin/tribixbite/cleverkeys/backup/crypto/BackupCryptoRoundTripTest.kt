@@ -97,6 +97,23 @@ class BackupCryptoRoundTripTest {
     }
 
     @Test
+    fun containerCeilingIncludesTheHeaderAndAuthenticationTag() {
+        assertEquals(67, EncryptedBackupFormat.OVERHEAD_BYTES)
+        assertEquals(
+            BackupCrypto.MAX_IN_MEMORY_BYTES + EncryptedBackupFormat.OVERHEAD_BYTES,
+            BackupCrypto.MAX_CONTAINER_BYTES,
+        )
+
+        val plaintext = ByteArray(128) { (it and 0xff).toByte() }
+        val container = BackupCrypto.encrypt(
+            plaintext, passphrase.copyOf(), EncryptedBackupFormat.SETTINGS_JSON,
+            nowMillis = 42L, random = rng, iterations = lowIters,
+        )
+        assertEquals(plaintext.size + EncryptedBackupFormat.OVERHEAD_BYTES, container.size)
+        assertArrayEquals(plaintext, BackupCrypto.decrypt(container, passphrase.copyOf()).bytes)
+    }
+
+    @Test
     fun streamingRoundTripsPayloadAcrossChunkBoundariesByteExact() {
         // > 1 MiB, not a multiple of the 64 KiB chunk size → exercises the final
         // partial chunk + doFinal boundary.
@@ -134,6 +151,27 @@ class BackupCryptoRoundTripTest {
 
         // And the buffered decrypt agrees with the streaming one.
         assertArrayEquals(payload, BackupCrypto.decrypt(container, passphrase.copyOf()).bytes)
+    }
+
+    @Test
+    fun streamingDecryptAcceptsTheExactContainerAndPlaintextCeilings() {
+        val payload = ByteArray(128 * 1024 + 17) { (it and 0xff).toByte() }
+        val encryptedOut = ByteArrayOutputStream()
+        BackupCrypto.encryptStream(
+            ByteArrayInputStream(payload), encryptedOut, passphrase.copyOf(),
+            EncryptedBackupFormat.FULL_BACKUP_ZIP, 42L, rng, lowIters,
+        )
+        val container = encryptedOut.toByteArray()
+        val decryptedOut = ByteArrayOutputStream()
+
+        BackupCrypto.decryptToStream(
+            ByteArrayInputStream(container), decryptedOut, passphrase.copyOf(),
+            maxContainerBytes = container.size.toLong(),
+            maxPlaintextBytes = payload.size.toLong(),
+        )
+
+        assertEquals(payload.size + EncryptedBackupFormat.OVERHEAD_BYTES, container.size)
+        assertArrayEquals(payload, decryptedOut.toByteArray())
     }
 
     @Test

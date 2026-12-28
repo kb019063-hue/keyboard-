@@ -14,21 +14,21 @@ import tribixbite.cleverkeys.backup.crypto.BackupCrypto
  * `PrivateCopyIntentParser`, which likewise re-checks a cap the caller already applies so the
  * rule itself stays unit-testable.
  *
- * DERIVATION — the ceiling is not a new policy number, it is the EXISTING one restated in the
- * encoded domain. [BackupCrypto.MAX_IN_MEMORY_BYTES] (64 MiB) is already the largest payload
- * the decrypt/import path will hold in memory; anything bigger is refused downstream anyway
- * (`BackupRestoreManager` rejects it while reading, `BackupCrypto.decrypt` rejects the
- * container). Capping the base64 extra at the same effective size therefore cannot reject a
- * payload the importer would have accepted — it only stops the decode from allocating, and
- * the cache file from absorbing, bytes that were always going to be thrown away.
+ * DERIVATION — the ceiling is the largest raw payload the decrypt/import path will hold in
+ * memory. Plaintext is capped at [BackupCrypto.MAX_IN_MEMORY_BYTES] (64 MiB); an encrypted
+ * CKENC1 container additionally carries the header and GCM tag, so the raw decoded ceiling is
+ * [BackupCrypto.MAX_CONTAINER_BYTES]. The manager checks the plaintext cap after sniffing the
+ * payload. Thus base64 cannot reject a valid encrypted payload at the boundary, and an oversized
+ * plaintext payload is still refused downstream. The cap only stops the decode from allocating,
+ * and the cache file from absorbing, bytes that were always going to be thrown away.
  */
 object HeadlessPayloadLimits {
 
     /**
-     * Largest DECODED payload accepted from a `json_base64` extra, in bytes.
-     * Deliberately identical to [BackupCrypto.MAX_IN_MEMORY_BYTES] (see the derivation above).
+     * Largest DECODED payload accepted from a `json_base64` extra, in bytes. This is the raw
+     * container ceiling; plaintext is checked separately by [BackupRestoreManager].
      */
-    const val MAX_DECODED_BYTES: Int = BackupCrypto.MAX_IN_MEMORY_BYTES
+    const val MAX_DECODED_BYTES: Int = BackupCrypto.MAX_CONTAINER_BYTES
 
     /**
      * Largest ENCODED payload accepted, in base64 characters.

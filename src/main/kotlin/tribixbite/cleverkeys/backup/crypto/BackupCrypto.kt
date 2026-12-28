@@ -42,11 +42,18 @@ object BackupCrypto {
     private const val STREAM_CHUNK = 64 * 1024
 
     /**
-     * Maximum in-memory plaintext / container size for the buffered [encrypt] /
-     * [decrypt] entry points (design §6): content types 1–3 are held in memory,
-     * so reject over-large containers before allocating / running `doFinal`.
+     * Maximum in-memory plaintext size for the buffered [encrypt] / [decrypt]
+     * entry points (design §6): content types 1–3 are held in memory.
      */
     const val MAX_IN_MEMORY_BYTES: Int = 64 * 1024 * 1024 // 64 MiB
+
+    /**
+     * Largest raw CKENC1 container accepted by the buffered decrypt and URI paths.
+     * Encryption adds the header and GCM tag around the plaintext; counting only
+     * the header here made valid near-limit exports impossible to decrypt.
+     */
+    const val MAX_CONTAINER_BYTES: Int =
+        MAX_IN_MEMORY_BYTES + EncryptedBackupFormat.OVERHEAD_BYTES
 
     /** Default PBKDF2 iteration count (OWASP 2023 recommendation for SHA256). */
     const val DEFAULT_ITERATIONS: Int = 600_000
@@ -155,10 +162,10 @@ object BackupCrypto {
         // before any KDF work) and throws BackupFormatException on any issue.
         val header = EncryptedBackupFormat.parse(container)
 
-        if (container.size > MAX_IN_MEMORY_BYTES + EncryptedBackupFormat.HEADER_LEN) {
+        if (container.size > MAX_CONTAINER_BYTES) {
             throw BackupFormatException(
                 "Encrypted backup too large for in-memory decrypt " +
-                    "(> $MAX_IN_MEMORY_BYTES bytes plaintext)"
+                    "(> $MAX_IN_MEMORY_BYTES bytes plaintext plus container overhead)"
             )
         }
 

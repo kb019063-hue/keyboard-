@@ -100,8 +100,11 @@ class ActionBoundaryCorrectionTest {
     @Test
     fun whatIsSentIsWhatIsLearned() {
         val body = correctionBody()
-        assertWithMessage("the corrected word must be the one the learn funnel sees")
-            .that(body).contains("updateContext(commit.commit)")
+        assertWithMessage("a split learns its final word, not a phrase containing a space")
+            .that(body).contains("updateContext(commit.commit.substringAfterLast(' '))")
+        assertWithMessage("an autocorrected commit settles, rather than answers, a swipe undo")
+            .that(body).contains("noteSwipeCorrectionBoundary(editorInfo)")
+        assertThat(body).doesNotContain("noteTypedWordCommitted(commit.commit")
         assertThat(body).contains("pendingTypedWord = null")
         assertThat(body).contains("contextTracker.clearCurrentWord()")
     }

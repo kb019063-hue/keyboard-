@@ -670,10 +670,11 @@ class SuggestionHandler(
             capitalizeI = ::capitalizeIWord,
             isNonProse = isNonProse,
             autoCorrect = { w -> memoizedAutoCorrect(predictor, w) },
-            // Round 35: a word the user added by hand is not split (same guard shape as
-            // `replaceModeContractionFor`), so the bar highlight and the space press agree for a
-            // user word too.
-            isUserWord = { w -> predictionCoordinator.getDictionaryManager()?.isUserWordIgnoringCase(w) ?: false },
+            isWordDisabled = { w -> predictor?.isWordDisabled(w) == true },
+            // Round 35: use the dictionary manager's explicit personal-word view, with the
+            // predictor as a fallback while its dictionary is still loading.
+            isUserWord = { w -> predictionCoordinator.getDictionaryManager()?.isUserWordIgnoringCase(w)
+                ?: predictor?.isUserWord(w) ?: false },
         )
     }
 
@@ -3243,9 +3244,12 @@ class SuggestionHandler(
         contextTracker.clearCurrentWord()
         vlog { "AUTOCORRECT before action: '$typed' → '${commit.commit}'" }
 
-        // Learn what was actually sent, and let it answer a swipe undo, exactly as a space would.
-        updateContext(commit.commit)
-        noteTypedWordCommitted(commit.commit, ic, editorInfo)?.let { deferSwipeOffer(it) }
+        // A split is two editor words but one boundary commit. The context window holds one word
+        // per entry, and only its final word was the word completed by Enter; learning the whole
+        // phrase would put a space in a unigram key. An autocorrected commit is not a typed word
+        // that can answer a swipe undo, so settle the swipe slot just as the space path does.
+        updateContext(commit.commit.substringAfterLast(' '))
+        noteSwipeCorrectionBoundary(editorInfo)?.let { deferSwipeOffer(it) }
         return true
     }
 

@@ -317,8 +317,8 @@ class BackupRestoreActivity : ComponentActivity() {
      *  1. BOUNDED. The decode used to be unbounded, so an oversized extra allocated a
      *     decoded buffer and then WROTE it into the app's cache with no ceiling. Both the
      *     encoded and decoded sizes are now checked against [HeadlessPayloadLimits], whose
-     *     ceiling is `BackupCrypto.MAX_IN_MEMORY_BYTES` restated — nothing the importer
-     *     would have accepted can be rejected here.
+     *    ceiling is `BackupCrypto.MAX_CONTAINER_BYTES` — the raw encrypted-container limit;
+     *    plaintext is checked separately by the importer after sniffing.
      *  2. CLEANED UP. The written file is remembered in [base64TempFile] and deleted in
      *     [onDestroy], mirroring the `finally`-delete discipline the `ck_decrypt_*` temp
      *     files already get in `BackupRestoreManager.decryptToTempFile`. Previously every

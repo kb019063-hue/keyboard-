@@ -301,21 +301,32 @@ class GifAssetManager private constructor(private val context: Context) {
         }
 
         /**
-         * Copy [src] to [dest], leaving nothing at [dest] when the copy fails. What was written
-         * before the failure (usually storage full) is a cut-off file, and any non-empty file
-         * counts as the animation, so it was inserted as a broken GIF. With no file the link is
-         * offered instead.
+         * Copy [src] to [dest] all-or-nothing. The producer first writes a unique sibling staging
+         * file; only a complete copy is then renamed over [dest] through [AtomicFileWrite]. Thus a
+         * failed copy leaves both a previous animation and the absence of one exactly as they were.
+         *
+         * The [copy] parameter remains a test seam with its original `(source, destination)` shape;
+         * it receives the staging file, never the live destination.
          */
         internal fun copyWhole(
             src: File,
             dest: File,
             copy: (File, File) -> Unit = { from, to -> from.copyTo(to, overwrite = true) },
         ) {
+            val absolute = dest.absoluteFile
+            val parent = absolute.parentFile ?: throw IOException("GIF destination has no parent")
+            if (!parent.isDirectory && !parent.mkdirs() && !parent.isDirectory) {
+                throw IOException("could not create GIF destination directory")
+            }
+            val staging = File.createTempFile("gif-", ".staging", parent)
             try {
-                copy(src, dest)
-            } catch (e: Exception) {
-                dest.delete()
-                throw e
+                copy(src, staging)
+                val written = AtomicFileWrite.write(absolute) { out ->
+                    staging.inputStream().use { it.copyTo(out) }
+                }
+                if (!written) throw IOException("could not replace ${absolute.name}")
+            } finally {
+                staging.delete()
             }
         }
 
