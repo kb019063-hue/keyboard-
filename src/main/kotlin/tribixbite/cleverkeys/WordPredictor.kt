@@ -16,6 +16,7 @@ import tribixbite.cleverkeys.autocorrect.KnownMisspellings
 import tribixbite.cleverkeys.autocorrect.isDoubleReduction
 import tribixbite.cleverkeys.autocorrect.KeyAdjacency
 import tribixbite.cleverkeys.autocorrect.Morphology
+import tribixbite.cleverkeys.autocorrect.SplitCorrections
 import tribixbite.cleverkeys.swipe.SwipeContextRescorer
 import tribixbite.cleverkeys.contextaware.ContextModel
 import tribixbite.cleverkeys.langpack.LanguagePackManager
