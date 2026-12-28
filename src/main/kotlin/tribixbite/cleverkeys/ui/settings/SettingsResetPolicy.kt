@@ -114,6 +114,7 @@ object SettingsResetPolicy {
         put("autocapitalize_i_words", Defaults.AUTOCAPITALIZE_I_WORDS)
         put("double_space_to_period", Defaults.DOUBLE_SPACE_TO_PERIOD)
         put("smart_punctuation", Defaults.SMART_PUNCTUATION)
+        put("auto_switch_after_apostrophe", Defaults.AUTO_SWITCH_AFTER_APOSTROPHE)
         put("tap_duration_threshold", Defaults.TAP_DURATION_THRESHOLD)
 
         // Haptic feedback

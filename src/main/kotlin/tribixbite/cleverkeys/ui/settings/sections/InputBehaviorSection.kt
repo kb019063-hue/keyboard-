@@ -405,6 +405,17 @@ internal fun SettingsActivity.InputBehaviorSection() {
                     }
                 )
 
+                SettingsSwitch(
+                    title = stringResource(R.string.input_auto_switch_apostrophe_title),
+                    description = stringResource(R.string.input_auto_switch_apostrophe_desc),
+                    checked = autoSwitchAfterApostrophe,
+                    onCheckedChange = {
+                        autoSwitchAfterApostrophe = it
+                        saveSetting("auto_switch_after_apostrophe", it)
+                        config.edit { auto_switch_after_apostrophe = it }
+                    }
+                )
+
                 // v1.2.8: Vibration settings moved to Accessibility section
 
                 SettingsSlider(

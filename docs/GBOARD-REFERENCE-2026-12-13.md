@@ -92,7 +92,7 @@
     actionable list: clipboard
     quick-paste chips in the suggestion strip (with dismiss `×` implemented 2026-12-28; dual
     formatted-vs-plain paste remains open), auto-space after punctuation, an emoji fast-access row, curated inline
-    emoji suggestions, auto-switch to letters after apostrophes, hide comma/period toggles,
+    emoji suggestions, hide comma/period toggles,
     keyboard-managed Undo/Redo, sentence-level tap-to-undo autocorrect, and a system
     `SpellCheckerService`. See **§5.10** for the full map and **§5.11** for the practical priority
     ranking.
@@ -702,7 +702,7 @@ Every item below was checked against this repository (`AndroidManifest.xml`, `Co
 - **Inline emoji suggestions while typing** (e.g. typing *coffee* suggests ☕ in the strip; requires a curated/filtered keyword table rather than raw `emoji_keywords.tsv`, whose first entries for common words include noisy/emoticon matches)
 - **Emoji fast-access row** (optional compact strip above the top keys showing popular and recently used emoji without opening the full emoji pane)
 - **Auto-space after punctuation** (the fork has `SmartAutoSpace` around *suggestions* and *closing punctuation*, not general auto-space after typing `.` or `,`)
-- **Auto-switch back to letters after apostrophe** (Gboard 16.7 stable, Feb 2026; default-on toggle under *Settings → Preferences → Shortcuts* so contractions like `don't` resume letters right after `'`)
+- **Auto-switch back to letters after apostrophe** — *implemented 2026-12-28* (`ApostropheAutoSwitchPolicy.kt`, `KeyEventHandler.kt`, default-on `auto_switch_after_apostrophe` toggle under *Input Behavior*): returns from the numbers/symbols layout to letters after `'` or `’` following a letter so contractions like `don't` flow smoothly.
 - **Clipboard quick-paste chips directly in the suggestion strip** — *text chip + `×` dismiss implemented 2026-12-28* (`ClipboardQuickPastePolicy.kt`, `SuggestionBar.kt`, `CleverKeysService.kt`): freshly copied text (≤2 min, non-private, non-`IS_SENSITIVE`, suppressed in password fields and incognito) appears as a one-tap pill with an explicit `×` dismiss button in the idle strip. Media/screenshot chips and dual **formatted vs plain-text `T/`** chips (`18.8.0.10` beta, Nov 2026) remain open.
 - **Flick-down on top row for numbers + sensitivity slider** (Gboard 16.2, Oct 2025: 5-step sensitivity from Low to High; the fork uses 8-way short swipes with min/max distance sliders and hold-to-select popovers instead)
 - **Slide-and-release from `?123` / `Shift`** (press and hold the layer key, slide onto one symbol or capital, and release to insert and snap straight back to letters)
@@ -747,7 +747,7 @@ Gboard differences that genuinely speed up everyday typing. Grouped by real-worl
 | Gboard feature | Why it actually helps | Effort / risk in this fork |
 |---|---|---|
 | **Clipboard quick-paste chip in suggestion strip (+ `×` dismiss)** | *Implemented 2026-12-28* (`ClipboardQuickPastePolicy.kt`, `SuggestionBar.kt`, `CleverKeysService.kt`) — fresh text clips appear as a one-tap pill with `×` dismiss; gated on history-enabled, `!incognito`, `!isPasswordField`, `!isPrivate`, and `IS_SENSITIVE` | Done (text chips) |
-| **Auto-switch back to letters after apostrophe** *(Gboard 16.7)* | Typing `don't`, `I'm`, `it's` from `?123` stops needing a manual tap back to letters — small friction hit dozens of times a day | **Low.** Tiny opt-out toggle in the layer-switch handler; minimal risk |
+| **Auto-switch back to letters after apostrophe** *(Gboard 16.7)* | *Implemented 2026-12-28* (`ApostropheAutoSwitchPolicy.kt`, `auto_switch_after_apostrophe`, default on) — typing `'` / `’` after a letter on the numbers/symbols layout returns to letters for contractions (`don't`, `I'm`, `it's`) | Done |
 | **Auto-space after punctuation** | Eliminates manual space taps after `,`, `.`, `!`, `?`, `:`, `;` while typing fast | **Low–medium.** Must skip decimals (`3.14`), URLs (`example.com`), ellipses (`...`), and emails |
 | **Hide comma / hide period toggles** *(Gboard 16.0+)* | Widens the spacebar and removes the classic accidental-period-instead-of-space typo (`hello.world`) | **Low.** Layout bottom-row flag + Settings switches |
 
@@ -1173,7 +1173,7 @@ not that the feature is necessarily better or worse.
 | Typing | Suggest Contacts | Optional (`READ_CONTACTS`) | No (permission not declared) | Gboard-only |
 | Typing | Block / don't suggest offensive words toggle | Yes (separate typing & voice toggles) | No | Gboard-only |
 | Typing | Auto-space after punctuation | Yes | Partial (`SmartAutoSpace` handles suggestions & closers only) | Divergent |
-| Typing | Auto-switch to letters after apostrophe | Yes (16.7, Feb 2026) | No | Gboard-only |
+| Typing | Auto-switch to letters after apostrophe | Yes (16.7, Feb 2026) | Yes, since 2026-12-28 (`ApostropheAutoSwitchPolicy.kt`, default on) | Shared |
 | Typing | Flick down on top row for numbers | Optional (16.2, Oct 2025; 5-step sensitivity) | No (uses 8-way short swipes & hold popovers) | Divergent |
 | Typing | Slide-and-release from `?123` / `Shift` | Yes | No | Gboard-only |
 | Typing | Autocorrect on punctuation & space-dropped splits | Yes | Yes, since 2026-12-27 (PR #142, PR #147) | Shared |
