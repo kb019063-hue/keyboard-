@@ -26,6 +26,8 @@ import tribixbite.cleverkeys.persist.InMemoryLearnedStorage
 import tribixbite.cleverkeys.personalization.PersonalizationEngine
 import tribixbite.cleverkeys.ml.SwipeMLData
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
+import tribixbite.cleverkeys.autocorrect.FrequencyFloor
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
@@ -1005,6 +1007,114 @@ class LearningFunnelBookkeepingTest {
         assertWithMessage("learn window").that(learnWindow()).isEmpty()
         verify(exactly = 0) { personalization.recordWordTyped(any(), any()) }
         verify(exactly = 0) { adaptation.recordSelection(any()) }
+    }
+
+    // ================================================================ rounds 28–39, end to end
+
+    /**
+     * The correction tables are tested one rule at a time (rounds 28, 29, 35, 36, 37, 39 assert
+     * `autoCorrect` and `isRewrittenAtBoundary` directly). What was never tested is the COMPOSITION:
+     * a real typed word, through the space path, with the shipped dictionary underneath, landing in
+     * the editor and in the learn window. Every integration mistake of the campaign so far —
+     * round 36's unreachable filter, round 37's unlearnable chip, round 38's un-rollback-able split,
+     * round 39's correction that landed back on a table key — lived exactly in that seam, and none
+     * of the per-rule tests could see it.
+     *
+     * These four cases drive [SuggestionHandler.handleRegularTyping] with the space bar, so the
+     * resolver, the caret-mismatch check, the commit, the learn window, the bigram store and the
+     * undo rollback all run for real. The dictionary is the shipped one
+     * ([ShippedTapDictionary.withContractionAliases]), so the answers here are the answers a device
+     * gives.
+     */
+    private fun useShippedDictionary() {
+        val loaded = ShippedTapDictionary.withContractionAliases()
+        predictor.setField("dictionary", AtomicReference(HashMap(loaded.dictionary)))
+        predictor.setField("contractionAliases", loaded.aliases)
+        // Objenesis skips field initialisers: `autoCorrect` reads these three sets unconditionally,
+        // and an unset one is a NullPointerException inside the sweep, not an empty vocabulary.
+        predictor.setField("customAndUserWords", emptySet<String>())
+        predictor.setField("disabledWords", mutableSetOf<String>())
+        predictor.setField("cachedMaxFreqForSize", -1)
+        // The same knob lockdown the instrumented autocorrect tests use; a relaxed config answers
+        // 0 for every numeric pref, which would hand the sweep a zero threshold.
+        config.autocorrect_enabled = true
+        config.autocorrect_min_word_length = 2
+        config.autocorrect_char_match_threshold = 0.65f
+        config.autocorrect_max_length_diff = 2
+        config.autocorrect_confidence_min_frequency = FrequencyFloor.SLIDER_MIN
+        config.autocorrect_prefix_length = 0
+    }
+
+    @Test
+    fun aMisspellingTheTablesCarryIsCommittedAsItsCanonicalSpelling() {
+        useShippedDictionary()
+        editor.append("we ")
+        handler.updateContext("we")
+
+        type("untill ")
+
+        // `untill` is a word the corpus let into en_enhanced.bin; step 0.5 re-routes it, so the
+        // editor must never have seen the typed form.
+        assertEditor("space commits the canonical spelling", "we until ")
+        assertWithMessage("learn window").that(learnWindow()).containsExactly("we", "until").inOrder()
+    }
+
+    @Test
+    fun aJoinedSlipIsCommittedAsTwoWordsAndUndoneInOnePress() {
+        useShippedDictionary()
+        editor.append("we ")
+        handler.updateContext("we")
+
+        type("infact ")
+
+        // `infact` is a dictionary word (rank 153) yet the boundary splits it; the two-word commit
+        // teaches exactly its last token.
+        assertEditor("space commits the split", "we in fact ")
+        assertWithMessage("learn window").that(learnWindow()).containsExactly("we", "fact").inOrder()
+
+        // #110 one-press undo, on the same commit: the editor goes back to what was typed and the
+        // split's learn is rolled back, not the phrase.
+        editor.setLength(editor.length - "in fact ".length)
+        editor.append("infact ")
+        handler.onAutocorrectUndone("in fact", "infact", originalCompleted = true)
+
+        assertWithMessage("learn window after undo").that(learnWindow())
+            .containsExactly("we", "infact").inOrder()
+        assertWithMessage("the rejected pair").that(bigram("we", "fact")).isEqualTo(0)
+        assertWithMessage("the restored pair").that(bigram("we", "infact")).isEqualTo(1)
+    }
+
+    @Test
+    fun aTypoOfAJoinedSlipIsCommittedAsTheTwoWords() {
+        // Round 39's rule, through the real sweep: `infactt` is one doubled letter away from the
+        // table key `infact`. Committing the key itself would write a word the boundary splits.
+        useShippedDictionary()
+        editor.append("we ")
+        handler.updateContext("we")
+
+        type("infactt ")
+
+        assertEditor("the correction writes the split, not the joined form", "we in fact ")
+        assertWithMessage("learn window").that(learnWindow()).containsExactly("we", "fact").inOrder()
+    }
+
+    @Test
+    fun aDisabledCanonicalSpellingKeepsTheTypedFormAtTheBoundary() {
+        // Round 36's exception, end to end: the user removed `until` from the vocabulary, so the
+        // misspelling table may not route `untill` there and the typed form survives the space.
+        useShippedDictionary()
+        val disabled = setOf("until")
+        predictor.setField("disabledWords", disabled.toMutableSet())
+        every { predictor.isWordDisabled(any()) } answers {
+            firstArg<String>().lowercase() in disabled
+        }
+        editor.append("we ")
+        handler.updateContext("we")
+
+        type("untill ")
+
+        assertEditor("the typed form survives", "we untill ")
+        assertWithMessage("learn window").that(learnWindow()).containsExactly("we", "untill").inOrder()
     }
 
     // ------------------------------------------------------------------ reflection

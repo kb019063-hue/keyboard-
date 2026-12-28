@@ -235,6 +235,18 @@ notice (`anr first-dialog`).
 - Rejecting a split — undoing it or deleting it — unlearns the word the split taught, not the phrase
   it wrote (2026-12-22, the rollback half of round 37's learning rule):
   [`SPLIT-UNDO-ROLLBACK-2026-12-22-R38.md`](SPLIT-UNDO-ROLLBACK-2026-12-22-R38.md).
+- A correction may not commit a word the keyboard refuses to offer — "untilll" writes "until" and
+  "infactt" writes "in fact", not the table keys they collapse onto (2026-12-22, the direction rounds
+  28–36 never asked):
+  [`CORRECTION-TABLES-ON-THE-WAY-OUT-2026-12-22-R39.md`](CORRECTION-TABLES-ON-THE-WAY-OUT-2026-12-22-R39.md).
+- A table rule counts as shipped only when the space bar has been driven with the shipped
+  dictionary, not when `autoCorrect` answers a string — the seam between rounds 28–39 is where every
+  integration mistake of the campaign lived (2026-12-22, round 40):
+  [`CAMPAIGN-COMPOSITION-2026-12-22-R40.md`](CAMPAIGN-COMPOSITION-2026-12-22-R40.md).
+- A token that is not prose — a digit, or one of `./:@#?&=%~\` — is never autocorrected, on the
+  swipe bar as much as at the space or Enter: `x86` and `node.js` are the user's words, not typos
+  (2026-12-22, round 41, the last correction site that lacked the guard):
+  [`NON-PROSE-ON-THE-SWIPE-2026-12-22-R41.md`](NON-PROSE-ON-THE-SWIPE-2026-12-22-R41.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner

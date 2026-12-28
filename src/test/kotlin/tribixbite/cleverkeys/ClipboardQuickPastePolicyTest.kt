@@ -187,6 +187,28 @@ class ClipboardQuickPastePolicyTest {
     }
 
     @Test
+    fun currentEligibleHonorsTighterMaxAgeWithoutExtendingDefaultCap() {
+        val state = ClipboardQuickPastePolicy.QuickPasteState()
+        val now = 900_000L
+
+        val clip = state.record("otp 123456", now)!!
+        // A longer TTL never extends beyond MAX_AGE_MS.
+        assertThat(
+            state.currentEligible(now + ClipboardQuickPastePolicy.MAX_AGE_MS + 1L, maxAgeMs = Long.MAX_VALUE)
+        ).isNull()
+
+        // A shorter TTL expires the clip early.
+        val shortClip = state.record("otp 654321", now)!!
+        assertThat(state.currentEligible(now + 30_000L, maxAgeMs = 60_000L)).isEqualTo(shortClip)
+        assertThat(state.currentEligible(now + 60_001L, maxAgeMs = 60_000L)).isNull()
+        assertThat(clip.text).isEqualTo("otp 123456")
+
+        // A zero TTL never offers a clip even at age 0.
+        state.record("ephemeral", now)
+        assertThat(state.currentEligible(now, maxAgeMs = 0L)).isNull()
+    }
+
+    @Test
     fun suggestionStripPolicyCountsClipboardChipAsOccupied() {
         assertThat(
             SuggestionStripPolicy.occupied(
@@ -209,6 +231,8 @@ class ClipboardQuickPastePolicyTest {
         assertThat(history).contains("_quickPasteState.clear()")
         assertThat(history).contains("_quickPasteState.clearIfMatches(")
         assertThat(history).contains("_database.isActiveHistoryEntryPrivate(processed.trim())")
+        assertThat(history).contains("tab == ClipboardTab.HISTORY && oldContent != newContent")
+        assertThat(history).contains("maxAgeMs = getHistoryTtlMs()")
         assertThat(history).contains("fun recentQuickPasteClip(")
         assertThat(db).contains("ORDER BY \$COLUMN_TIMESTAMP DESC, \$COLUMN_ID DESC LIMIT 1")
         assertThat(bar).contains("fun setClipboardQuickPasteChip(")

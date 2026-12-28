@@ -79,6 +79,49 @@ class CustomThemeDamagedStoreTest {
     }
 
     @Test
+    fun aWrongTypedStoreIsNotOverwrittenByASave() {
+        prefs.strictTypes = true
+        prefs.putRaw("themes", 42)
+        val manager = manager()
+
+        val saved = manager.saveCustomTheme(theme("dark-one"))
+
+        assertWithMessage("a raw non-string value cannot be copied with putString")
+            .that(saved).isFalse()
+        assertWithMessage("the original value remains untouched")
+            .that(prefs.getAll()["themes"]).isEqualTo(42)
+    }
+
+    @Test
+    fun aStoreDamagedAfterLoadingIsStillNotOverwritten() {
+        val manager = manager()
+        prefs.putRaw("themes", 42)
+
+        val saved = manager.saveCustomTheme(theme("dark-one"))
+
+        assertWithMessage("a later wrong-typed value must fail closed").that(saved).isFalse()
+        assertWithMessage("the later raw value must remain untouched")
+            .that(prefs.getAll()["themes"]).isEqualTo(42)
+    }
+
+    @Test
+    fun aValidListChangedAfterLoadingIsNotOverwrittenByAStaleSave() {
+        val manager = manager()
+        prefs.putRaw("themes", JSONArray().put(theme("external").toJson()).toString())
+
+        val saved = manager.saveCustomTheme(theme("stale-save"))
+
+        assertWithMessage("the fresh value differs from the list this save was based on")
+            .that(saved).isFalse()
+        assertWithMessage("the externally changed list remains intact")
+            .that(storedIds()).containsExactly("external")
+        assertWithMessage("a retry must not mistake the external value for its own baseline")
+            .that(manager.saveCustomTheme(theme("stale-save-retry"))).isFalse()
+        assertWithMessage("the retry also leaves the external list intact")
+            .that(storedIds()).containsExactly("external")
+    }
+
+    @Test
     fun aStoredListThatCannotBeReadIsKeptBesideTheKeyBeforeTheFirstSave() {
         prefs.putRaw("themes", "this is not a JSON array")
         val manager = manager()

@@ -49,28 +49,50 @@ object LanguagePreferenceKeys {
      * Every writer of that key reads it through here first: the Dictionary Manager, the
      * keyboard's own add-word path, the importer and the legacy migration (round 17).
      */
-    class StoredCustomWords(val json: String?, val words: MutableMap<String, Int>, val damaged: Boolean)
+    class StoredCustomWords(
+        val json: String?,
+        val words: MutableMap<String, Int>,
+        val damaged: Boolean,
+        /** The raw value, including a wrong-typed value that cannot be written with putString. */
+        val rawValue: Any? = json,
+    ) {
+        /** Whether the damaged value can be copied to the string aside without losing its type. */
+        val canPreserve: Boolean get() = !damaged || rawValue is String
+    }
 
     fun readCustomWords(prefs: SharedPreferences, key: String): StoredCustomWords {
-        val stored = prefs.getString(key, null)
-            ?: return StoredCustomWords(null, LinkedHashMap(), false)
+        // Inspect the raw map first. Some preference implementations/mocks return the default
+        // from getString() instead of throwing for a wrong-typed value; that must not make a
+        // damaged value look absent and authorize a subsequent overwrite.
+        val rawValue = runCatching { prefs.all[key] }.getOrNull()
+        if (rawValue != null && rawValue !is String) {
+            return StoredCustomWords(null, LinkedHashMap(), true, rawValue)
+        }
+        val stored = try {
+            prefs.getString(key, null)
+        } catch (e: ClassCastException) {
+            // SharedPreferences throws when a key contains another kind of value. Do not turn
+            // that into an empty list: retain the raw value and make every writer fail closed.
+            val raw = rawValue ?: runCatching { prefs.all[key] }.getOrNull()
+            return StoredCustomWords(null, LinkedHashMap(), true, raw)
+        } ?: return StoredCustomWords(null, LinkedHashMap(), false)
         val words: MutableMap<String, Int>? = try {
             val json = JsonParser.parseString(stored)
             if (!json.isJsonObject) null else gson.fromJson<MutableMap<String, Int>>(json, wordMapType)
         } catch (_: Exception) {
             null
         }
-        return if (words == null) StoredCustomWords(stored, LinkedHashMap(), true)
-        else StoredCustomWords(stored, words, false)
+        return if (words == null) StoredCustomWords(stored, LinkedHashMap(), true, stored)
+        else StoredCustomWords(stored, words, false, stored)
     }
 
     /**
-     * The key to keep a damaged custom-words value in, or null when [readCustomWords] found
-     * nothing damaged. [StoredCustomWords.json] is moved there before the key itself is
-     * replaced, so a person can still get their words back out of it.
+     * The key to keep a damaged custom-words value in, or null when there is no preservable
+     * damaged value. A wrong-typed value cannot be represented by [SharedPreferences.Editor]
+     * `putString`; writers must refuse to replace it rather than silently losing it.
      */
     fun damagedCustomWordsKey(key: String, read: StoredCustomWords): String? =
-        if (read.damaged) "$key$UNREADABLE_SUFFIX" else null
+        if (read.damaged && read.canPreserve) "$key$UNREADABLE_SUFFIX" else null
 
     /**
      * The stored custom words under [key], or null when they could not be read. A reader that

@@ -104,6 +104,11 @@ class DictionaryManager(private val context: Context) {
             val existingWords: MutableMap<String, Int> = stored.words
             // A list that cannot be read is kept beside the key before it is replaced (round 17).
             val damagedKey = LanguagePreferenceKeys.damagedCustomWordsKey(targetKey, stored)
+            if (stored.damaged && damagedKey == null) {
+                // A wrong-typed value cannot be copied with putString. Never migrate over it.
+                Log.e(TAG, "The custom words in $targetKey have an unreadable type; migration stopped")
+                return
+            }
 
             // Merge legacy words (don't overwrite existing words with same key)
             var migratedCount = 0
@@ -434,8 +439,11 @@ class DictionaryManager(private val context: Context) {
         // copy of them.
         // Removing a word from a list that cannot be read changes nothing either: the list may
         // hold that word and every other, and the only honest answer is to keep it as it is.
-        val changesNothing = read.damaged && (added.isEmpty() || damagedCopyKey(key, read) == null)
-        val keepAsItIs = !clearStored && changesNothing
+        val unpreservable = read.damaged && !read.canPreserve
+        val changesNothing = read.damaged &&
+            (unpreservable || added.isEmpty() || damagedCopyKey(key, read) == null)
+        // Even an explicit clear must not replace a value whose raw type cannot be preserved.
+        val keepAsItIs = (!clearStored || unpreservable) && changesNothing
         val merged: Set<String> = if (keepAsItIs) stored.keys else {
             LinkedHashSet(stored.keys).apply {
                 addAll(added)

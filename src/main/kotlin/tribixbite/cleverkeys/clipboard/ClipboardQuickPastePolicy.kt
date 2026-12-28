@@ -94,11 +94,13 @@ object ClipboardQuickPastePolicy {
         }
 
         @Synchronized
-        fun currentEligible(nowMs: Long): Clip? {
+        fun currentEligible(nowMs: Long, maxAgeMs: Long = MAX_AGE_MS): Clip? {
             val clip = latestClip ?: return null
             if (clip.id == dismissedId || clip.id == consumedId) return null
+            // Callers (e.g. user-configured history TTL) may tighten the cap, never loosen it.
+            val effectiveMaxAgeMs = minOf(MAX_AGE_MS, maxAgeMs).coerceAtLeast(0L)
             val ageMs = nowMs - clip.timestampMs
-            if (ageMs < 0L || ageMs > MAX_AGE_MS) {
+            if (effectiveMaxAgeMs == 0L || ageMs < 0L || ageMs > effectiveMaxAgeMs) {
                 latestClip = null
                 return null
             }

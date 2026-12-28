@@ -722,6 +722,9 @@ class WordPredictor : Predictor {
         return disabledWords.contains(lower) && !customAndUserWords.contains(lower)
     }
 
+    /** The explicit personal-dictionary set, case-insensitively. */
+    override fun isUserWord(word: String): Boolean = customAndUserWords.contains(word.lowercase())
+
     /**
      * True when a boundary will rewrite [word], so the bar must not offer it as typed.
      *
@@ -3845,12 +3848,43 @@ class WordPredictor : Predictor {
      * capitalisation is preserved. Shared by steps 1.4, 1.45 and 5.
      */
     private fun finalizeCorrection(typedWord: String, word: String): String {
-        val aliasTarget = if (word in customAndUserWords) null else contractionAliases[word]
+        val chosen = tableRoutedCorrection(word)
+        val aliasTarget = if (chosen in customAndUserWords) null else contractionAliases[chosen]
         return if (aliasTarget != null && aliasTarget.startsWith("i'")) {
             aliasTarget.replaceFirstChar { it.uppercase() }
         } else {
-            preserveCapitalization(typedWord, aliasTarget ?: word)
+            preserveCapitalization(typedWord, aliasTarget ?: chosen)
         }
+    }
+
+    /**
+     * Round 39: the word a correction may actually write, given the word it chose.
+     *
+     * Rounds 28–36 built two tables that rewrite a typed word at the boundary — a misspelling the
+     * corpus dictionary carries ([KnownMisspellings]) and the joined form of a two-word slip
+     * ([SplitCorrections]) — and a filter so the strip never *offers* one. A correction could still
+     * *write* one, because the correction path only ever saw the word it picked: a doubled final
+     * letter collapses onto the table key itself (`untilll` → collapse `untill`, `infactt` →
+     * `infact`, `thankyouu` → `thankyou`), and the sweep or the dropped-double step can land on a
+     * key the same way. The keyboard then committed the exact word it refuses to offer — and, for
+     * a joined form, a word the space bar splits when it is typed.
+     *
+     * Both tables answer here, in the one funnel every correction returns through (the elongation
+     * collapse, the dropped double, the sweep and guard G): a misspelling becomes its canonical
+     * spelling, a joined form becomes its two words. The tables' own exemptions apply unchanged —
+     * a word the user added by hand is not a slip, and a canonical spelling the user disabled is
+     * never written — so a hand-added `everytime` or a disabled `until` is left as the correction
+     * found it. Casing is not applied here: [finalizeCorrection] carries the typed word's onto the
+     * answer, exactly as it does for a sweep winner.
+     */
+    private fun tableRoutedCorrection(word: String): String {
+        if (word.isEmpty()) return word
+        if (word.lowercase() in customAndUserWords) return word
+        val misspelling = KnownMisspellings.targetFor(word)
+        if (misspelling != null) {
+            return if (disabledWords.isNotEmpty() && isWordDisabled(misspelling)) word else misspelling
+        }
+        return SplitCorrections.fixFor(word) ?: word
     }
 
     /**

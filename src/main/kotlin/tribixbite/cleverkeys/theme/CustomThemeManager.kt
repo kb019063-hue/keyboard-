@@ -70,6 +70,12 @@ class CustomThemeManager(private val context: Context) {
     /** The stored list when none of it could be read, or null. Copied aside before a write. */
     private var unreadableStoredJson: String? = null
 
+    /** A non-string value cannot be copied with putString; refuse every overwrite of it. */
+    private var wrongTypedStoredValue = false
+
+    /** Exact text last read from KEY_THEMES, used to detect a concurrent save or import. */
+    private var loadedThemesJson: String? = null
+
     // Reactive list of custom themes
     private val _customThemes = MutableStateFlow<List<CustomTheme>>(loadCustomThemes())
     val customThemes: StateFlow<List<CustomTheme>> = _customThemes.asStateFlow()
@@ -271,14 +277,28 @@ class CustomThemeManager(private val context: Context) {
      * Load custom themes from SharedPreferences.
      */
     private fun loadCustomThemes(): List<CustomTheme> {
+        unparsedThemes.clear()
+        unreadableStoredJson = null
+        wrongTypedStoredValue = false
+        loadedThemesJson = null
+        // inspect the raw map first when it is available: this also covers stores whose typed
+        // getter does not throw, while the fallback keeps the usual SharedPreferences mocks.
+        val rawValue = runCatching { prefs.all[KEY_THEMES] }.getOrNull()
+        if (rawValue != null && rawValue !is String) {
+            wrongTypedStoredValue = true
+            Log.e(TAG, "The stored custom themes have a non-string type; writes are disabled")
+            return emptyList()
+        }
         val themesJson = try {
             prefs.getString(KEY_THEMES, null) ?: return emptyList()
         } catch (e: Exception) {
             // The value is not a string at all (another kind of value under the key). Nothing
             // can be read, and nothing must be written over it without a copy.
+            wrongTypedStoredValue = true
             Log.e(TAG, "The stored custom themes are not readable as text", e)
             return emptyList()
         }
+        loadedThemesJson = themesJson
 
         val jsonArray = try {
             JSONArray(themesJson)
@@ -309,6 +329,19 @@ class CustomThemeManager(private val context: Context) {
      */
     private fun saveCustomThemesToPrefs(themes: List<CustomTheme>): Boolean {
         return try {
+            // Re-read at write time, not only at construction: another writer or an imported
+            // preference may have changed the value since this manager was created. Never merge
+            // against stale in-memory themes or overwrite a list nobody asked us to replace.
+            val expectedStoredJson = loadedThemesJson
+            loadCustomThemes()
+            if (wrongTypedStoredValue || loadedThemesJson != expectedStoredJson) {
+                // Keep the baseline from before this attempt. Otherwise a second save would see
+                // the externally changed text as the expected value and overwrite it with stale
+                // in-memory themes.
+                loadedThemesJson = expectedStoredJson
+                Log.e(TAG, "Refusing to replace a changed or non-string custom-theme preference")
+                return false
+            }
             val jsonArray = JSONArray()
             themes.forEach { theme ->
                 jsonArray.put(theme.toJson())
@@ -328,6 +361,7 @@ class CustomThemeManager(private val context: Context) {
                 Log.e(TAG, "The store did not take ${themes.size} custom themes; nothing was saved")
                 return false
             }
+            loadedThemesJson = jsonArray.toString()
             true
         } catch (e: Exception) {
             Log.e(TAG, "Failed to persist ${themes.size} custom themes to preferences", e)

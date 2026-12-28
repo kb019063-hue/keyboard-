@@ -598,9 +598,9 @@ class BackupRestoreArchiveLimitsTest {
 
     @Test
     fun importFullBackup_encryptedContainerOverCeiling_failsWithoutParsing() {
-        // `archiveContainerBytes` bounds BOTH the container and the authenticated plaintext, but
-        // only the container ceiling is reachable through an importer: the container is always
-        // header+tag LARGER than its plaintext, so it trips first for any shared limit.
+        // `archiveContainerBytes` bounds the raw container; the authenticated plaintext ceiling
+        // is derived by subtracting the header and GCM tag. The container ceiling is reachable
+        // through an importer before plaintext parsing, so it trips first for an oversized input.
         val plaintextZip = buildZip(listOf(
             BackupRestoreManager.ENTRY_MANIFEST to fullBackupManifestBytes(),
             BackupRestoreManager.ENTRY_CLIPBOARD_JSON to emptyClipboardJsonBytes(),

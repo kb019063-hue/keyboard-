@@ -1,0 +1,127 @@
+package tribixbite.cleverkeys.gif
+
+import android.content.Context
+import java.io.File
+import java.io.IOException
+
+/**
+ * Recoverable state for replacing one installed GIF pack.
+ *
+ * The database snapshot restores rows and memberships. Media is snapshotted only for IDs claimed
+ * by the old pack or present in the incoming thumbnail/full-animation directories: those are the
+ * only files the replacement can remove or overwrite. Shared IDs are included deliberately.
+ */
+internal class GifPackReplacementBackup private constructor(
+    private val context: Context,
+    private val database: GifDatabase,
+    private val directory: File,
+    private val databaseSnapshot: File,
+    private val media: List<MediaEntry>,
+) {
+
+    private data class MediaEntry(
+        val destination: File,
+        val backup: File?,
+        /** A non-file occupant must survive a failed import, not be mistaken for a new file. */
+        val preserveExisting: Boolean,
+    )
+
+    companion object {
+        fun create(
+            context: Context,
+            database: GifDatabase,
+            packId: String,
+            thumbsDir: File,
+            fullDir: File,
+        ): GifPackReplacementBackup {
+            val directory = File(
+                context.cacheDir,
+                "gif_pack_replace_${System.currentTimeMillis()}_${System.nanoTime()}",
+            )
+            if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
+                throw IOException("Could not create GIF replacement snapshot directory")
+            }
+            try {
+                val ids = (
+                    database.packGifIds(packId) + mediaIds(thumbsDir) + mediaIds(fullDir)
+                    ).toSet()
+                val databaseSnapshot = File(directory, "database.db")
+                database.snapshotDatabase(databaseSnapshot)
+                val entries = ids.flatMap { id ->
+                    listOf(true, false).map { thumbnail ->
+                        val base = if (thumbnail) Gif.THUMBS_DIR else Gif.FULL_DIR
+                        val destination = File(context.filesDir, Gif.getPartitionedPath(base, id))
+                        val kind = if (thumbnail) "thumbs" else "full"
+                        val backup = File(directory, "media/$kind/$id.webp")
+                        when {
+                            destination.isFile -> {
+                                backup.parentFile?.let {
+                                    if (!it.isDirectory && !it.mkdirs() && !it.isDirectory) {
+                                        throw IOException("Could not create GIF media snapshot directory")
+                                    }
+                                }
+                                destination.copyTo(backup, overwrite = true)
+                                MediaEntry(destination, backup, preserveExisting = false)
+                            }
+                            destination.exists() -> MediaEntry(destination, null, preserveExisting = true)
+                            else -> MediaEntry(destination, null, preserveExisting = false)
+                        }
+                    }
+                }
+                return GifPackReplacementBackup(
+                    context, database, directory, databaseSnapshot, entries,
+                )
+            } catch (e: Exception) {
+                directory.deleteRecursively()
+                throw e
+            }
+        }
+
+        private fun mediaIds(directory: File): Set<Long> {
+            if (!directory.isDirectory) return emptySet()
+            return directory.walkTopDown()
+                .filter { it.isFile && it.extension == "webp" }
+                .mapNotNull { it.nameWithoutExtension.toLongOrNull() }
+                .toSet()
+        }
+    }
+
+    /** Restore every media entry and the database, attempting both even if one part fails. */
+    fun restore() {
+        var failure: Exception? = null
+        for (entry in media) {
+            try {
+                if (entry.preserveExisting) continue
+                val backup = entry.backup
+                if (backup?.isFile == true) {
+                    GifAssetManager.copyWhole(backup, entry.destination)
+                } else if (entry.destination.exists()) {
+                    val removed = if (entry.destination.isDirectory) {
+                        entry.destination.deleteRecursively()
+                    } else {
+                        entry.destination.delete()
+                    }
+                    if (!removed) {
+                        throw IOException("Could not remove replacement media ${entry.destination.name}")
+                    }
+                }
+            } catch (e: Exception) {
+                if (failure == null) failure = e else failure.addSuppressed(e)
+            }
+        }
+        try {
+            database.restoreDatabaseSnapshot(databaseSnapshot)
+        } catch (e: Exception) {
+            if (failure == null) failure = e else failure.addSuppressed(e)
+        }
+        failure?.let { throw IOException("Could not completely restore replaced GIF pack", it) }
+    }
+
+    /** Location retained when a restore itself could not complete. */
+    val snapshotPath: String get() = directory.absolutePath
+
+    /** Discard the snapshot only after a successful import or a successful restore. */
+    fun delete() {
+        directory.deleteRecursively()
+    }
+}

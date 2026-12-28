@@ -114,6 +114,22 @@ class GifAssetManagerPartialImportTest {
     }
 
     @Test
+    fun aFailedFullAnimationCopyKeepsTheInstalledAnimation() {
+        val src = File(root, "6.webp").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val dest = File(filesDir, "6.webp").apply { writeBytes(byteArrayOf(9, 9, 9)) }
+
+        val failure = runCatching {
+            GifAssetManager.copyWhole(src, dest) { _, staging ->
+                staging.writeBytes(byteArrayOf(4, 5))
+                throw java.io.IOException("ENOSPC")
+            }
+        }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(java.io.IOException::class.java)
+        assertThat(dest.readBytes()).isEqualTo(byteArrayOf(9, 9, 9))
+    }
+
+    @Test
     fun aFailedThumbnailCopyKeepsTheInstalledThumbnail() {
         // Round 24: the importer used `copyTo(overwrite = true)`, which truncates the destination
         // first — so a copy cut short replaced a working thumbnail with a truncated one, and the

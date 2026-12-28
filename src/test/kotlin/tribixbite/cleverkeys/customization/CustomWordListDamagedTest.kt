@@ -244,6 +244,23 @@ class CustomWordListDamagedTest {
     }
 
     @Test
+    fun aWrongTypedCustomListIsPreservedAndWritesFailClosed() {
+        val store = MockSharedPreferences()
+        // Even a getter that returns its default must not hide the raw wrong-typed value.
+        store.putRaw(key, 42)
+        val words = CustomDictionarySource(store, "en")
+
+        val failure = runCatching { runBlocking { words.addWord("gamma", 255) } }.exceptionOrNull()
+
+        assertWithMessage("an un preservable value must not be replaced: $failure")
+            .that(failure).isInstanceOf(IOException::class.java)
+        assertWithMessage("the raw wrong-typed value is still there")
+            .that(store.getAll()[key]).isEqualTo(42)
+        assertWithMessage("no string copy was invented for it")
+            .that(store.getAll()[aside]).isNull()
+    }
+
+    @Test
     fun aDisabledWordListStoredAsAnotherKindOfValueIsTakenForNone() {
         val store = MockSharedPreferences()
         store.strictTypes = true
@@ -253,6 +270,19 @@ class CustomWordListDamagedTest {
 
         assertWithMessage("reading the Disabled tab must not throw ClassCastException")
             .that(disabled.getDisabledWords()).isEmpty()
+    }
+
+    @Test
+    fun aWrongTypedDisabledListCannotBeOverwrittenByAToggle() {
+        val store = MockSharedPreferences()
+        val key = LanguagePreferenceKeys.disabledWordsKey("en")
+        store.putRaw(key, "alpha")
+        val disabled = DisabledDictionarySource(store, "en")
+
+        val failure = runCatching { disabled.setWordEnabled("beta", false) }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(IOException::class.java)
+        assertThat(store.getAll()[key]).isEqualTo("alpha")
     }
 
     @Test

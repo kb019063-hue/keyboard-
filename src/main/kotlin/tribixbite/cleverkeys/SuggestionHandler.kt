@@ -670,10 +670,11 @@ class SuggestionHandler(
             capitalizeI = ::capitalizeIWord,
             isNonProse = isNonProse,
             autoCorrect = { w -> memoizedAutoCorrect(predictor, w) },
-            // Round 35: a word the user added by hand is not split (same guard shape as
-            // `replaceModeContractionFor`), so the bar highlight and the space press agree for a
-            // user word too.
-            isUserWord = { w -> predictionCoordinator.getDictionaryManager()?.isUserWordIgnoringCase(w) ?: false },
+            isWordDisabled = { w -> predictor?.isWordDisabled(w) == true },
+            // Round 35: use the dictionary manager's explicit personal-word view, with the
+            // predictor as a fallback while its dictionary is still loading.
+            isUserWord = { w -> predictionCoordinator.getDictionaryManager()?.isUserWordIgnoringCase(w)
+                ?: predictor?.isUserWord(w) ?: false },
         )
     }
 
@@ -1619,8 +1620,15 @@ class SuggestionHandler(
             // SKIP for known contractions, raw predictions, and manual selections
             // Never in a terminal: a shell token is not prose (`ls` must not become `is`), the
             // same rule the typed-word autocorrect at the space already follows.
+            //
+            // Round 41: and never on a non-prose token (`x86`, `node.js`, `w/`). The space and
+            // Enter paths read the token from the editor because that is where their word comes
+            // from; here the word is [processedWord] itself — the decoder's word or the strip
+            // entry — so that is what gets read. No editor round-trip, and no excuse for the
+            // sweep: a user word with a digit or one of `./:@#?&=%~\` in it is the user's word.
             if (config.swipeFinalAutocorrectEffective && predictionCoordinator.getWordPredictor() != null &&
-                !isTerminalEditor(editorInfo)
+                !isTerminalEditor(editorInfo) &&
+                !AutocorrectContextGuard.isNonProseContext(processedWord)
             ) {
                 var correctedWord = predictionCoordinator.getWordPredictor()?.autoCorrect(processedWord)
 
@@ -3243,9 +3251,12 @@ class SuggestionHandler(
         contextTracker.clearCurrentWord()
         vlog { "AUTOCORRECT before action: '$typed' → '${commit.commit}'" }
 
-        // Learn what was actually sent, and let it answer a swipe undo, exactly as a space would.
-        updateContext(commit.commit)
-        noteTypedWordCommitted(commit.commit, ic, editorInfo)?.let { deferSwipeOffer(it) }
+        // A split is two editor words but one boundary commit. The context window holds one word
+        // per entry, and only its final word was the word completed by Enter; learning the whole
+        // phrase would put a space in a unigram key. An autocorrected commit is not a typed word
+        // that can answer a swipe undo, so settle the swipe slot just as the space path does.
+        updateContext(commit.commit.substringAfterLast(' '))
+        noteSwipeCorrectionBoundary(editorInfo)?.let { deferSwipeOffer(it) }
         return true
     }
 

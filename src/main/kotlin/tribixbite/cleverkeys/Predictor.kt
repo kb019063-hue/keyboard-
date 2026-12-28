@@ -120,6 +120,16 @@ interface Predictor {
     /** @return true if the user has explicitly disabled [word] from suggestions. */
     fun isWordDisabled(word: String): Boolean
 
+    /**
+     * @return true if [word] was explicitly added to the personal dictionary.
+     *
+     * This is deliberately distinct from [isInUserVocabulary]: the latter describes words the
+     * learning system has repeatedly observed, while this one describes the user's explicit
+     * dictionary entry. Autocorrect must not rewrite such an entry merely because it resembles a
+     * dictionary word or a curated split.
+     */
+    fun isUserWord(word: String): Boolean = false
+
     /** Restore user-dictionary casing ("iPhone", proper nouns) over lowercase storage forms. */
     fun applyUserWordCaseToList(words: List<String>): List<String>
 
