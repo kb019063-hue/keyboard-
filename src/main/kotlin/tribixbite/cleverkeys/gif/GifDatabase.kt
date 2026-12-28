@@ -536,12 +536,35 @@ class GifDatabase private constructor(private val appContext: Context) {
             db.endTransaction()
         }
 
-        try { db.execSQL("VACUUM") } catch (_: Exception) {}
+        // No VACUUM here (2026-12-17): the rewrite is O(file size), it holds the write lock of the
+        // one connection every GIF query shares, and doing it inside this call meant the pack-change
+        // signal — and so the grid's refresh and the settings list — waited behind it, for every
+        // removal however small. The caller reclaims afterwards, when [GifVacuumPolicy] says the
+        // removal actually freed enough to be worth a rewrite. A *replace* (the same path, before
+        // re-import) never reclaims: the incoming rows reuse the freed pages.
 
         RemovePackResult(
             orphanedThumbIds = orphanedIds,
             orphanedFullIds = orphanedFullIds
         )
+    }
+
+    /**
+     * Rewrite the database file, reclaiming the space deleted rows left behind.
+     *
+     * Separate from [removePack] on purpose: this blocks every other GIF query for the duration of a
+     * whole-file rewrite, so it must not sit in front of the change notification. Call it only when
+     * [GifVacuumPolicy.shouldReclaim] says the removal freed a meaningful share, and after the
+     * removal has been published. Never throws: a failed reclaim leaves the freelist in place, which
+     * is where the space would have been reused from anyway.
+     */
+    suspend fun reclaimSpace() = withContext(Dispatchers.IO) {
+        try {
+            dbHelper.writableDatabase.execSQL("VACUUM")
+            Log.i(TAG, "Reclaimed GIF database space after a pack removal")
+        } catch (e: Exception) {
+            Log.w(TAG, "VACUUM after pack removal failed: ${e.message}")
+        }
     }
 
     /**
