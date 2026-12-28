@@ -239,6 +239,10 @@ notice (`anr first-dialog`).
   "infactt" writes "in fact", not the table keys they collapse onto (2026-12-22, the direction rounds
   28–36 never asked):
   [`CORRECTION-TABLES-ON-THE-WAY-OUT-2026-12-22-R39.md`](CORRECTION-TABLES-ON-THE-WAY-OUT-2026-12-22-R39.md).
+- A table rule counts as shipped only when the space bar has been driven with the shipped
+  dictionary, not when `autoCorrect` answers a string — the seam between rounds 28–39 is where every
+  integration mistake of the campaign lived (2026-12-22, round 40):
+  [`CAMPAIGN-COMPOSITION-2026-12-22-R40.md`](CAMPAIGN-COMPOSITION-2026-12-22-R40.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner
