@@ -1,6 +1,9 @@
 package tribixbite.cleverkeys
 
 import android.content.res.Resources
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStreamReader
@@ -19,38 +22,94 @@ class Emoji protected constructor(bytecode: String) {
         // #41 v10: Reverse map (emoji → name) for long-press display
         private val emojiToName: MutableMap<String, String> = mutableMapOf()
 
+        /** Serialises the one parse of [R.raw.emojis] against the pane's own call site. */
+        private val initLock = Any()
+
+        /**
+         * True once [init] has published the whole table.
+         *
+         * `@Volatile` is half of the publication rule, and the reason the table can be parsed on a
+         * background thread at service start ([prewarm]) while a pane open on the main thread reads
+         * it: it is written last, under [initLock], and read before the lock. A reader that observes
+         * `true` therefore cannot see a half-built [all] / [groups] / [stringMap].
+         */
+        @Volatile
+        private var initialized = false
+
+        /**
+         * Parse the emoji table, once per process.
+         *
+         * ~4,100 entries from `res/raw/emojis.txt`, each an [Emoji] with its [KeyValue], plus the
+         * group-index line — this used to be the first thing the emoji pane did on the main thread,
+         * i.e. while the user was waiting for the pane to appear after pressing the key. [prewarm]
+         * moves that parse to service start; this call remains the fallback and must stay cheap
+         * when the prewarm already ran.
+         *
+         * The table is built into locals and published at the end (never filled in place): a parse
+         * that throws halfway must leave nothing behind, or the next call would append a second
+         * partial copy to the first.
+         */
         @JvmStatic
         fun init(res: Resources) {
-            if (all.isNotEmpty()) return
+            if (initialized) return
+            synchronized(initLock) {
+                if (initialized) return
+                try {
+                    val loadedAll = mutableListOf<Emoji>()
+                    val loadedMap = mutableMapOf<String, Emoji>()
+                    val loadedGroups = mutableListOf<List<Emoji>>()
 
-            try {
-                val inputStream = res.openRawResource(R.raw.emojis)
-                BufferedReader(InputStreamReader(inputStream)).use { reader ->
-                    // Read emoji (until empty line)
-                    while (true) {
-                        val line = reader.readLine() ?: break
-                        if (line.isEmpty()) break
-                        val e = Emoji(line)
-                        all.add(e)
-                        stringMap[line] = e
-                    }
-
-                    // Read group indices
-                    val groupLine = reader.readLine()
-                    if (groupLine != null) {
-                        val tokens = groupLine.split(" ")
-                        var last = 0
-                        for (i in 1 until tokens.size) {
-                            val next = tokens[i].toInt()
-                            groups.add(all.subList(last, next))
-                            last = next
+                    val inputStream = res.openRawResource(R.raw.emojis)
+                    BufferedReader(InputStreamReader(inputStream)).use { reader ->
+                        // Read emoji (until empty line)
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            if (line.isEmpty()) break
+                            val e = Emoji(line)
+                            loadedAll.add(e)
+                            loadedMap[line] = e
                         }
-                        groups.add(all.subList(last, all.size))
+
+                        // Read group indices
+                        val groupLine = reader.readLine()
+                        if (groupLine != null) {
+                            val tokens = groupLine.split(" ")
+                            var last = 0
+                            for (i in 1 until tokens.size) {
+                                val next = tokens[i].toInt()
+                                loadedGroups.add(loadedAll.subList(last, next))
+                                last = next
+                            }
+                            loadedGroups.add(loadedAll.subList(last, loadedAll.size))
+                        }
                     }
+
+                    all.addAll(loadedAll)
+                    stringMap.putAll(loadedMap)
+                    groups.addAll(loadedGroups)
+                    initialized = true
+                } catch (e: IOException) {
+                    Logs.exn("Emoji.init() failed", e)
                 }
-            } catch (e: IOException) {
-                Logs.exn("Emoji.init() failed", e)
             }
+        }
+
+        /**
+         * Parse the table now, on a background thread, so the first pane open does not have to.
+         *
+         * Called from `CleverKeysService.onCreate` right next to
+         * [EmojiKeywordIndex.prewarm] — the index that powers emoji *search* was already warmed
+         * there, while the table both the index results and the grid are resolved against was still
+         * read on the main thread at first open.
+         *
+         * The job is deliberately not tracked for cancellation. It holds nothing but the
+         * [Resources] it reads (no service, no view), it is a single 50 KB read, and it is
+         * idempotent: if it is abandoned the pane's [init] call simply does the work itself.
+         */
+        @JvmStatic
+        fun prewarm(res: Resources) {
+            if (initialized) return
+            CoroutineScope(Dispatchers.IO).launch { init(res) }
         }
 
         @JvmStatic
