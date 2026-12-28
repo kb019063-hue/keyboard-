@@ -335,6 +335,15 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
     }
 
     override fun onItemClick(parent: AdapterView<*>?, v: View, pos: Int, id: Long) {
+        // `pos` is the position the AdapterView resolved for the gesture, and the list can shrink
+        // between the DOWN that started it and the UP that clicks: the EmojiCompat re-filter posts
+        // a `refilter()` that replaces the whole group, and a search landing replaces the group with
+        // a handful of hits. Indexing a stale position threw IndexOutOfBoundsException out of the
+        // click handler — on the IME's main thread, where nothing catches it and the keyboard
+        // process dies. The long-press handler next to this one has always refused the same stale
+        // positions; this is the same guard, first, before anything else runs.
+        if (pos < 0 || pos >= emojiArray.size) return
+
         val config = Config.globalConfig()
         val emoji = emojiArray[pos]
         // The stored number is a RECENCY RANK, not a use count: one above everything already in the

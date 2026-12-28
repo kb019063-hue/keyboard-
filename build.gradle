@@ -1541,6 +1541,9 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.EmojiTooltipPlacementTest',
     // 2026-12-17: the long-press tooltip dies with a content swap, not just its 2 s timer.
     'tribixbite.cleverkeys.EmojiTooltipLifecycleDriftTest',
+    // 2026-12-17: a tap refuses a stale grid position before indexing the list, like long-press
+    // already did - an out-of-bounds tap used to take the IME's main thread down.
+    'tribixbite.cleverkeys.EmojiTapBoundsDriftTest',
     // 2026-12-17: the emoji table is parsed off the main thread at service start, not at first open.
     // 2026-12-17: the "No emoji found" message is decided from each landing, so a search that
     // becomes drawable when EmojiCompat's font settles cannot leave it up over a populated grid.
