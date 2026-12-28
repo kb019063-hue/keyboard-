@@ -3159,9 +3159,19 @@ class SuggestionHandler(
      */
     private fun rollbackRejectedWord(word: String) {
         if (word.isBlank()) return
+        // Round 38: the rollback must name what the commit TAUGHT. A two-word correction teaches
+        // its last word and nothing else ([SplitCorrections.learnedTokenOf], the token both commit
+        // paths learn), so handing the phrase — "a lot" — here matched neither store: the learn
+        // window's newest entry is "lot" and the tracker's last context word is "lot", so the
+        // rejected correction stayed learned (window, bigram, personalization) and the undo then
+        // learned the original on top of it — exactly the rejected→kept pair W2 exists to prevent.
+        // Every caller passes the committed string (a bar-tap undo, the backspace undo, a
+        // suggestion that replaces it), so the token is derived here, once. Single words are
+        // unchanged: the token is the word.
+        val taught = SplitCorrections.learnedTokenOf(word)
         predictionCoordinator.getWordPredictor()
-            ?.rollbackCommittedWord(word, fieldAllowsPersonalizedLearning)
-        contextTracker.rollbackLastWord(word)
+            ?.rollbackCommittedWord(taught, fieldAllowsPersonalizedLearning)
+        contextTracker.rollbackLastWord(taught)
     }
 
     /**
@@ -4272,11 +4282,15 @@ class SuggestionHandler(
         }
 
         // W2: deleting the just-inserted word rejects it, exactly like the backspace swipe-undo —
-        // roll its learn back.
+        // roll its learn back. Round 38: a split committed two words but taught ONE ("lot"), and
+        // this gesture deletes the last word, so the comparison and the rollback both name that
+        // token — comparing the deleted "lot" with the phrase "a lot" never matched, leaving the
+        // split learned after it had been deleted.
         val lastAutoInserted = contextTracker.getLastAutoInsertedWord()
-        if (!lastAutoInserted.isNullOrEmpty() && deletedWord.equals(lastAutoInserted, ignoreCase = true)) {
-            rollbackRejectedWord(lastAutoInserted)
-            noteSwipeUndone(lastAutoInserted, ic)
+        val taught = lastAutoInserted?.let { SplitCorrections.learnedTokenOf(it) }
+        if (!taught.isNullOrEmpty() && deletedWord.equals(taught, ignoreCase = true)) {
+            rollbackRejectedWord(taught)
+            noteSwipeUndone(taught, ic)
         }
         forgetTypedWord()
     }

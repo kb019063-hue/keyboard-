@@ -795,6 +795,58 @@ class LearningFunnelBookkeepingTest {
     }
 
     @Test
+    fun backspaceUndoOfASplitRollsBackTheWordTheSplitTaught() {
+        // Round 38: the split commits "a lot" but teaches ONE word, its last ("lot"). The #110 undo
+        // reports the correction it reverted as the committed string, so the rollback has to name
+        // the taught token — with the phrase it matched neither store, and the rejected
+        // "fix → lot" pair stayed in place while the original was learned on top (the exact pair W2
+        // exists to prevent; the single-word mirror of this case is the test above).
+        config.autocorrect_enabled = true
+        every { predictor.autoCorrect(any()) } answers { firstArg() }
+        editor.append("fix ")
+        handler.updateContext("fix")
+
+        type("alot ")
+
+        assertEditor("the split ran", "fix a lot ")
+        assertWithMessage("the split teaches its LAST word").that(learnWindow())
+            .containsExactly("fix", "lot").inOrder()
+        assertWithMessage("fix→lot learned by the split").that(bigram("fix", "lot")).isEqualTo(1)
+
+        // KeyEventHandler.handleBackspaceUndoAutocorrect restores "alot " and reports the undo.
+        editor.setLength(editor.length - "a lot ".length)
+        editor.append("alot ")
+        handler.onAutocorrectUndone("a lot", "alot", originalCompleted = true)
+
+        assertWithMessage("fix→lot rolled back").that(bigram("fix", "lot")).isEqualTo(0)
+        assertWithMessage("fix→alot learned").that(bigram("fix", "alot")).isEqualTo(1)
+        assertWithMessage("learn window").that(learnWindow()).containsExactly("fix", "alot").inOrder()
+        verify(exactly = 1) { personalization.unrecordWordTyped("lot") }
+        verify(exactly = 0) { personalization.unrecordWordTyped("a lot") }
+    }
+
+    @Test
+    fun deletingTheLastWordOfASplitRollsBackTheWordItTaught() {
+        // Round 38, the other gesture: "delete last word" deletes "lot" — the word the split
+        // taught — while the tracked auto-insert is the phrase. Compared against the phrase it
+        // never matched, so the split stayed learned after it had been deleted.
+        config.autocorrect_enabled = true
+        every { predictor.autoCorrect(any()) } answers { firstArg() }
+        editor.append("fix ")
+        handler.updateContext("fix")
+
+        type("alot ")
+        assertEditor("the split ran", "fix a lot ")
+
+        handler.handleDeleteLastWord(ic, textField())
+
+        assertWithMessage("editor").that(editor.toString()).isEqualTo("fix ")
+        assertWithMessage("fix→lot rolled back").that(bigram("fix", "lot")).isEqualTo(0)
+        assertWithMessage("learn window").that(learnWindow()).containsExactly("fix").inOrder()
+        verify(exactly = 1) { personalization.unrecordWordTyped("lot") }
+    }
+
+    @Test
     fun anAutocorrectUndoThatLeavesTheWordOpenDoesNotLearnItYet() {
         editor.append("fix ")
         handler.updateContext("fix")
