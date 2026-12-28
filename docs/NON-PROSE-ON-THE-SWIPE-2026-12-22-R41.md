@@ -56,6 +56,24 @@ the `autoCorrect` stub map):
 The second is the one that keeps the fix honest: a guard that refuses *everything* would pass the
 first test and switch the feature off.
 
+## What the first CI run found: the old green was accidental
+
+The prose control failed on the first run, and the reason is worth keeping. `Config` exposes
+`swipeFinalAutocorrectEffective` as a **getter** (`swipe_final_autocorrect_enabled` AND not
+incognito). The harness set the raw pref and, being a relaxed mock, answered **false** for the
+getter — so the swipe-path autocorrect block never ran in this class at all.
+
+That means `swipeFinalAutocorrectNeverRewritesATerminalWord`, which this round was told is the
+terminal guard's own test, was **green because no correction was ever attempted**. It asserted that
+`is` is never committed for `ls`, and `ls` was never going to be corrected, terminal or not.
+
+The harness now mirrors the fold the way the other four harnesses do
+(`LearningFunnelBookkeepingTest`, `SwipeCorrectionOfferTest`, `NextWordStaticTierTest`,
+`SuggestionTrailingSpaceRepairTest`). With the fold in place, the old terminal test is real for the
+first time, the non-prose test is real, and the prose control proves the path corrects prose.
+
+A pre-existing false green is worth more than a new guard: it is a guard that was not being watched.
+
 ## Seen, not changed
 
 * **The terminal guard stays where it is.** Both guards are refusal lists on the same `if`; the
@@ -67,6 +85,10 @@ first test and switch the feature off.
 * **`scripts/generate_binary_dict.py`** for the 13 misspellings and 4 joined forms remains unrun
   (round 39's note).
 * **Arabic attached one-letter prefixes** (`ChannelRanking.kt:27` TODO) remain.
+* **`BlindFieldPolicyTest` has the same shape**: it sets `swipe_final_autocorrect_enabled` and a
+  `teh → the` map without mirroring the fold, so that map is dead for the swipe path there too. Every
+  assertion in that class is a *refusal* (the remote must never be rewritten), so it is green either
+  way — turning the fold on there is its own change, with its own cases, not a rider on this one.
 
 ## Why it took until now
 

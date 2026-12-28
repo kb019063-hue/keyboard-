@@ -101,6 +101,13 @@ class TerminalTypedWordTrackingTest {
         config.show_exact_typed_word = false
         every { Config.globalConfig() } returns config
         every { Config.globalConfigOrNull() } returns config
+        // Round 41: `swipeFinalAutocorrectEffective` is a GETTER (the raw pref AND not incognito).
+        // A relaxed mock answers false, so until this line existed NOTHING in this class ran the
+        // swipe-path autocorrect at all — including `swipeFinalAutocorrectNeverRewritesATerminalWord`,
+        // which passed because no correction was ever attempted. Mirror the fold.
+        every { config.swipeFinalAutocorrectEffective } answers {
+            config.swipe_final_autocorrect_enabled
+        }
 
         tracker = PredictionContextTracker()
 
