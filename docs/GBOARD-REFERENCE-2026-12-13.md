@@ -89,9 +89,9 @@
     pane (PR #119), Shift-tap case cycling (PR #126), the 5–9/row emoji-size slider (PR #137),
     punctuation-triggered autocorrect (PR #142), and space-dropped word splitting (PR #147). What
     remains genuinely *useful* in daily typing (without abandoning offline privacy) is a shorter,
-    actionable list: personal-dictionary text-expansion shortcuts (`SHORTCUT`), clipboard
-    quick-paste chips in the suggestion strip (with dismiss `×` and formatted-vs-plain paste in
-    Gboard 18.0/18.8 betas), auto-space after punctuation, an emoji fast-access row, curated inline
+    actionable list: clipboard
+    quick-paste chips in the suggestion strip (with dismiss `×` implemented 2026-12-28; dual
+    formatted-vs-plain paste remains open), auto-space after punctuation, an emoji fast-access row, curated inline
     emoji suggestions, auto-switch to letters after apostrophes, hide comma/period toggles,
     keyboard-managed Undo/Redo, sentence-level tap-to-undo autocorrect, and a system
     `SpellCheckerService`. See **§5.10** for the full map and **§5.11** for the practical priority
@@ -386,9 +386,6 @@ lists and were under-covered in the 13 December snapshot:
   one-tap reversion — distinct from the immediate backspace-to-undo toggle.
 - **Shift-key case cycling.** Selecting text and tapping Shift repeatedly cycles through
   lowercase, Title Case and UPPERCASE (reported to require Glide typing enabled).
-- **Personal dictionary text-expansion shortcuts.** Adding a phrase paired with a short trigger
-  (e.g. `@@` → email address, `brb` → `Be right back!`) expands it from the suggestion strip.
-  Android's `UserDictionary.Words.SHORTCUT` column underpins this.
 - **Smart Compose & Smart Reply.** Whole-phrase/sentence inline grey completions in supported
   messaging apps (Messages, WhatsApp, Telegram, Slack, etc.), plus context-based quick replies.
 - **Grammar check & system spell checker.** A dedicated grammar-check toggle in *Corrections &
@@ -700,14 +697,13 @@ Every item below was checked against this repository (`AndroidManifest.xml`, `Co
 - **Keyboard-managed Undo / Redo history** (Gboard 15.0+; the fork's `undo`/`redo` commands emit `Ctrl+Z`/`Ctrl+Y` and therefore depend on the host app implementing undo)
 - **Sentence-level tap-to-undo auto-corrections** (Gboard Oct 2025 highlights every autocorrected word for later reversion; the fork supports immediate backspace-to-undo and reverting the *most recent* autocorrection only)
 - **Dedicated Text Editing D-pad pane** — *implemented 2026-12-25* (PR #119): opened from the Tools panel (`TextEditPanel.kt` / `TextEditPanelView.kt`); 3×3 directional pad (`Undo` / `▲` / `Select All`, `◄` / `Select` toggle / `►`, `Home` / `▼` / `End`) plus a bottom `Cut` / `Copy` / `Paste` / `Backspace` strip with hold-to-repeat on arrows and backspace.
-- **Personal dictionary text-expansion shortcuts** (`UserDictionary.Words.SHORTCUT`, e.g. `@@` → email, `omw` → *"On my way"*; `UserDictionaryObserver.kt` and `UserDictionaryWords.kt` query only `WORD` and `FREQUENCY`)
 - **Smart Compose** (whole-phrase/sentence grey inline completion) & **Grammar check**
 - **Don't suggest offensive words** / voice **Block offensive words** toggles
 - **Inline emoji suggestions while typing** (e.g. typing *coffee* suggests ☕ in the strip; requires a curated/filtered keyword table rather than raw `emoji_keywords.tsv`, whose first entries for common words include noisy/emoticon matches)
 - **Emoji fast-access row** (optional compact strip above the top keys showing popular and recently used emoji without opening the full emoji pane)
 - **Auto-space after punctuation** (the fork has `SmartAutoSpace` around *suggestions* and *closing punctuation*, not general auto-space after typing `.` or `,`)
 - **Auto-switch back to letters after apostrophe** (Gboard 16.7 stable, Feb 2026; default-on toggle under *Settings → Preferences → Shortcuts* so contractions like `don't` resume letters right after `'`)
-- **Clipboard quick-paste chips directly in the suggestion strip** (recently copied text, images and screenshots; the fork opens its full-height clipboard pane instead). Two late-2026 Gboard beta additions spotted in APK teardowns: a **dismiss `×` button** on clipboard/undo/redo strip chips (`18.0.3` beta, Aug 2026) and **dual paste chips** for the latest clip — preserving formatting vs plain-text `T/` (`18.8.0.10` beta, Nov 2026).
+- **Clipboard quick-paste chips directly in the suggestion strip** — *text chip + `×` dismiss implemented 2026-12-28* (`ClipboardQuickPastePolicy.kt`, `SuggestionBar.kt`, `CleverKeysService.kt`): freshly copied text (≤2 min, non-private, non-`IS_SENSITIVE`, suppressed in password fields and incognito) appears as a one-tap pill with an explicit `×` dismiss button in the idle strip. Media/screenshot chips and dual **formatted vs plain-text `T/`** chips (`18.8.0.10` beta, Nov 2026) remain open.
 - **Flick-down on top row for numbers + sensitivity slider** (Gboard 16.2, Oct 2025: 5-step sensitivity from Low to High; the fork uses 8-way short swipes with min/max distance sliders and hold-to-select popovers instead)
 - **Slide-and-release from `?123` / `Shift`** (press and hold the layer key, slide onto one symbol or capital, and release to insert and snap straight back to letters)
 
@@ -750,8 +746,7 @@ Gboard differences that genuinely speed up everyday typing. Grouped by real-worl
 
 | Gboard feature | Why it actually helps | Effort / risk in this fork |
 |---|---|---|
-| **Personal dictionary text-expansion shortcuts (`SHORTCUT`)** | Turn `@@` → email, `addr` → street address, `omw` → *"On my way"* in any app — faster and more reliable than re-typing or pinning | **Low–medium.** `UserDictionaryObserver.kt` and `UserDictionaryWords.kt` already query the provider; add `SHORTCUT` column + exact-trigger suggestion chip |
-| **Clipboard quick-paste chip in suggestion strip (+ `×` dismiss)** | Paste a 2FA code, link, or copied address in **1 tap** without opening the full clipboard pane; Gboard's `18.0.3` beta `×` dismiss button solves the #1 annoyance (stale chips blocking suggestions) | **Medium.** Needs careful privacy gating (respect `IS_SENSITIVE`, password fields, incognito) and strip layout handling |
+| **Clipboard quick-paste chip in suggestion strip (+ `×` dismiss)** | *Implemented 2026-12-28* (`ClipboardQuickPastePolicy.kt`, `SuggestionBar.kt`, `CleverKeysService.kt`) — fresh text clips appear as a one-tap pill with `×` dismiss; gated on history-enabled, `!incognito`, `!isPasswordField`, `!isPrivate`, and `IS_SENSITIVE` | Done (text chips) |
 | **Auto-switch back to letters after apostrophe** *(Gboard 16.7)* | Typing `don't`, `I'm`, `it's` from `?123` stops needing a manual tap back to letters — small friction hit dozens of times a day | **Low.** Tiny opt-out toggle in the layer-switch handler; minimal risk |
 | **Auto-space after punctuation** | Eliminates manual space taps after `,`, `.`, `!`, `?`, `:`, `;` while typing fast | **Low–medium.** Must skip decimals (`3.14`), URLs (`example.com`), ellipses (`...`), and emails |
 | **Hide comma / hide period toggles** *(Gboard 16.0+)* | Widens the spacebar and removes the classic accidental-period-instead-of-space typo (`hello.world`) | **Low.** Layout bottom-row flag + Settings switches |
@@ -808,7 +803,7 @@ Gboard differences that genuinely speed up everyday typing. Grouped by real-worl
 | **Themes** | Large preset gallery; custom photo backgrounds; key borders; emoji size | 43 predefined themes + DIY; Gboard-glass default; no background images | Gboard wins on breadth; the fork wins on owner-curated coherence and asset independence. |
 | **Form factors** | One-handed, split (device-dependent), floating (device-dependent) | One-handed, split, floating as explicit toggles | Different availability models; both cover the core ergonomic cases. |
 | **Editing & Undo** | Dedicated Text Editing D-pad pane; keyboard-managed Undo/Redo (15.0+); tap-to-undo autocorrect (Oct 2025); Shift-tap case cycle | Text Editing D-pad pane (since 2026-12-25) & individual editing commands in `CommandRegistry`; `Ctrl+Z`/`Ctrl+Y` undo/redo; immediate backspace-to-undo autocorrect; Shift-tap & `case_cycle` command | Gboard adds app-independent undo history & sentence-level tap-to-undo; core editing and case cycling are now shared. |
-| **Dictionary & predictions** | Text-expansion shortcuts (`SHORTCUT`), Smart Compose, Grammar check, Suggest Contacts, offensive-word filter, system `SpellCheckerService` | Local lexicon, bigrams, `UserDictionary` words/frequencies only (no `SHORTCUT`), no contacts/grammar/spell-checker service | Gboard integrates deeper with OS services and phrase-level rewriting. |
+| **Dictionary & predictions** | Smart Compose, Grammar check, Suggest Contacts, offensive-word filter, system `SpellCheckerService` | Local lexicon, bigrams, `UserDictionary` words/frequencies only, no contacts/grammar/spell-checker service | Gboard integrates deeper with OS services and phrase-level rewriting. |
 | **Autofill** | Inline chips + dedicated *Autofill with Google* browser panel (passwords & cards) | Inline chips only (API 30+ `InlineAutofillUtils`) | Fork lacks an on-demand credential/card browser panel. |
 | **OCR & extra input** | Scan Text (camera OCR), stylus "Write in text fields", Morse Code, physical-keyboard toolbar, minimisable Voice Toolbar | None (no `CAMERA` permission; no stylus ink, Morse, or voice/hardware mini-toolbars) | Major accessibility and hardware-input gaps outside tap/glide/voice. |
 | **Emoji & GIFs** | Emoji search, emoji fast-access row, inline emoji suggestions, Emoji Kitchen, stickers/Pixel Studio, 3D emoji (Android 17), cloud GIF search, emoji-size slider (5–9 + `+` steps, live preview) | Emoji search, recents, skin tones, kaomoji group; local offline GIF ZIP packs; configurable emoji grid density (5–9/row); no fast-access row or inline emoji suggestions | Gboard is a cloud media ecosystem + faster inline emoji; fork is fully local. |
@@ -1063,7 +1058,7 @@ text rather than averaged away. All URLs were accessed on 13 December 2026.
     character/word timeouts and key repeat (since 2018).
     <https://quickmorse.com/how-to-type-morse-code-on-a-keyboard/>
 48. **Android Authority — Gboard productivity features (12 Mar 2025).** Five-icon toolbar limit,
-    Text Editing D-pad, Shift case cycling, and personal-dictionary text-expansion shortcuts.
+    Text Editing D-pad, and Shift case cycling.
     <https://www.androidauthority.com/gboard-features-3533885/>
 49. **OpenActi — Resize and reposition Gboard (19 Nov 2026).** Interactive drag-to-resize and
     vertical move handle.
@@ -1079,13 +1074,13 @@ text rather than averaged away. All URLs were accessed on 13 December 2026.
 #### Additional sources consulted for the 27 December 2026 practical research update
 
 52. **MakeUseOf — Gboard settings Google leaves off (13 Nov 2026).** Number row, emoji fast-access
-    row, clipboard auto-delete/screenshots, Autofill, and personal-dictionary shortcuts.
+    row, clipboard auto-delete/screenshots, and Autofill.
     <https://www.makeuseof.com/change-these-gboard-settings-android/>
 53. **MakeUseOf — Samsung Keyboard vs Gboard (14 Nov 2026).** Emoji fast-access row, flick-key
     sensitivity scale (Low to High), Shift-tap case cycling, and gesture delete in practice.
     <https://www.makeuseof.com/samsung-keyboard-vs-gboard/>
 54. **Android Authority — Gboard settings & replaced apps (25 Sep / 23 Oct 2026).** Number row,
-    touch-and-hold symbols, personal-dictionary text-expansion shortcuts, and 5-icon toolbar edit.
+    touch-and-hold symbols, and 5-icon toolbar edit.
     <https://www.androidauthority.com/gboard-settings-i-always-change-3723138/>
     <https://www.androidauthority.com/replaced-popular-android-apps-with-gboard-features-3713524/>
 55. **PhoneArena & NewsBytes — Auto-switch after apostrophes (Jan–Feb 2026).** Testing in Gboard
@@ -1102,7 +1097,7 @@ text rather than averaged away. All URLs were accessed on 13 December 2026.
     Unreleased Gboard `18.6.3.10` beta controls for learning voice corrections and import/export.
     <https://www.androidauthority.com/gboard-rambler-corrected-words-contacts-apk-teardown-3732028/>
 59. **TheLeaker — Gboard speed tricks (9 Aug 2026).** Slide-and-release from `?123`/`Shift`,
-    spacebar cursor, gesture delete, and personal-dictionary shortcuts.
+    spacebar cursor, and gesture delete.
     <https://theleaker.com/gboard-tricks-type-faster/>
 
 ### Repository sources used for comparison
@@ -1117,7 +1112,7 @@ text rather than averaged away. All URLs were accessed on 13 December 2026.
 - [`src/main/kotlin/tribixbite/cleverkeys/ToolbarConfig.kt`](../src/main/kotlin/tribixbite/cleverkeys/ToolbarConfig.kt) — 7 default buttons, `MAX_TOOLBAR_KEYS = 12`.
 - [`src/main/kotlin/tribixbite/cleverkeys/customization/CommandRegistry.kt`](../src/main/kotlin/tribixbite/cleverkeys/customization/CommandRegistry.kt) — 247 commands incl. `undo`, `redo`, `case_cycle`, cursor/selection/editing commands.
 - [`src/main/kotlin/tribixbite/cleverkeys/autofill/InlineAutofillUtils.kt`](../src/main/kotlin/tribixbite/cleverkeys/autofill/InlineAutofillUtils.kt) — API 30+ inline autofill chip support.
-- [`src/main/kotlin/tribixbite/cleverkeys/UserDictionaryObserver.kt`](../src/main/kotlin/tribixbite/cleverkeys/UserDictionaryObserver.kt) & [`UserDictionaryWords.kt`](../src/main/kotlin/tribixbite/cleverkeys/UserDictionaryWords.kt) — query `WORD` and `FREQUENCY` only (no `SHORTCUT`).
+- [`src/main/kotlin/tribixbite/cleverkeys/UserDictionaryObserver.kt`](../src/main/kotlin/tribixbite/cleverkeys/UserDictionaryObserver.kt) & [`UserDictionaryWords.kt`](../src/main/kotlin/tribixbite/cleverkeys/UserDictionaryWords.kt) — query `WORD` and `FREQUENCY` only.
 - [`src/main/kotlin/tribixbite/cleverkeys/CaseCycle.kt`](../src/main/kotlin/tribixbite/cleverkeys/CaseCycle.kt) — lower → Title → UPPER command & Shift-tap selection logic (PR #126).
 - [`src/main/kotlin/tribixbite/cleverkeys/TextEditPanel.kt`](../src/main/kotlin/tribixbite/cleverkeys/TextEditPanel.kt) — dedicated Text Editing D-pad pane (PR #119).
 - [`src/main/kotlin/tribixbite/cleverkeys/MoreToolsPanelStyle.kt`](../src/main/kotlin/tribixbite/cleverkeys/MoreToolsPanelStyle.kt) — Tools UI Style Designer model & presets (PR #132).
@@ -1175,7 +1170,6 @@ not that the feature is necessarily better or worse.
 | Typing | Sentence-level tap-to-undo autocorrect | Yes (Oct 2025, highlights changed words) | No (only reverts most recent autocorrect) | Gboard-only |
 | Typing | Smart Compose (whole-phrase completion) | Yes, supported messaging apps | No | Gboard-only |
 | Typing | Grammar check & system `SpellCheckerService` | Yes | No | Gboard-only |
-| Typing | Personal dictionary text-expansion shortcuts (`SHORTCUT`) | Yes (e.g. `@@` → email) | No (`UserDictionaryObserver` reads word/freq only) | Gboard-only |
 | Typing | Suggest Contacts | Optional (`READ_CONTACTS`) | No (permission not declared) | Gboard-only |
 | Typing | Block / don't suggest offensive words toggle | Yes (separate typing & voice toggles) | No | Gboard-only |
 | Typing | Auto-space after punctuation | Yes | Partial (`SmartAutoSpace` handles suggestions & closers only) | Divergent |
@@ -1199,7 +1193,7 @@ not that the feature is necessarily better or worse.
 | Emoji / Media | Inline emoji suggestions while typing | Yes | No | Gboard-only |
 | Emoji / Media | Emoji Kitchen, Pixel Studio stickers & 3D emoji | Yes (Android 17 for 3D emoji) | No | Gboard-only |
 | Emoji / Media | GIF search & picker | Cloud GIF search | Offline local ZIP packs (`GifPackManager`) | Deliberate architectural divergence |
-| Clipboard | Quick-paste chips in suggestion strip | Yes (text, images, screenshots); `×` dismiss & dual formatted/`T/` paste in beta teardowns | No (opens full-height clipboard pane) | Divergent UX |
+| Clipboard | Quick-paste chips in suggestion strip | Yes (text, images, screenshots); `×` dismiss & dual formatted/`T/` paste in beta teardowns | Text chip + `×` dismiss since 2026-12-28 (`ClipboardQuickPastePolicy.kt`); media/screenshot & dual formatted/`T/` chips open | Shared (text chips) |
 | Clipboard | Pinning entries | Yes | Yes | Shared |
 | Clipboard | Tap to paste | Yes | Yes | Shared |
 | Clipboard | Long-press item actions | Yes | Yes; labelled in all 21 locales and limited to the current tab's actions since 2026-12-17 | Shared |

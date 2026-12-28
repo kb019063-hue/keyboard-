@@ -651,6 +651,7 @@ class CleverKeysService : InputMethodService(),
         if (_instance == this) {
             _instance = null
         }
+        ClipboardHistoryService.setQuickPasteListener(null)
 
         // Unregister theme change broadcast receiver
         _themeChangeReceiver?.let {
@@ -1055,6 +1056,42 @@ class CleverKeysService : InputMethodService(),
         // Wire up InputConnectionProvider for accurate password text reading
         // This enables the eye toggle to show actual field content even after cursor moves
         _suggestionBar?.setInputConnectionProvider { currentInputConnection }
+
+        // Wire clipboard quick-paste chip (idle suggestion strip + `×` dismiss)
+        ClipboardHistoryService.setQuickPasteListener {
+            if (::_handler.isInitialized) {
+                _handler.post { maybeOfferClipboardQuickPaste() }
+            }
+        }
+        maybeOfferClipboardQuickPaste()
+    }
+
+    private fun maybeOfferClipboardQuickPaste() {
+        val bar = _suggestionBar ?: return
+        val cfg = _config ?: return
+        val clip = ClipboardHistoryService.recentQuickPasteClip()
+        val allowed = ClipboardQuickPastePolicy.shouldOffer(
+            clip = clip,
+            nowMs = System.currentTimeMillis(),
+            historyEffective = cfg.clipboardHistoryEffective,
+            isPasswordField = bar.isInPasswordMode(),
+            hasSuggestions = bar.hasSuggestions(),
+            isShowingMessage = bar.isShowingMessage()
+        )
+        if (!allowed || clip == null) {
+            bar.clearClipboardQuickPasteChip()
+            return
+        }
+        bar.setClipboardQuickPasteChip(
+            clip = clip,
+            onPaste = { tapped ->
+                ClipboardHistoryService.consumeQuickPasteClip(tapped.id)
+                ClipboardHistoryService.paste(tapped.text)
+            },
+            onDismiss = { dismissed ->
+                ClipboardHistoryService.dismissQuickPasteClip(dismissed.id)
+            }
+        )
     }
 
     override fun setInputView(v: View) {
@@ -1359,6 +1396,10 @@ class CleverKeysService : InputMethodService(),
             .putBoolean("incognito_enabled", enabled)
             .apply()
         _config?.incognito_enabled = enabled
+        if (enabled) {
+            ClipboardHistoryService.clearQuickPasteState()
+            _suggestionBar?.clearClipboardQuickPasteChip()
+        }
         confirmToolSwitch(if (enabled) R.string.incognito_toast_on else R.string.incognito_toast_off)
     }
 

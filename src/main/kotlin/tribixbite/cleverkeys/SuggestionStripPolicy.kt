@@ -19,8 +19,12 @@ package tribixbite.cleverkeys
  */
 object SuggestionStripPolicy {
 
-    fun occupied(hasSuggestions: Boolean, hasMessage: Boolean, hasInlineView: Boolean): Boolean =
-        hasSuggestions || hasMessage || hasInlineView
+    fun occupied(
+        hasSuggestions: Boolean,
+        hasMessage: Boolean,
+        hasInlineView: Boolean,
+        hasClipboardChip: Boolean = false
+    ): Boolean = hasSuggestions || hasMessage || hasInlineView || hasClipboardChip
 
     /**
      * Which view owns the one 40 dp row above the keys: the strip, or the toolbar.
