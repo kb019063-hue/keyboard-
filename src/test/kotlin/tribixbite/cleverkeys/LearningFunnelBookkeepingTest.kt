@@ -1030,6 +1030,10 @@ class LearningFunnelBookkeepingTest {
         val loaded = ShippedTapDictionary.withContractionAliases()
         predictor.setField("dictionary", AtomicReference(HashMap(loaded.dictionary)))
         predictor.setField("contractionAliases", loaded.aliases)
+        // Objenesis skips field initialisers: `autoCorrect` reads these three sets unconditionally,
+        // and an unset one is a NullPointerException inside the sweep, not an empty vocabulary.
+        predictor.setField("customAndUserWords", emptySet<String>())
+        predictor.setField("disabledWords", mutableSetOf<String>())
         predictor.setField("cachedMaxFreqForSize", -1)
         // The same knob lockdown the instrumented autocorrect tests use; a relaxed config answers
         // 0 for every numeric pref, which would hand the sweep a zero threshold.

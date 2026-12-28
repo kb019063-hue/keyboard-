@@ -52,6 +52,19 @@ hard cases), so a case that passes here cannot be passing because the dictionary
 * The fourth pins the disabled-canonical exception at the boundary, where round 36's own test
   could only see the filter.
 
+## What the first CI run found
+
+The first run (5797 run, 3 failed, 131 skipped) failed the three cases that reach the real
+`autoCorrect` with a NullPointerException on `customAndUserWords` — the harness builds the predictor
+with Objenesis, which skips field initialisers, so the three vocabulary sets were `null` and the
+sweep's first membership test died. That is a harness fact, not a product one (`WordPredictor`'s
+field initialisers run on every real construction); `useShippedDictionary()` now sets
+`customAndUserWords`, `disabledWords` and `cachedMaxFreqForSize` explicitly, the way
+`AutoCorrectEndToEndTest` does.
+
+The split case (`infact `) passed in that run, which already says something: the two-word route
+never needed `autoCorrect`, because `SplitCorrections` answers before the sweep is asked.
+
 ## Seen, not changed
 
 * **The bar's chip is not covered here.** The chip is built in the prediction worker, which this
