@@ -1081,7 +1081,8 @@ class CleverKeysService : InputMethodService(),
             historyEffective = cfg.clipboardHistoryEffective,
             isPasswordField = bar.isInPasswordMode(),
             hasSuggestions = bar.hasSuggestions(),
-            isShowingMessage = bar.isShowingMessage()
+            isShowingMessage = bar.isShowingMessage(),
+            hasInlineAutofill = bar.isShowingInlineAutofill()
         )
         if (!allowed || clip == null) {
             bar.clearClipboardQuickPasteChip()

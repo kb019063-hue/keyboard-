@@ -284,11 +284,10 @@ class SuggestionBar : LinearLayout {
             notifyPlaceholderRowChange(wasWord)
             return
         }
-        if (currentSuggestions.isNotEmpty()) {
-            // Words own the row and the ends are already placed around them by
-            // rebindSuggestionViews; only the placeholder goes. Removing the ends here would
-            // take them off the word row that was just built (this list is called from
-            // notifyOccupancy AFTER the words are laid out).
+        if (currentSuggestions.isNotEmpty() || clipboardChipView != null || isInlineAutofillMode) {
+            // Words, the clipboard quick-paste chip, or inline autofill own the row; only the
+            // placeholder goes. Otherwise rebindPlaceholder() replaces the chip or strips its
+            // framing ends on the very frame notifyOccupancy() runs.
             detachPlaceholder()
             notifyPlaceholderRowChange(wasWord)
             return
@@ -1618,12 +1617,14 @@ class SuggestionBar : LinearLayout {
             typeface = Typeface.DEFAULT_BOLD
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
-            maxWidth = dpToPx(context, 220)
             gravity = Gravity.CENTER_VERTICAL
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            // Weight 1f with WRAP_CONTENT lets short clips stay snug while long clips shrink
+            // and ellipsize on narrow screens/large fonts without pushing `×` off the right edge.
             layoutParams = LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
             )
         }
 
@@ -1631,12 +1632,15 @@ class SuggestionBar : LinearLayout {
             setImageResource(R.drawable.ic_tool_close)
             imageTintList = android.content.res.ColorStateList.valueOf(secondaryInk)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
-            val pad = dpToPx(context, 4)
-            setPadding(pad, pad, pad, pad)
+            val pad = dpToPx(context, 6)
+            setPadding(pad, 0, pad, 0)
             contentDescription = context.getString(R.string.clipboard_quick_paste_dismiss)
             isClickable = true
             isFocusable = true
-            layoutParams = LayoutParams(dpToPx(context, 24), dpToPx(context, 24)).apply {
+            layoutParams = LayoutParams(
+                dpToPx(context, 28),
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ).apply {
                 marginStart = dpToPx(context, 2)
             }
             setOnClickListener {
@@ -1651,13 +1655,17 @@ class SuggestionBar : LinearLayout {
 
         val centerWrap = FrameLayout(context).apply {
             layoutParams = LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            val verticalMargin = dpToPx(context, 4)
             addView(
                 pill,
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     Gravity.CENTER
-                )
+                ).apply {
+                    topMargin = verticalMargin
+                    bottomMargin = verticalMargin
+                }
             )
         }
 
@@ -1687,6 +1695,9 @@ class SuggestionBar : LinearLayout {
      * Check if currently in password mode.
      */
     fun isInPasswordMode(): Boolean = isPasswordMode
+
+    /** Check if inline autofill suggestions are currently occupying the strip. */
+    fun isShowingInlineAutofill(): Boolean = isInlineAutofillMode
 
     /**
      * #39: Enable/disable swipe predictions in password mode.
