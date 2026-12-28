@@ -34,8 +34,8 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
      * The write queued by [scheduleSaveLastUsed], 500 ms after the last selection.
      *
      * Deliberately holds **no reference to this view**: the payload is snapshotted into
-     * [pendingSaveSet] / [pendingSavePrefs] when the debounce is armed. That is what makes it safe
-     * to leave queued across a detach — a `Runnable` closing over `this` would keep the whole
+     * [pendingSaveSet] / [pendingSavePrefs] on every selection (see [scheduleSaveLastUsed]). That is
+     * what makes it safe to leave queued across a detach — a `Runnable` closing over `this` would keep the whole
      * detached view (and its adapter and bitmaps) alive for half a second, which is the leak the
      * old View-scoped `postDelayed` avoided only by losing the write instead.
      */
@@ -313,19 +313,29 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
      * Debounced save - batches rapid emoji selections into single write
      */
     private fun scheduleSaveLastUsed() {
-        if (saveScheduled) return
-        saveScheduled = true
-        // NOT `postDelayed` on the View. A detached View's queue is discarded, and this pane is
+        // Snapshot the payload on EVERY selection, before the debounce guard below.
+        //
+        // The queued runnable holds no reference to this view (see [saveLastUsedRunnable]), so the
+        // payload captured here is the only thing it can write. Taking that snapshot only when the
+        // window was *armed* meant the write carried the state at arm time: tap 😀 then 😂 within
+        // 500 ms, stop, and the write at the deadline persisted `{😀}` while `lastUsed` held both —
+        // 😂 was in recents for the rest of the session and gone after the IME was restarted. The
+        // guard stays (one queued write per burst, still 500 ms after the first selection); what it
+        // must not do is freeze what that write contains.
+        //
+        // NOT `postDelayed` on the View: a detached View's queue is discarded, and this pane is
         // detached on every switch back to the keyboard — so tapping the grid's close button
-        // within the 500 ms window cancelled the write and the emoji the user had just used was
-        // never recorded in recents. A process-wide handler keeps the deadline alive past detach;
-        // the payload is snapshotted here so the runnable cannot hold the view alive.
+        // within the 500 ms window cancelled the write entirely. A process-wide handler keeps the
+        // deadline alive past detach.
         pendingSavePrefs = try {
             emojiSharedPreferences()
         } catch (_: Exception) {
             null
         }
         pendingSaveSet = lastUsed.map { (emoji, count) -> "$count-${emoji.kv().getString()}" }.toSet()
+
+        if (saveScheduled) return
+        saveScheduled = true
         if (pendingSavePrefs == null) {
             saveScheduled = false
             return

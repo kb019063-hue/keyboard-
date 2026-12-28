@@ -29,7 +29,7 @@ So: no CPU defect in the emoji search path. Recorded here so it is not "found" a
 *separate* observation was left standing, unshipped: `scheduleSaveLastUsed()` early-returns while a
 write is queued, so the queued payload is the state at *arm* time — a second selection inside the
 500 ms window is not in the queued snapshot. It only matters if a burst ends the session; it is a
-candidate for its own round, not a search defect.)
+candidate for its own round, not a search defect. Shipped as `EMOJI-RECENTS-WRITE-BURST-2026-12-17`.)
 
 ## The defect the audit did expose
 

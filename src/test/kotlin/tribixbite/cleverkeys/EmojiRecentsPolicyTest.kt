@@ -93,6 +93,35 @@ class EmojiRecentsPolicyTest {
         assertThat(source).doesNotContain("lastUsed.remove")
     }
 
+    @Test
+    fun theQueuedWriteCarriesTheLatestSelection() {
+        val source = readSource("emoji/EmojiGridView.kt")
+        val write = source.substringAfter("private fun scheduleSaveLastUsed()")
+            .substringBefore("\n    }")
+
+        // The payload is re-snapshotted on every selection, so both assignments have to come BEFORE
+        // the debounce guard: with the guard first, the queued runnable wrote whatever the first
+        // selection of the burst had left — tap two emojis inside the 500 ms window and stop, and
+        // only the first one reached disk.
+        val prefsAt = write.indexOf("pendingSavePrefs =")
+        val setAt = write.indexOf("pendingSaveSet =")
+        val guardAt = write.indexOf("if (saveScheduled) return")
+
+        assertThat(write).isNotEmpty()
+        assertThat(guardAt).isAtLeast(0)
+        assertThat(prefsAt).isAtLeast(0)
+        assertThat(setAt).isAtLeast(0)
+        assertThat(prefsAt).isLessThan(guardAt)
+        assertThat(setAt).isLessThan(guardAt)
+        // The payload is derived from the live history, not a copy taken elsewhere.
+        assertThat(write).contains("lastUsed.map")
+
+        // Still one write per burst, still on the process-wide handler (a View-scoped deadline is
+        // discarded on detach, which lost the write entirely).
+        assertThat(write.substringAfter("if (saveScheduled) return"))
+            .contains("MAIN_HANDLER.postDelayed(saveLastUsedRunnable, 500)")
+    }
+
     private val srcDir = File("src/main/kotlin/tribixbite/cleverkeys")
 
     private fun readSource(filename: String): String {
