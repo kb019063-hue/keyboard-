@@ -17,9 +17,10 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
 
     private var emojiArray: List<Emoji> = emptyList()
     private val lastUsed: MutableMap<Emoji, Int> = mutableMapOf()
-    // Use the actual cell's themed paint, including system font fallback. A grid is
-    // recreated on theme changes, so cached answers cannot outlive its typeface.
-    private val glyphPaint by lazy {
+    // Use the actual cell's themed paint, including system font fallback. Its typeface is the key
+    // glyph answers are memoised under (see EmojiGlyphAnswers), so a theme change gets answers for
+    // its own font rather than inheriting another's.
+    private val glyphPaint: android.graphics.Paint by lazy {
         EmojiView(ContextThemeWrapper(context, R.style.emojiGridButton)).paint
     }
     private val glyphSupport = mutableMapOf<Emoji, Boolean>()
@@ -311,10 +312,25 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
      */
     private fun isRenderable(emoji: Emoji): Boolean {
         glyphSupport[emoji]?.let { return it }
+        val text = emoji.kv().getString()
+        // Glyph answers are a property of the font and of EmojiCompat's state, not of this view: a
+        // grid is rebuilt on every pane open, so answering from this view alone re-probed the whole
+        // shown group (and every search hit) on the main thread each time. `EmojiGlyphAnswers` is
+        // keyed by the typeface and voided whenever EmojiCompat's state changes, so a stale answer
+        // — a hidden emoji it can now draw, or a blank tile it cannot — cannot survive the font.
+        val answerState = EmojiCompatGlyphs.loadState()
+        val typeface = glyphPaint.typeface
+        EmojiGlyphAnswers.get(typeface, text, answerState)?.let {
+            glyphSupport[emoji] = it
+            return it
+        }
         val renderable = EmojiGlyphSupport.hasDisplayGlyph(
-            emoji.kv().getString(), emoji in textEmoticons
+            text, emoji in textEmoticons
         ) { glyphPaint.hasGlyph(it) || EmojiCompatGlyphs.supports(it) }
-        if (!EmojiCompatGlyphs.isLoading()) glyphSupport[emoji] = renderable
+        if (!EmojiCompatGlyphs.isLoading()) {
+            glyphSupport[emoji] = renderable
+            EmojiGlyphAnswers.put(typeface, text, answerState, renderable)
+        }
         return renderable
     }
 
@@ -638,8 +654,22 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
 
 /** EmojiCompat's view of a sequence, when it is configured and loaded (#181). */
 internal object EmojiCompatGlyphs {
+
+    /** No EmojiCompat instance at all: a state of its own, never one of the platform's values. */
+    private const val NOT_CONFIGURED = -1
+
     fun isLoading(): Boolean =
         EmojiCompat.isConfigured() && EmojiCompat.get().loadState == EmojiCompat.LOAD_STATE_LOADING
+
+    /**
+     * The state answers are stamped with (see [GlyphAnswerCache]).
+     *
+     * A transition — downloadable font arrived, or failed — changes which emoji are drawable, and
+     * every memoised answer computed under the previous state must be dropped. Keying on this value
+     * does that without any caller having to remember to clear anything.
+     */
+    fun loadState(): Int =
+        if (EmojiCompat.isConfigured()) EmojiCompat.get().loadState else NOT_CONFIGURED
 
     fun supports(text: String): Boolean {
         if (!EmojiCompat.isConfigured()) return false
@@ -647,6 +677,28 @@ internal object EmojiCompatGlyphs {
         if (compat.loadState != EmojiCompat.LOAD_STATE_SUCCEEDED) return false
         // Int.MAX_VALUE: any emoji version EmojiCompat's metadata knows is acceptable.
         return compat.getEmojiMatch(text, Int.MAX_VALUE) == EmojiCompat.EMOJI_SUPPORTED
+    }
+}
+
+/**
+ * Process-wide glyph answers, shared by every grid the pane builds.
+ *
+ * Each grid still keeps its own [EmojiGridView.glyphSupport] map (a per-view hit is a plain map
+ * lookup), but a miss now falls back to this memo instead of re-probing the font: the answers depend
+ * on the typeface the cells render with and on EmojiCompat's state, both of which
+ * [GlyphAnswerCache] keys on, so surviving the view that produced them is safe.
+ */
+internal object EmojiGlyphAnswers {
+
+    private val cache = GlyphAnswerCache<android.graphics.Typeface>()
+
+    /** Null typeface (the paint's default font) is not a stable key: answer from the probe instead. */
+    fun get(typeface: android.graphics.Typeface?, text: String, state: Int): Boolean? =
+        typeface?.let { cache.get(it, text, state) }
+
+    fun put(typeface: android.graphics.Typeface?, text: String, state: Int, answer: Boolean) {
+        if (typeface == null) return
+        cache.put(typeface, text, state, answer)
     }
 }
 

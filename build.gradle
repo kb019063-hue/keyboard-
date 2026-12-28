@@ -1546,6 +1546,9 @@ tasks.register('runPureTests', JavaExec) {
     // becomes drawable when EmojiCompat's font settles cannot leave it up over a populated grid.
     // 2026-12-17: the manager's own clears of the search field no longer repopulate the grid
     // through the typing watcher (twice per clear-button tap, once per close, once per chip tap).
+    // 2026-12-17: glyph answers outlive the grid that probed them - keyed by typeface and by
+    // EmojiCompat's state, so a font change voids the whole memo instead of going stale.
+    'tribixbite.cleverkeys.GlyphAnswerCacheTest',
     'tribixbite.cleverkeys.EmojiSearchSilentClearDriftTest',
     'tribixbite.cleverkeys.EmojiEmptyStatePolicyTest',
     'tribixbite.cleverkeys.EmojiTablePrewarmDriftTest',
