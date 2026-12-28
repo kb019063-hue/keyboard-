@@ -114,10 +114,10 @@ class GifGridManager(
      * Audit E-5: fired on the MAIN thread every time an async search (or category) load actually
      * lands, with the query it belongs to and the size of the result set behind it (a category's
      * total, a search's hit count — never the current page's size). The "No results" indicator
-     * must key off this — reading [getResultCount] synchronously after [search] returns the
-     * PREVIOUS list's size (search debounces and queries on IO), so the indicator was always one
-     * query stale and effectively never showed. See [GifEmptyStatePolicy] for why the category
-     * landings had to report too.
+     * must key off this: asking the grid for its count synchronously after [search] returns (search
+     * debounces, then queries on IO) reads the PREVIOUS list, so the indicator was always one query
+     * stale and effectively never showed. See [GifEmptyStatePolicy] for why the category landings
+     * had to report too, and for what the count is allowed to be.
      */
     var onResultsChanged: ((query: String, count: Int) -> Unit)? = null
 
@@ -231,8 +231,11 @@ class GifGridManager(
                 // notifies adapter/pagination itself.
                 currentPage = 0
                 loadDefaultView(loadGate.begin())
-                // Audit E-5: report the landed result count for THIS query (main thread here).
-                onResultsChanged?.invoke(query, gifList.size)
+                // No report here: loadDefaultView reports through loadCategory's landing(s), which
+                // are gate-checked. This extra call was the one report NOT made by a landing — it
+                // ran even when the gate had rejected those paints, i.e. it could describe a view
+                // that was no longer on screen, and it passed the page's size rather than the
+                // view's (see the search landing below and GifEmptyStatePolicy).
             } else {
                 delay(SEARCH_DEBOUNCE_MS) // cancelled by the next keystroke
                 // A search supersedes a load already inside the database, so it takes the gate
@@ -249,15 +252,26 @@ class GifGridManager(
                     adapter.notifyDataSetChanged()
                     recyclerView.scrollToPosition(0)
                     notifyPagination()
-                    // Audit E-5: report the landed result count for THIS query (main thread here).
-                    onResultsChanged?.invoke(query, gifList.size)
+                    // Audit E-5: report the size of THIS query's result set (main thread here).
+                    // `total`, not `gifList.size`: the two differ whenever the hits span more than
+                    // one page, and the count is documented as the view's size, never the page's —
+                    // the same number `paging` was just given.
+                    onResultsChanged?.invoke(query, total)
                 }
             }
         }
     }
 
-    /** Current result count on this page. */
-    fun getResultCount(): Int = gifList.size
+    /*
+     * TOMBSTONE (2026-12-17): `fun getResultCount(): Int = gifList.size` ("Current result count on
+     * this page") lived here. Nothing called it — production or test — and it could not have helped
+     * anyone who did: it returns the list the adapter is showing, so a caller asking right after
+     * [search] returns (before the debounced query lands) reads the PREVIOUS view's count, which is
+     * exactly the mistake that made the "No GIFs found" indicator permanently stale (audit E-5).
+     * The name invited that call. The landed, gate-checked count arrives through
+     * [onResultsChanged]; a view's size for paging lives in [GifPagingState.total]. Do not restore
+     * an accessor that answers "how many are there" from the list on screen.
+     */
 
     /**
      * The category actually on screen.
