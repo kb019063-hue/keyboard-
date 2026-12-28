@@ -177,6 +177,8 @@ class KeyEventReceiverBridge(
         return receiver?.isEmojiPaneOpen() ?: false
     }
 
+    override fun isInSpecialLayout(): Boolean = receiver?.isInSpecialLayout() ?: false
+
     override fun appendToEmojiSearch(text: String) {
         receiver?.appendToEmojiSearch(text)
     }

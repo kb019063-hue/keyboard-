@@ -72,6 +72,7 @@ class ApostropheAutoSwitchPolicyTest {
     fun wiredThroughHandlerReceiverAndConfigDefaults() {
         val handler = File("src/main/kotlin/tribixbite/cleverkeys/KeyEventHandler.kt").readText()
         val receiver = File("src/main/kotlin/tribixbite/cleverkeys/KeyboardReceiver.kt").readText()
+        val bridge = File("src/main/kotlin/tribixbite/cleverkeys/wiring/KeyEventReceiverBridge.kt").readText()
         val config = File("src/main/kotlin/tribixbite/cleverkeys/Config.kt").readText()
         val settingsDefaults = File("src/main/kotlin/tribixbite/cleverkeys/backup/SettingsDefaults.kt").readText()
         val resetPolicy = File("src/main/kotlin/tribixbite/cleverkeys/ui/settings/SettingsResetPolicy.kt").readText()
@@ -79,6 +80,7 @@ class ApostropheAutoSwitchPolicyTest {
         assertThat(handler).contains("ApostropheAutoSwitchPolicy.shouldSwitchToText(")
         assertThat(handler).contains("recv.handle_event_key(KeyValue.Event.SWITCH_TEXT)")
         assertThat(receiver).contains("override fun isInSpecialLayout(): Boolean = layoutManager.getCurrentSpecialLayout() != null")
+        assertThat(bridge).contains("override fun isInSpecialLayout(): Boolean = receiver?.isInSpecialLayout() ?: false")
         assertThat(config).contains("const val AUTO_SWITCH_AFTER_APOSTROPHE = true")
         assertThat(settingsDefaults).contains("\"auto_switch_after_apostrophe\"")
         assertThat(resetPolicy).contains("put(\"auto_switch_after_apostrophe\"")
