@@ -1874,6 +1874,9 @@ tasks.register('runMockTests', JavaExec) {
     // Round 32: the dictionary-resident misspellings were no longer committable (round 28) but
     // were still OFFERED by the strip. Real predictor, real dictionary and prefix index.
     'tribixbite.cleverkeys.autocorrect.PredictionMisspellingFilterTest',
+    // Round 33: "lets" is a verb; the contraction alias map replaced it at every boundary. Real
+    // dictionary + the real alias merge, with the shipped pairing/non-paired assets as evidence.
+    'tribixbite.cleverkeys.autocorrect.ContractionRealWordTest',
     // 2026-10-11 Pixel report: the bar highlighted `Hello` for `Helo`, space committed `Help`.
     // Real 98k dictionary: the highlighted bar entry is exactly what space commits.
     'tribixbite.cleverkeys.autocorrect.SpaceCommitPreviewTest',
