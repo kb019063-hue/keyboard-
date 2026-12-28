@@ -212,6 +212,7 @@ class ClipboardManager(
      */
     private var lastBulkFeedback: CharSequence? = null
     private var bulkDialog: android.app.AlertDialog? = null
+    private var filterDialog: android.app.AlertDialog? = null
 
     // Selection mode (2026-10-07). The selection itself lives in this service-scoped holder so
     // it survives pane/view recreation, rotation, keyboard hide and field/app switches; every
@@ -534,7 +535,8 @@ class ClipboardManager(
         // Deletion feedback belongs to the previous tab's confirmed snapshot.
         clearBulkFeedback()
 
-        // Cancel any in-progress edit or tag panel when switching tabs
+        // Cancel any in-progress edit, tag panel, or filter dialog when switching tabs
+        dismissFilterDialog()
         exitEditMode()
         if (tagMode) hideTagPanel()
         // A selection holds one tab's row ids; it (and any open confirmation) ends here.
@@ -731,6 +733,7 @@ class ClipboardManager(
         // pane it belongs to. IME dialogs never take window focus (ImeDialogWindowPolicy), so
         // showing or tapping one does not itself reach this path.
         dismissPendingDialog()
+        dismissFilterDialog()
         // A swiped row is deleted now: its undo offer cannot outlive the pane that showed it.
         commitPendingDeletion(ClipboardPendingDeletion.CommitReason.PANE_HIDDEN)
         searchMode = false
@@ -1086,8 +1089,16 @@ class ClipboardManager(
         ClipboardTab.TODOS -> config.clipboard_todo_enabled
     }
 
-    /** Whether a selection dialog may open now (one at a time, never during edit or tags). */
-    private fun canOpenSelectionDialog(): Boolean = !tagMode && !isInEditMode() && bulkDialog == null
+    /** Dismiss an open filter dialog so it never outlives the pane or tab it belongs to. */
+    private fun dismissFilterDialog() {
+        val dialog = filterDialog ?: return
+        filterDialog = null
+        dialog.dismiss()
+    }
+
+    /** Whether a selection dialog may open now (one at a time, never during edit, tags, or filter). */
+    private fun canOpenSelectionDialog(): Boolean =
+        !tagMode && !isInEditMode() && bulkDialog == null && filterDialog == null
 
     /**
      * Show [dialog] over the keyboard as THE pending selection dialog. Every selection dialog
@@ -1402,6 +1413,7 @@ class ClipboardManager(
     // lacks the AppCompat switchStyle and crashes at first measure in this context.
     @android.annotation.SuppressLint("UseSwitchCompatOrMaterialCode")
     fun showFilterDialog(anchorView: View) {
+        if (filterDialog != null || bulkDialog != null) return
         val themedContext = ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault_Dialog)
         val historyView = clipboardHistoryView ?: return
         val tab = currentTab
@@ -1564,6 +1576,10 @@ class ClipboardManager(
 
         // ─── Clear button — clears ALL filters ───
         dialogView.findViewById<View>(R.id.date_filter_clear).setOnClickListener {
+            if (clipboardHistoryView !== historyView || currentTab != tab) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
             historyView.clearAllFilters()
             updateFilterIconTint()
             dialog.dismiss()
@@ -1576,6 +1592,10 @@ class ClipboardManager(
 
         // ─── Apply button — reads all sections ───
         applyButton.setOnClickListener {
+            if (clipboardHistoryView !== historyView || currentTab != tab) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
             historyView.setSizeFilter(sizePresets[sizeMin.selectedItemPosition], maximumBytes())
             // Private-only filter (#156 — all tabs)
             historyView.setPrivateOnlyFilter(privateOnlySwitch.isChecked)
@@ -1613,6 +1633,8 @@ class ClipboardManager(
             dialog.dismiss()
         }
 
+        filterDialog = dialog
+        dialog.setOnDismissListener { if (filterDialog === dialog) filterDialog = null }
         Utils.show_dialog_on_ime(dialog, anchorView.windowToken)
     }
 
@@ -1804,6 +1826,7 @@ class ClipboardManager(
         hideTagPanelSilent()
         // The pane is rebuilt under the new theme; the selection (service-scoped) is kept.
         dismissPendingDialog()
+        dismissFilterDialog()
         selectButton = null
         resultSummary = null
         bulkFeedback = null
@@ -1900,6 +1923,7 @@ class ClipboardManager(
         regexToggle = null
         // Theme changes call this too: views go, the service-scoped selection stays.
         dismissPendingDialog()
+        dismissFilterDialog()
         selectButton = null
         resultSummary = null
         bulkFeedback = null
