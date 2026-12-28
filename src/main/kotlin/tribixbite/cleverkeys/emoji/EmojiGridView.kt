@@ -157,6 +157,18 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
     }
 
     /** Whether anything has been used yet — recents is only a real group once it is. */
+    /**
+     * Fired from [populate] — the one place the grid's contents change — with the query the landing
+     * belongs to (null for a category) and how many cells it left.
+     *
+     * The pane's "No emoji found" message used to be decided once, by `EmojiSearchManager` from the
+     * count a keystroke got back. The grid then re-filters itself when EmojiCompat's font settles
+     * ([refilter]), so a query whose matches were not drawable *yet* showed the message and then
+     * populated behind it — a "no results" that outlives the results. Reporting every landing is
+     * what lets the rule in [EmojiEmptyStatePolicy] be re-answered at each one.
+     */
+    var onResultsChanged: ((query: String?, count: Int) -> Unit)? = null
+
     fun hasRecentEmojis(): Boolean = lastUsed.isNotEmpty()
 
     /**
@@ -278,6 +290,10 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         // "grinning" over a completely different emoji for the rest of its 2 s).
         dismissTooltip()
         emojiArray = list
+        // Report every landing, including the EmojiCompat re-filter and the first population (which
+        // returns below after creating the adapter). `shownQuery` is set by the caller before it
+        // gets here, and is null for a category.
+        onResultsChanged?.invoke(shownQuery, emojiArray.size)
         val existing = adapter as? EmojiViewAdapter
         if (existing == null) {
             adapter = EmojiViewAdapter(context, emojiArray, currentCellMetrics)
