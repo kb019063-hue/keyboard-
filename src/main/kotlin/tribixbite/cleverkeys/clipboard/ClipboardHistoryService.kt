@@ -383,6 +383,9 @@ class ClipboardHistoryService private constructor(ctx: Context) {
         if (removedPath != null && !_database.isMediaPathReferenced(removedPath)) {
             _mediaManager.deleteMedia(removedPath)
         }
+        if (_quickPasteState.clearIfMatches(clip)) {
+            _quickPasteListener?.invoke()
+        }
         _listener?.on_clipboard_history_change()
     }
 
@@ -526,8 +529,13 @@ class ClipboardHistoryService private constructor(ctx: Context) {
 
         if (added) {
             applyHistoryLimits(config)
-            if (!isPrivate) {
+            // Guard against #156 sticky-privacy merge: if the text was already private in the DB,
+            // addClipboardEntry keeps is_private = 1 even when this capture had isPrivate = false.
+            val storedPrivate = isPrivate || _database.isActiveHistoryEntryPrivate(processed.trim())
+            if (!storedPrivate) {
                 _quickPasteState.record(processed, System.currentTimeMillis(), isPrivate = false)
+                _quickPasteListener?.invoke()
+            } else if (_quickPasteState.clearIfMatches(processed)) {
                 _quickPasteListener?.invoke()
             }
             _listener?.on_clipboard_history_change()
@@ -670,6 +678,11 @@ class ClipboardHistoryService private constructor(ctx: Context) {
         _database.deleteSnapshot(snapshot).map { (count, paths) ->
             for (path in paths) {
                 if (!_database.isMediaPathReferenced(path)) _mediaManager.deleteMedia(path)
+            }
+            if (snapshot.tab == ClipboardTab.HISTORY &&
+                snapshot.entries.any { _quickPasteState.clearIfMatches(it.content) }
+            ) {
+                _quickPasteListener?.invoke()
             }
             count
         }
