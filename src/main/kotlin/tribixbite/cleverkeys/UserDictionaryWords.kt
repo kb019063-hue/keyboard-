@@ -30,7 +30,6 @@ object UserDictionaryWords {
     private const val TAG = "UserDictionaryWords"
 
     private val snapshotCache = UserDictionarySnapshotCache()
-    private val shortcutCache = UserDictionaryShortcutCache()
 
     /**
      * Frequency used when the provider omits the column. Matches what the tap path has always
@@ -90,82 +89,12 @@ object UserDictionaryWords {
             UserDictionarySnapshot.of(read(context, lang))
         }
 
-    /**
-     * The provider's text-expansion shortcut rows (`SHORTCUT` -> `WORD`) for [language], using
-     * the exact same locale filter as [read]. Empty when the provider is unavailable, lacks the
-     * `SHORTCUT` column, or fails.
-     */
-    fun readShortcuts(context: Context, language: String): List<ShortcutEntry> {
-        val rows = ArrayList<ShortcutEntry>()
-        try {
-            val localeFilter = if (language == "en") {
-                "(${UserDictionary.Words.LOCALE} = ? OR ${UserDictionary.Words.LOCALE} LIKE ? " +
-                    "OR ${UserDictionary.Words.LOCALE} IS NULL)"
-            } else {
-                "(${UserDictionary.Words.LOCALE} = ? OR ${UserDictionary.Words.LOCALE} LIKE ?)"
-            }
-            val selection = "$localeFilter AND ${UserDictionary.Words.SHORTCUT} IS NOT NULL " +
-                "AND ${UserDictionary.Words.SHORTCUT} != ''"
-            val selectionArgs = arrayOf(language, "$language%")
-
-            val cursor = context.contentResolver.query(
-                UserDictionary.Words.CONTENT_URI,
-                arrayOf(
-                    UserDictionary.Words.WORD,
-                    UserDictionary.Words.FREQUENCY,
-                    UserDictionary.Words.SHORTCUT
-                ),
-                selection,
-                selectionArgs,
-                null
-            )
-            cursor?.use {
-                val wordIndex = it.getColumnIndex(UserDictionary.Words.WORD)
-                val freqIndex = it.getColumnIndex(UserDictionary.Words.FREQUENCY)
-                val shortcutIndex = it.getColumnIndex(UserDictionary.Words.SHORTCUT)
-                if (wordIndex < 0 || shortcutIndex < 0) return@use
-                while (it.moveToNext()) {
-                    val word = it.getString(wordIndex)?.trim() ?: continue
-                    val shortcut = it.getString(shortcutIndex)?.trim() ?: continue
-                    if (word.isEmpty() || shortcut.isEmpty()) continue
-                    val freq = if (freqIndex >= 0) it.getInt(freqIndex) else DEFAULT_FREQUENCY
-                    rows.add(ShortcutEntry(shortcut = shortcut, expansion = word, frequency = freq))
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to read user dictionary shortcuts for '$language'", e)
-            return emptyList()
-        }
-        return rows
-    }
-
-    /**
-     * [readShortcuts] indexed into a [ShortcutTable], reused through the observer-gated cache.
-     */
-    fun shortcuts(context: Context, language: String): ShortcutTable =
-        shortcutCache.shortcuts(language) { lang ->
-            ShortcutTable.of(readShortcuts(context, lang))
-        }
-
-    /** Cached [ShortcutTable] for [language] without touching the provider, or `null` on miss. */
-    internal fun cachedShortcuts(language: String): ShortcutTable? =
-        shortcutCache.cachedOrNull(language)
-
     /** Provider-wide invalidation signal; called before an observer reloads its local cache. */
-    internal fun onProviderChanged() {
-        snapshotCache.providerChanged()
-        shortcutCache.providerChanged()
-    }
+    internal fun onProviderChanged() = snapshotCache.providerChanged()
 
     /** Enables snapshot reuse only after a real observer has been registered. */
-    internal fun onObserverStarted() {
-        snapshotCache.observerStarted()
-        shortcutCache.observerStarted()
-    }
+    internal fun onObserverStarted() = snapshotCache.observerStarted()
 
     /** Disables and drops snapshot reuse when the final observer is gone. */
-    internal fun onObserverStopped() {
-        snapshotCache.observerStopped()
-        shortcutCache.observerStopped()
-    }
+    internal fun onObserverStopped() = snapshotCache.observerStopped()
 }

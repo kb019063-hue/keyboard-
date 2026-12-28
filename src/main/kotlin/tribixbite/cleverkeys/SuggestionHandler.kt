@@ -548,21 +548,6 @@ class SuggestionHandler(
     @Volatile
     private var specialPromptActive = false
 
-    // Personal-dictionary text-expansion shortcut currently offered for a non-letter trigger
-    // (e.g. "@@" -> "me@example.com"). Alphabetic triggers replace via normal word tracking.
-    private var activeShortcutTrigger: String? = null
-    private var activeShortcutExpansion: String? = null
-
-    private fun clearActiveShortcut() {
-        activeShortcutTrigger = null
-        activeShortcutExpansion = null
-    }
-
-    private fun lookupUserShortcut(token: String?): ShortcutEntry? {
-        if (token.isNullOrEmpty() || isPasswordMode) return null
-        return UserDictionaryWords.shortcuts(context, config.primary_language).match(token)
-    }
-
     // Password mode tracking
     private var isPasswordMode = false
 
@@ -1497,9 +1482,6 @@ class SuggestionHandler(
         // Null/empty check
         if (word.isNullOrBlank()) return null
         noteNotATypedLetter()
-        val shortcutTrigger = activeShortcutTrigger
-        val shortcutExpansion = activeShortcutExpansion
-        clearActiveShortcut()
 
         // A suggestion tap supersedes an undoable "Added …" confirmation (none can be on screen
         // while a chip is tappable, but a programmatic selection must not leave one armed).
@@ -1664,14 +1646,6 @@ class SuggestionHandler(
                 // (b) never inject a leading space (it would corrupt the value).
                 val syncSuppressedField = !contextTracker.shouldSyncForInputType(editorInfo)
 
-                val isShortcutExpansion = isManualSelection &&
-                    !inTermuxApp &&
-                    !isPasswordMode &&
-                    !SuggestionBar.isPasswordField(editorInfo) &&
-                    shortcutTrigger != null &&
-                    shortcutExpansion != null &&
-                    processedWord == shortcutExpansion
-
                 // Next-word call-site 3 (audit §4.4): a NEXT_WORD candidate that
                 // was APPENDED after swipe alternates must append after the
                 // auto-inserted word — clearing the tracking here prevents the
@@ -1703,8 +1677,7 @@ class SuggestionHandler(
                 // CRITICAL: If we just auto-inserted a word from a swipe, delete it for replacement
                 // This allows user to tap a different prediction instead of appending
                 // Only delete if the last commit was from a swipe (not from other sources)
-                if (!isShortcutExpansion &&
-                    !contextTracker.getLastAutoInsertedWord().isNullOrEmpty() &&
+                if (!contextTracker.getLastAutoInsertedWord().isNullOrEmpty() &&
                     contextTracker.getLastCommitSource() == PredictionSource.SWIPE
                 ) {
                     vlog { "REPLACE: Deleting auto-inserted word: '${contextTracker.getLastAutoInsertedWord()}'" }
@@ -1800,23 +1773,13 @@ class SuggestionHandler(
                 // v1.2.6: Also handles cursor mid-word - need to delete BOTH prefix AND suffix
                 // #78: Fall back to scanning the editor when ContextTracker has no composing-region
                 // info (Termux/Fennec address bar/Google Keep commit chars without composing-text).
-                else if (!isSwipeAutoInsert || isShortcutExpansion) {
-                    var shortcutPrefixDelete: Int? = null
-                    if (isShortcutExpansion && shortcutTrigger != null) {
-                        val beforeTrigger = editorTextBeforeCursor(inputConnection, shortcutTrigger.length + 1)
-                        if (!ShortcutMatcher.verifyTriggerBeforeCursor(beforeTrigger, shortcutTrigger)) {
-                            vlog { "SHORTCUT: trigger '$shortcutTrigger' no longer before cursor; refusing" }
-                            return null
-                        }
-                        shortcutPrefixDelete = shortcutTrigger.length
-                    } else {
-                        // v1.2.6 FIX: Do immediate cursor sync to get accurate prefix/suffix
-                        // The debounced sync may not have completed yet
-                        // v1.2.7: CRITICAL - Clear expectingSelectionUpdate flag first!
-                        // If a previous deletion set this flag and onUpdateSelection hasn't fired yet,
-                        // the sync would be skipped, causing suffix deletion to fail (e.g., "ca|n't" → "canteen n't")
-                        contextTracker.expectingSelectionUpdate = false
-                    }
+                else if (!isSwipeAutoInsert) {
+                    // v1.2.6 FIX: Do immediate cursor sync to get accurate prefix/suffix
+                    // The debounced sync may not have completed yet
+                    // v1.2.7: CRITICAL - Clear expectingSelectionUpdate flag first!
+                    // If a previous deletion set this flag and onUpdateSelection hasn't fired yet,
+                    // the sync would be skipped, causing suffix deletion to fail (e.g., "ca|n't" → "canteen n't")
+                    contextTracker.expectingSelectionUpdate = false
                     // A terminal-style editor exposes no readable text buffer (syncing against
                     // it reads "" and zeroes the word) and the app can change the line without the
                     // IME seeing it: Termux's toolbar TAB completed `ec` to `echo `, its toolbar
@@ -1825,9 +1788,7 @@ class SuggestionHandler(
                     // word, so a tap only APPENDS what follows the tracked word, and a suggestion
                     // that would need a deletion is refused ([TerminalSuggestionPolicy]). The bar
                     // offers extensions only, so a refusal means the word changed under the chip.
-                    if (shortcutPrefixDelete != null) {
-                        // Non-letter shortcut trigger already verified above.
-                    } else if (inTermuxApp) {
+                    if (inTermuxApp) {
                         val trackedWord = contextTracker.getCurrentWord()
                         when (val plan = TerminalSuggestionPolicy.planTap(trackedWord, processedWord)) {
                             is TerminalSuggestionPolicy.TapPlan.Append -> {
@@ -1847,10 +1808,10 @@ class SuggestionHandler(
                         )
                     }
 
-                    var (prefixDelete, suffixDelete) = when {
-                        shortcutPrefixDelete != null -> shortcutPrefixDelete to 0
-                        inTermuxApp -> 0 to 0
-                        else -> contextTracker.getCharsToDeleteForPrediction()
+                    var (prefixDelete, suffixDelete) = if (inTermuxApp) {
+                        0 to 0
+                    } else {
+                        contextTracker.getCharsToDeleteForPrediction()
                     }
 
                     // #78 fallback: when ContextTracker reports 0 length, scan the editor
@@ -3376,7 +3337,6 @@ class SuggestionHandler(
         // decided where the letter is appended below. Everything that is not a letter says so
         // here, before any early return (TypedLetterEcho).
         if (text.length != 1 || !text[0].isLetter()) noteNotATypedLetter()
-        clearActiveShortcut()
         wordEditReceipt = null
         // Any typing dismisses an undoable "Added …" confirmation — BEFORE the prediction update
         // below, which a showing bar message would otherwise swallow.
@@ -3670,10 +3630,7 @@ class SuggestionHandler(
                     if (text == " " && !stemUnmerged && swipeOffer == null && !isTerminalEditor(editorInfo)) {
                         val wordPredictor = predictionCoordinator.getWordPredictor()
                         val dictionaryManager = predictionCoordinator.getDictionaryManager()
-                        val isShortcutTrigger =
-                            UserDictionaryWords.cachedShortcuts(config.primary_language)
-                                ?.match(completedWord) != null
-                        val shouldPrompt = !isShortcutTrigger && AutocorrectContextGuard.shouldOfferAddToDictionary(
+                        val shouldPrompt = AutocorrectContextGuard.shouldOfferAddToDictionary(
                             token = completedWord,
                             inNonProseToken = inNonProseToken,
                             /**
@@ -3752,34 +3709,6 @@ class SuggestionHandler(
                     showSwipePreferenceOffer(offerNow)
                 } else if (text == " ") {
                     maybeShowNextWordPredictions(editorInfo)
-                } else if (
-                    !text[0].isWhitespace() &&
-                    !isPasswordMode &&
-                    !SuggestionBar.isPasswordField(editorInfo) &&
-                    !isTerminalEditor(editorInfo) &&
-                    !specialPromptActive
-                ) {
-                    val trailingToken = ShortcutMatcher.extractTrailingToken(
-                        editorTextBeforeCursor(ic, ShortcutMatcher.MAX_SHORTCUT_LENGTH + 2)
-                    )
-                    if (trailingToken != null) {
-                        predictionTasks.cancelAndSubmit {
-                            val entry = lookupUserShortcut(trailingToken) ?: return@cancelAndSubmit
-                            if (Thread.currentThread().isInterrupted) return@cancelAndSubmit
-                            mainHandler.post {
-                                if (specialPromptActive || contextTracker.getCurrentWordLength() > 0) return@post
-                                val liveBefore = editorTextBeforeCursor(ic, trailingToken.length + 1)
-                                if (!ShortcutMatcher.verifyTriggerBeforeCursor(liveBefore, trailingToken)) return@post
-                                activeShortcutTrigger = trailingToken
-                                activeShortcutExpansion = entry.expansion
-                                suggestionBar?.setSuggestionsWithScores(
-                                    listOf(entry.expansion),
-                                    listOf(ShortcutMatcher.SHORTCUT_SCORE_FLOOR),
-                                    listOf(SuggestionMeta(SuggestionOrigin.DICTIONARY_PREFIX))
-                                )
-                            }
-                        }
-                    }
                 }
             }
             text.length > 1 -> {
@@ -3801,7 +3730,6 @@ class SuggestionHandler(
      */
     fun handleBackspace(ic: InputConnection? = null, editorInfo: EditorInfo? = null) {
         noteNotATypedLetter()
-        clearActiveShortcut()
         wordEditReceipt = null
         suggestionBar?.dismissUndoableMessage()
 
@@ -4119,31 +4047,10 @@ class SuggestionHandler(
                     finalMetas = mergedMetas
                 }
 
-                val shortcutMatch = if (
-                    !inTerminal &&
-                    !isPasswordMode &&
-                    !SuggestionBar.isPasswordField(editorInfo)
-                ) {
-                    lookupUserShortcut(partial)
-                } else {
-                    null
-                }
-                val (mergedBarWords, mergedBarScores, mergedBarMetas) = if (shortcutMatch != null) {
-                    ShortcutMatcher.insertExpansion(
-                        finalWords,
-                        finalScores,
-                        finalMetas,
-                        shortcutMatch,
-                        SuggestionMeta(SuggestionOrigin.DICTIONARY_PREFIX)
-                    )
-                } else {
-                    Triple(finalWords, finalScores, finalMetas)
-                }
-
                 // Terminal-style editors: a tap there only appends what follows the tracked word
                 // (it cannot verify the line — [TerminalSuggestionPolicy]), so offer only words
                 // that extend it, spelled as the tap will leave them.
-                val barRows = TerminalSuggestionPolicy.BarRows(mergedBarWords, mergedBarScores, mergedBarMetas).let {
+                val barRows = TerminalSuggestionPolicy.BarRows(finalWords, finalScores, finalMetas).let {
                     if (inTerminal) TerminalSuggestionPolicy.restrictBar(partial, it) else it
                 }
 

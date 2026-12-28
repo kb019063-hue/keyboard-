@@ -1730,7 +1730,6 @@ tasks.register('runMockTests', JavaExec) {
     // 2026-10-08 audit: per-process dictionary-availability cache, invalidated by pack import/delete.
     'tribixbite.cleverkeys.LanguageAvailabilityCacheTest',
     'tribixbite.cleverkeys.UserDictionaryLocaleFilterTest',
-    'tribixbite.cleverkeys.UserDictionaryShortcutsTest',
     'tribixbite.cleverkeys.MLDataCollectionToggleTest',
     // v2.0 learning-consent migration (2026-09-24): fresh installs default learning OFF,
     // upgrades are seeded ON; selection history (the one store whose pre-2.0 writes
