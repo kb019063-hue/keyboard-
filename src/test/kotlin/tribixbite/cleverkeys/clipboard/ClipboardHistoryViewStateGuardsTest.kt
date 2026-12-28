@@ -363,6 +363,48 @@ class ClipboardHistoryViewStateGuardsTest {
     }
 
     @Test
+    fun tabSwitchResetsPageToFirstSoNewTabNeverOpensMidList() {
+        val historyRows = (0 until 250).map { ClipboardEntry("hist-$it", it.toLong(), rowId = it.toLong()) }
+        val pinnedRows = (0 until 150).map { ClipboardEntry("pin-$it", it.toLong(), rowId = it.toLong()) }
+        var lastPagination = Triple(false, 0, 0)
+        buildReadyView(historyRows)
+        view.setOnPaginationChangeListener { needs, page, total ->
+            lastPagination = Triple(needs, page, total)
+        }
+        view.nextPage()
+        assertThat(view.hasPreviousPage()).isTrue()
+
+        view.setTab(ClipboardTab.PINNED)
+        view.acceptLoadedHistory(pinnedRows, ClipboardTab.PINNED)
+
+        assertThat(view.hasPreviousPage()).isFalse()
+        assertThat(lastPagination).isEqualTo(Triple(true, 1, 2))
+        @Suppress("UNCHECKED_CAST")
+        val shown = view.getField("paginatedHistory") as List<ClipboardEntry>
+        assertThat(shown.first().content).isEqualTo("pin-0")
+    }
+
+    @Test
+    fun tabSwitchClearsPreviousTabRowsBeforeAsyncLoadFinishes() {
+        val historyRows = listOf(ClipboardEntry("secret-hist", 1L, rowId = 1L))
+        var lastPagination: Triple<Boolean, Int, Int>? = null
+        buildReadyView(historyRows)
+        view.setOnPaginationChangeListener { needs, page, total ->
+            lastPagination = Triple(needs, page, total)
+        }
+
+        view.setTab(ClipboardTab.PINNED)
+
+        @Suppress("UNCHECKED_CAST")
+        assertThat(view.getField("paginatedHistory") as List<ClipboardEntry>).isEmpty()
+        assertThat(lastPagination).isEqualTo(Triple(false, 1, 1))
+        // Tapping/deleting while the new tab is still loading must not act on the old tab's row.
+        view.delete_entry(0)
+        verify(exactly = 0) { service.unpinEntry(any(), any()) }
+        verify(exactly = 0) { service.removeHistoryEntry(any(), any()) }
+    }
+
+    @Test
     fun reopeningOnTheSelectionsOwnTabKeepsTheSelection() {
         // Reopening the pane re-targets the list at the selection's tab (resetSearchOnShow):
         // that must restore the selection, not end it.
