@@ -111,6 +111,17 @@ sealed class PackImportFailure {
         override fun render(text: ResultText) = text.string(R.string.gif_pack_error_partial_thumbnails)
     }
 
+    /**
+     * The pack declares more GIFs than it ships thumbnails for, so some of them could never be
+     * drawn; refused before anything is written (ARC-038's zero-thumbnail rule, counted).
+     */
+    data class GifIncompletePack(val missingGifs: Int, val declaredGifs: Int) : PackImportFailure() {
+        override val logMessage: String
+            get() = "Pack is incomplete: $missingGifs of $declaredGifs GIFs have no thumbnail"
+        override fun render(text: ResultText) =
+            text.string(R.string.gif_pack_error_incomplete_pack, missingGifs, declaredGifs)
+    }
+
     companion object {
         /** A failure from an exception thrown during the import. */
         fun fromException(e: Throwable): PackImportFailure =

@@ -2504,6 +2504,7 @@
     <string name="pack_error_install_failed">The pack could not be installed.</string>
     <string name="gif_pack_error_no_thumbnails">This pack uses an old format without thumbnails, so its GIFs cannot be shown. Download a current pack.</string>
     <string name="gif_pack_error_partial_thumbnails">Copying the thumbnails failed partway (storage may be full). The pack was not installed; free up space and try again.</string>
+    <string name="gif_pack_error_incomplete_pack">This pack is incomplete: %1$d of its %2$d GIFs have no thumbnail, so they cannot be shown. Download the pack again.</string>
     <string name="import_preview_skip_internal">Internal setting</string>
     <string name="import_preview_skip_deprecated">No longer used</string>
     <string name="import_preview_skip_separate_import">Restored by the dictionary import</string>

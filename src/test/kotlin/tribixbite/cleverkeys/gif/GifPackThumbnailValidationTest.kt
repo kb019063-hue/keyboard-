@@ -197,4 +197,52 @@ class GifPackThumbnailValidationTest {
         assertThat(GifPackManager.ERROR_MISSING_THUMBNAILS).contains("Legacy pack format")
         assertThat(GifPackManager.ERROR_MISSING_THUMBNAILS).contains("thumbnails")
     }
+
+    // ── counting coverage (2026-12-17): "at least one" is not "one per GIF" ──────────────────
+
+    @Test
+    fun `the count matches what the importer copies`() {
+        // Same criterion as GifAssetManager.importThumbnails: numeric-id .webp files, either layout.
+        val thumbs = dir("counting")
+        touch(thumbs, "000/000001.webp")
+        touch(thumbs, "000/000002.webp")
+        touch(thumbs, "001/001337.webp")
+        // Ignored by the importer, so ignored here too.
+        touch(thumbs, "000/notanid.webp")
+        touch(thumbs, "000/000004.gif")
+        touch(thumbs, "000/readme.txt")
+
+        assertThat(GifPackManager.countImportableThumbnails(thumbs)).isEqualTo(3)
+        assertThat(GifPackManager.countImportableThumbnails(File(root, "absent"))).isEqualTo(0)
+        assertThat(GifPackManager.countImportableThumbnails(thumbs, limit = 0)).isEqualTo(0)
+    }
+
+    @Test
+    fun `the count stops once coverage is proven`() {
+        // The gate only asks "are there at least as many thumbnails as declared GIFs", so a 130k
+        // pack must not be walked to the end to answer it.
+        val thumbs = dir("early-exit")
+        repeat(40) { touch(thumbs, "000/${"%06d".format(it)}.webp") }
+
+        assertThat(GifPackManager.countImportableThumbnails(thumbs, limit = 5)).isEqualTo(5)
+        assertThat(GifPackManager.countImportableThumbnails(thumbs, limit = 100)).isEqualTo(40)
+    }
+
+    @Test
+    fun `a short pack is refused, a complete one is not`() {
+        // The defect this closes: 3 thumbnails for 100 declared GIFs used to pass every gate —
+        // "any importable thumbnail" was true, no copy failed — and installed 97 blank tiles.
+        assertThat(GifPackCompleteness.isComplete(100, GifPackManager.countImportableThumbnails(dir("short"), 100)))
+            .isFalse()
+
+        val complete = dir("complete")
+        repeat(100) { touch(complete, "000/${"%06d".format(it)}.webp") }
+        assertThat(GifPackCompleteness.missingThumbnails(100, GifPackManager.countImportableThumbnails(complete, 100)))
+            .isEqualTo(0)
+
+        val three = dir("three")
+        repeat(3) { touch(three, "000/${"%06d".format(it)}.webp") }
+        assertThat(GifPackCompleteness.missingThumbnails(100, GifPackManager.countImportableThumbnails(three, 100)))
+            .isEqualTo(97)
+    }
 }
