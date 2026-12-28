@@ -526,7 +526,7 @@ class ClipboardHistoryService private constructor(ctx: Context) {
 
         if (added) {
             applyHistoryLimits(config)
-            if (!isPrivate && config?.clipboardHistoryEffective != false) {
+            if (!isPrivate) {
                 _quickPasteState.record(processed, System.currentTimeMillis(), isPrivate = false)
                 _quickPasteListener?.invoke()
             }
