@@ -197,5 +197,8 @@ class ClipboardQuickPastePolicyTest {
         assertThat(service).contains("ClipboardHistoryService.setQuickPasteListener")
         assertThat(service).contains("ClipboardHistoryService.clearQuickPasteState()")
         assertThat(service).contains("bar.setClipboardQuickPasteChip(")
+        assertThat(service).contains("hasInlineAutofill = bar.isShowingInlineAutofill()")
+        assertThat(bar).contains("if (currentSuggestions.isNotEmpty() || clipboardChipView != null || isInlineAutofillMode)")
+        assertThat(bar).doesNotContain("maxWidth = dpToPx(context, 220)")
     }
 }
