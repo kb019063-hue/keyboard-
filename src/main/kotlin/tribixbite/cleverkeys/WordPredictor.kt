@@ -737,12 +737,33 @@ class WordPredictor : Predictor {
      * The user's own words are exempt, exactly as they are in every correction table, in
      * [SpaceCommitResolver]'s split gate (round 35) and in the disabled-word check beside this
      * one: a word added by hand is not a slip the keyboard gets to rewrite.
+     *
+     * Round 36: this answers "would the boundary rewrite it?", so it has to ask the same two
+     * questions the boundary asks before it consults a table, and rounds 32/35 asked neither:
+     *
+     *  - **Is autocorrect on at all?** `SpaceCommitResolver` only consults the tables when
+     *    `config.autocorrectEffective` is true, so with autocorrect switched off — or suspended by
+     *    incognito, which folds into the same getter — the space bar keeps every word. Hiding
+     *    `infact` or `untill` from the strip there made the bar claim the keyboard would rewrite a
+     *    word it would keep.
+     *  - **Is the correction's target itself disabled?** `autoCorrect` step 0.5 does not rewrite a
+     *    known misspelling when the user disabled the canonical spelling: disabling `until` takes
+     *    that word out of the vocabulary, and `untill` is then kept, not corrected. The strip hid
+     *    `untill` anyway.
      */
     private fun isRewrittenAtBoundary(word: String): Boolean {
         if (word.isEmpty()) return false
+        // Same gate as SpaceCommitResolver: with autocorrect off (or suspended in incognito) no
+        // table is consulted at any boundary, so nothing may be hidden.
+        if (config?.autocorrectEffective != true) return false
         val lower = word.lowercase()
         if (customAndUserWords.contains(lower)) return false
-        return KnownMisspellings.targetFor(lower) != null || SplitCorrections.fixFor(lower) != null
+        val misspellingTarget = KnownMisspellings.targetFor(lower)
+        if (misspellingTarget != null) {
+            // Step 0.5's own exception: a disabled canonical spelling is not written.
+            return !(disabledWords.isNotEmpty() && isWordDisabled(misspellingTarget))
+        }
+        return SplitCorrections.fixFor(lower) != null
     }
 
     /**

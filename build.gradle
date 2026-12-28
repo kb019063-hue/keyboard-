@@ -1889,6 +1889,9 @@ tasks.register('runMockTests', JavaExec) {
     // dictionary word the strip used to complete to, while the next space split it. Real predictor,
     // real dictionary and prefix index.
     'tribixbite.cleverkeys.autocorrect.PredictionSplitSlipFilterTest',
+    // Round 36: the strip filter must mirror the BOUNDARY decision, not just the table membership
+    // (autocorrect off / incognito / a disabled canonical spelling all keep the typed word).
+    'tribixbite.cleverkeys.autocorrect.PredictionFilterMirrorsBoundaryTest',
     // 2026-10-11 Pixel report: the bar highlighted `Hello` for `Helo`, space committed `Help`.
     // Real 98k dictionary: the highlighted bar entry is exactly what space commits.
     'tribixbite.cleverkeys.autocorrect.SpaceCommitPreviewTest',
