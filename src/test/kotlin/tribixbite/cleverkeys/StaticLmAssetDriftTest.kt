@@ -88,7 +88,9 @@ class StaticLmAssetDriftTest {
     @Test
     fun `english REPLACE keys score as their display form, PAIRED bases keep their own`() {
         val replace = StaticLmLanguageData.replaceAliases("en")
-        assertThat(replace).hasSize(106) // contraction-system skill §3 (lets went PAIRED 2026-10-07)
+        // 106 until round 34 removed four REPLACE keys that destroyed English words
+        // (`dart`/`sharia`/`shias`/`shiism` — docs/CONTRACTION-FOREIGN-VARIANTS-2026-12-22-R34.md).
+        assertThat(replace).hasSize(102) // contraction-system skill §3 (lets went PAIRED 2026-10-07)
         assertThat(replace.keys).containsNoneOf("well", "hell", "shell", "were", "shed", "wed")
         val raw = lmOf("en")
         val fixed = raw.withReplaceAliases(replace)
