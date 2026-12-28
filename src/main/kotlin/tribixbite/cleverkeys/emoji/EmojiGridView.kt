@@ -62,7 +62,16 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
 
     // v1.2.6: Tooltip manager for displaying emoji names on long-press
     // Uses PopupWindow for reliable display within IME context
-    private val tooltipManager: EmojiTooltipManager by lazy { EmojiTooltipManager(context) }
+    /**
+     * Long-press name bubble, created on the first long-press and never before.
+     *
+     * Deliberately not `by lazy`: the only other thing that touches it is [dismissTooltip], which
+     * must be able to run when there is nothing to dismiss. A `lazy` accessor there built the
+     * PopupWindow, its container and two TextViews on the first detach of a pane the user may only
+     * ever have tapped in — once per pane visit, on the main thread, to dismiss a bubble that was
+     * never created.
+     */
+    private var tooltipManager: EmojiTooltipManager? = null
     private val tooltipDismissHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     /**
@@ -201,8 +210,7 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         if (EmojiCompat.isConfigured()) EmojiCompat.get().unregisterInitCallback(emojiCompatLoaded)
         // The tooltip and its auto-dismiss are pure decoration: dropping them on detach is
         // correct, and clearing the handler here also releases its reference to this view.
-        tooltipDismissHandler.removeCallbacksAndMessages(null)
-        tooltipManager.dismiss()
+        dismissTooltip()
         // saveLastUsedRunnable is deliberately NOT cancelled: it holds no reference to this view
         // (see saveLastUsedRunnable) and carries the user's last selection to disk. Cancelling it
         // here is what lost that write.
@@ -264,6 +272,11 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
      * position; [update]'s `resetScroll` is the only thing that overrides it.
      */
     private fun populate(list: List<Emoji>, update: EmojiGridUpdate) {
+        // Every content swap — a group tap, a keystroke in the search box, the EmojiCompat
+        // re-filter — rebinds the cells under any open tooltip. Its text names the emoji that
+        // used to be at that position, so it must not outlive the swap (it could otherwise read
+        // "grinning" over a completely different emoji for the rest of its 2 s).
+        dismissTooltip()
         emojiArray = list
         val existing = adapter as? EmojiViewAdapter
         if (existing == null) {
@@ -358,15 +371,27 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         val name = Emoji.getEmojiName(emojiStr) ?: "unknown"
 
         // Show tooltip anchored to the pressed emoji cell
-        tooltipManager.show(view, emojiStr, name)
+        val tooltip = tooltipManager ?: EmojiTooltipManager(context).also { tooltipManager = it }
+        tooltip.show(view, emojiStr, name)
 
-        // Auto-dismiss after 2 seconds
+        // Auto-dismiss after 2 seconds. The queued lambda captures the manager, not this view: a
+        // `Handler` message outliving the press must not keep the grid (and its adapter) alive.
         tooltipDismissHandler.removeCallbacksAndMessages(null)
-        tooltipDismissHandler.postDelayed({
-            tooltipManager.dismiss()
-        }, 2000)
+        tooltipDismissHandler.postDelayed({ tooltip.dismiss() }, TOOLTIP_AUTO_DISMISS_MS)
 
         return true  // Consume the event
+    }
+
+    /**
+     * Hide the long-press tooltip and cancel its auto-dismiss, if either exists.
+     *
+     * The one place the bubble is taken down: a scroll, a content swap ([populate]) and a detach all
+     * go through here, so none of them can leave a popup anchored to a cell whose contents have
+     * changed, and none of them builds a manager just to dismiss nothing.
+     */
+    private fun dismissTooltip() {
+        tooltipDismissHandler.removeCallbacksAndMessages(null)
+        tooltipManager?.dismiss()
     }
 
     /**
@@ -375,10 +400,7 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
     private fun setupScrollListener() {
         setOnScrollListener(object : OnScrollListener {
             override fun onScrollStateChanged(view: android.widget.AbsListView?, scrollState: Int) {
-                if (scrollState != OnScrollListener.SCROLL_STATE_IDLE) {
-                    tooltipDismissHandler.removeCallbacksAndMessages(null)
-                    tooltipManager.dismiss()
-                }
+                if (scrollState != OnScrollListener.SCROLL_STATE_IDLE) dismissTooltip()
             }
 
             override fun onScroll(
@@ -586,6 +608,9 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         const val GROUP_LAST_USE = -1
         const val GROUP_SEARCH = -2  // #41: Search mode
         private const val LAST_USE_PREF = "emoji_last_use"
+
+        /** How long the long-press name bubble stays up (v1.2.6). */
+        private const val TOOLTIP_AUTO_DISMISS_MS = 2000L
 
         /**
          * Main-looper handler for the recents write. Process-lifetime, not per-view: a detached

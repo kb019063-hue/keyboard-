@@ -1529,6 +1529,8 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.IncognitoPolicyTest',
     // Renamed 2026-11-09 when the dialog became a pane: the model is MoreToolsPanel now.
     'tribixbite.cleverkeys.EmojiTooltipPlacementTest',
+    // 2026-12-17: the long-press tooltip dies with a content swap, not just its 2 s timer.
+    'tribixbite.cleverkeys.EmojiTooltipLifecycleDriftTest',
     'tribixbite.cleverkeys.MoreToolsPanelTest',
     'tribixbite.cleverkeys.TextFontStyleTest',
     // Round 19: one reader for "does this character end a word". The invisible format characters
