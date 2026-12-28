@@ -5,22 +5,25 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Guard for the emoji recents history cap (`EmojiRecentsPolicy`).
+ * Guard for the emoji recents history (`EmojiRecentsPolicy`): its cap, and what the number stored
+ * per entry means.
  *
- * Before this, `EmojiGridView.lastUsed` had no upper bound at all: every emoji ever tapped stayed
- * in the recents group, `getLastEmojis()` re-sorted the whole history on every open, and
- * `scheduleSaveLastUsed()` serialised all of it into prefs on every selection. These tests pin
- * the eviction rule itself and the two call sites that can grow the history.
+ * Two defects live here. The history had no upper bound at all — every emoji ever tapped stayed in
+ * the recents group, `getLastEmojis()` re-sorted the whole history on every open, and
+ * `scheduleSaveLastUsed()` serialised all of it into prefs on every selection. And the number was a
+ * *use count* while the group is a clock icon the FAQ calls "recents": pick an emoji for the first
+ * time after using another thirty times and the new one is appended at the bottom. These tests pin
+ * the rank rule, the eviction rule, and the call sites that apply them.
  */
 class EmojiRecentsPolicyTest {
 
     /** `associate`/`linkedMapOf` keep insertion order, which is the documented tie-break. */
-    private fun counts(vararg pairs: Pair<String, Int>): Map<String, Int> = linkedMapOf(*pairs)
+    private fun ranks(vararg pairs: Pair<String, Int>): Map<String, Int> = linkedMapOf(*pairs)
 
     @Test
     fun historyAtOrBelowTheCapIsUntouched() {
         assertThat(EmojiRecentsPolicy.evicted(emptyMap())).isEmpty()
-        assertThat(EmojiRecentsPolicy.evicted(counts("a" to 1, "b" to 3))).isEmpty()
+        assertThat(EmojiRecentsPolicy.evicted(ranks("a" to 1, "b" to 3))).isEmpty()
 
         val full = (1..EmojiRecentsPolicy.MAX_RECENTS).associate { "e$it" to 1 }
         assertThat(full.size).isEqualTo(EmojiRecentsPolicy.MAX_RECENTS)
@@ -34,14 +37,15 @@ class EmojiRecentsPolicyTest {
 
         assertThat(history.size - evicted.size).isEqualTo(EmojiRecentsPolicy.MAX_RECENTS)
         assertThat(evicted).hasSize(420)
-        // The survivors are the most-used entries, i.e. the tail of the count ordering.
+        // The survivors are the highest ranks, i.e. the most recent entries.
         assertThat(history.keys - evicted).containsExactlyElementsIn((421..500).map { "e$it" })
         assertThat(evicted).contains("e1")
     }
 
     @Test
-    fun theLeastUsedEntriesAreTheOnesForgotten() {
-        val history = counts("a" to 9, "b" to 8, "c" to 7, "d" to 1)
+    fun theLeastRecentlyPickedEntriesAreTheOnesForgotten() {
+        // Ranks, not counts: "d" was picked once and longest ago, so it is the one to lose.
+        val history = ranks("a" to 9, "b" to 8, "c" to 7, "d" to 1)
 
         assertThat(EmojiRecentsPolicy.evicted(history, max = 3)).containsExactly("d")
         assertThat(EmojiRecentsPolicy.evicted(history, max = 2)).containsExactly("c", "d")
@@ -49,9 +53,10 @@ class EmojiRecentsPolicyTest {
     }
 
     @Test
-    fun equalCountsEvictFromTheEndOfTheOrderSupplied() {
-        // Every count is 1, so the counts cannot decide: the caller's order is the tie-break (the
-        // grid passes first-seen insertion order). Deterministic, not hash order.
+    fun equalRanksEvictFromTheEndOfTheOrderSupplied() {
+        // Equal ranks only come from a history an older build wrote (where the number was a count).
+        // The ranks cannot decide then, so the caller's order is the tie-break (the grid passes
+        // first-seen insertion order). Deterministic, not hash order.
         val history = (1..EmojiRecentsPolicy.MAX_RECENTS + 3).associate { "e$it" to 1 }
         val evicted = EmojiRecentsPolicy.evicted(history)
 
@@ -65,10 +70,43 @@ class EmojiRecentsPolicyTest {
 
     @Test
     fun aNonPositiveCapCannotWipeTheHistory() {
-        val history = counts("a" to 1, "b" to 2)
+        val history = ranks("a" to 1, "b" to 2)
 
         assertThat(EmojiRecentsPolicy.evicted(history, max = 0)).isEmpty()
         assertThat(EmojiRecentsPolicy.evicted(history, max = -5)).isEmpty()
+    }
+
+    @Test
+    fun nextRankStartsAtOneAndAlwaysIncreases() {
+        assertThat(EmojiRecentsPolicy.nextRank(emptyList())).isEqualTo(1)
+        assertThat(EmojiRecentsPolicy.nextRank(listOf(1))).isEqualTo(2)
+        assertThat(EmojiRecentsPolicy.nextRank(listOf(3, 7, 1))).isEqualTo(8)
+    }
+
+    @Test
+    fun aSelectionOutranksEverythingAlreadyInTheHistory() {
+        // "Recents", driven the way the grid drives it: a heavily used emoji first, then one that
+        // has never been picked. With the old use-count the newcomer got 1 against 31 and was
+        // appended at the bottom of the group the user had just opened to find it.
+        val history = linkedMapOf<String, Int>()
+        fun pick(emoji: String) {
+            history[emoji] = EmojiRecentsPolicy.nextRank(history.values)
+        }
+
+        repeat(30) { pick("A") }
+        pick("B")
+        pick("A")
+
+        assertThat(history.getValue("A")).isGreaterThan(history.getValue("B"))
+        assertThat(history.entries.sortedByDescending { it.value }.map { it.key })
+            .containsExactly("A", "B").inOrder()
+
+        // The newcomer goes straight to the front once it is the latest selection...
+        pick("B")
+        assertThat(history.entries.sortedByDescending { it.value }.map { it.key }.first())
+            .isEqualTo("B")
+        // ...and ranks stay unique, so the ordering can never be ambiguous (a use count could tie).
+        assertThat(history.values.toSet()).hasSize(history.size)
     }
 
     @Test
@@ -77,6 +115,10 @@ class EmojiRecentsPolicyTest {
 
         val click = source.substringAfter("override fun onItemClick(").substringBefore("\n    }")
         assertThat(click).contains("pruneRecents()")
+        // A selection takes a recency rank; the use-count increment is what made the clock-icon
+        // group a most-used list, and it must not come back.
+        assertThat(click).contains("EmojiRecentsPolicy.nextRank(lastUsed.values)")
+        assertThat(click).doesNotContain("(used ?: 0) + 1")
         // Prune BEFORE the debounced write snapshots the map, or the snapshot stays unbounded.
         assertThat(click.indexOf("pruneRecents()"))
             .isLessThan(click.indexOf("scheduleSaveLastUsed()"))
