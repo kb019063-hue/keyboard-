@@ -988,10 +988,11 @@ class KeyboardReceiver(
                 val searchClear = gifPaneView.findViewById<ImageButton>(R.id.gif_search_clear)
                 val noResults = gifPaneView.findViewById<TextView>(R.id.gif_no_results)
 
-                // Audit E-5: "No results" keys off the async results callback — reading
-                // getResultCount() right after search() returns the PREVIOUS query's count
-                // (search debounces 300 ms + queries on IO), so the indicator never showed
-                // for the query actually typed.
+                // Audit E-5: "No results" keys off the async results callback — asking the grid
+                // for its count right after search() returns the PREVIOUS query's count (search
+                // debounces 300 ms + queries on IO), so the indicator never showed for the query
+                // actually typed. (The grid no longer offers such an accessor at all; see the
+                // TOMBSTONE in GifGridView.)
                 //
                 // The old rule also required a non-empty query, and category landings never
                 // reported at all: an empty category was a blank grid, while a stale "No GIFs

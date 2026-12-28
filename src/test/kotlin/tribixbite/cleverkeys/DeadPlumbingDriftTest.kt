@@ -154,6 +154,26 @@ class DeadPlumbingDriftTest {
         ).that(hits).isEmpty()
     }
 
+    // ------------------------------------------------- GIF result-count accessor (2026-12-17)
+
+    @Test
+    fun `the dead GifGridManager getResultCount accessor is gone`() {
+        // `fun getResultCount(): Int = gifList.size` had zero callers in production and in tests, and
+        // it could not help one that appeared: it answers from the list the adapter is showing, so a
+        // caller asking right after search() returns (before the debounced query lands) reads the
+        // PREVIOUS view's count — the exact mistake that kept "No GIFs found" permanently stale
+        // (audit E-5). The landed, gate-checked count arrives through onResultsChanged; a view's
+        // size for paging is GifPagingState.total. Its KDoc invited the wrong call, so the accessor
+        // is gone rather than merely unused; a TOMBSTONE in GifGridView records why.
+        val hits = occurrences(Regex("\\bgetResultCount\\b"))
+        assertWithMessage(
+            "Nothing ever called `getResultCount()`, and asking the grid for a synchronous count is " +
+                "what made the GIF pane's empty-state indicator one query stale. Take the count from " +
+                "onResultsChanged (a landed, gate-checked view total) instead.\nFound:\n" +
+                hits.joinToString("\n")
+        ).that(hits).isEmpty()
+    }
+
     // ------------------------------------------------- GIF on-demand cache (2026-12-17)
 
     @Test

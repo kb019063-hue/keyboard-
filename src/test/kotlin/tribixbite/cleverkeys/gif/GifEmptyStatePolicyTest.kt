@@ -78,6 +78,31 @@ class GifEmptyStatePolicyTest {
     }
 
     @Test
+    fun searchLandingsReportTheResultSetSizeNotThePage() {
+        val lines = code(source("src/main/kotlin/tribixbite/cleverkeys/gif/GifGridView.kt")).lines()
+
+        val start = lines.indexOfFirst { it.contains("fun search(query: String)") }
+        assertThat(start).isAtLeast(0)
+        val body = lines.drop(start).takeWhile { it != "    }" }.joinToString("\n")
+
+        // The landing computes the hit count into `total` — the same number `paging` publishes — so
+        // the pane must get that, not the first page's size. They differ whenever the hits span more
+        // than one page, and the count is documented as the view's size, never the page's.
+        assertThat(body).contains("onResultsChanged?.invoke(query, total)")
+        assertThat(body).doesNotContain("onResultsChanged?.invoke(query, gifList.size)")
+    }
+
+    @Test
+    fun onlyALandingReportsResults() {
+        val source = code(source("src/main/kotlin/tribixbite/cleverkeys/gif/GifGridView.kt"))
+
+        // Two reporters: the category load and the search landing, both behind the load gate. The
+        // cleared-query branch used to add a third of its own — ungated, so it could report for
+        // paints the gate had rejected — on top of the reports its landings already made.
+        assertThat(Regex("onResultsChanged\\?\\.invoke\\(").findAll(source).count()).isEqualTo(2)
+    }
+
+    @Test
     fun theReceiverRoutesThroughThePolicy() {
         val receiver = code(source("src/main/kotlin/tribixbite/cleverkeys/KeyboardReceiver.kt"))
 
