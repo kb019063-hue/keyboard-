@@ -52,6 +52,11 @@ class EmojiSearchManager {
         emojiGrid = emojiPane.findViewById(R.id.emoji_grid)
         groupButtonsBar = emojiPane.findViewById(R.id.emoji_group_buttons)
 
+        // The empty state is decided from the LANDING, not from the keystroke (see
+        // EmojiEmptyStatePolicy): the grid re-filters itself when EmojiCompat's font settles, and a
+        // zero-hit search can become a populated grid without another keystroke.
+        emojiGrid?.onResultsChanged = ::onGridResultsLanded
+
         setupTextWatcher()
         setupClearButton()
         setupCloseButton()
@@ -124,15 +129,26 @@ class EmojiSearchManager {
             showGrid()
             emojiGrid?.showBrowseEntry()
         } else {
-            // Perform search
-            val results = emojiGrid?.searchEmojis(query)
+            // Perform search. The grid reports the landed count back through [onGridResultsLanded]
+            // — including on its own EmojiCompat re-filter — so there is no decision to make here
+            // from this keystroke's result.
+            emojiGrid?.searchEmojis(query)
+        }
+    }
 
-            // Show/hide no results message
-            if (results == 0) {
-                showNoResults(query)
-            } else {
-                showGrid()
-            }
+    /**
+     * The grid landed a population: decide the message from it.
+     *
+     * Called for a search, a category tap and the EmojiCompat re-filter alike, so a message that
+     * went up while the font was still loading comes down as soon as the results are drawable.
+     */
+    private fun onGridResultsLanded(query: String?, count: Int) {
+        // The policy only answers true for a real query with nothing behind it, so the message can
+        // always name one.
+        if (query != null && EmojiEmptyStatePolicy.showsNoResults(query, count)) {
+            showNoResults(query)
+        } else {
+            showGrid()
         }
     }
 
@@ -372,6 +388,7 @@ class EmojiSearchManager {
      * The next [initialize] re-binds everything, so this is safe on every close.
      */
     private fun releasePaneViews() {
+        emojiGrid?.onResultsChanged = null
         textWatcher?.let { watcher -> searchInput?.removeTextChangedListener(watcher) }
         textWatcher = null
         searchInput = null
