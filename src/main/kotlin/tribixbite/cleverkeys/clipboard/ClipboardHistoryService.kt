@@ -801,6 +801,12 @@ class ClipboardHistoryService private constructor(ctx: Context) {
         }
 
         if (result is EditEntryResult.Success) {
+            // If an active history clip was replaced in-place, never keep offering the old text.
+            if (tab == ClipboardTab.HISTORY && oldContent != newContent &&
+                _quickPasteState.clearIfMatches(oldContent)
+            ) {
+                _quickPasteListener?.invoke()
+            }
             _listener?.on_clipboard_history_change()
         }
         return result
@@ -1236,7 +1242,10 @@ class ClipboardHistoryService private constructor(ctx: Context) {
         @JvmStatic
         fun recentQuickPasteClip(
             nowMs: Long = System.currentTimeMillis()
-        ): ClipboardQuickPastePolicy.Clip? = _quickPasteState.currentEligible(nowMs)
+        ): ClipboardQuickPastePolicy.Clip? = _quickPasteState.currentEligible(
+            nowMs = nowMs,
+            maxAgeMs = getHistoryTtlMs()
+        )
 
         @JvmStatic
         fun dismissQuickPasteClip(id: Long) {
