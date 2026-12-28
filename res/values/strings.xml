@@ -3152,4 +3152,6 @@
     <string name="import_preview_layout_theme_change">%1$s: theme %2$s → %3$s</string>
     <string name="voice_typing_spoken_punctuation_title">Spoken Punctuation</string>
     <string name="voice_typing_spoken_punctuation_desc">Turns “period”, “comma”, “question mark”, “new line” and similar words into punctuation while dictating. Off by default, because “a period of rest” is a sentence, not a full stop.</string>
+    <string name="clipboard_quick_paste_desc">Paste from clipboard: %1$s</string>
+    <string name="clipboard_quick_paste_dismiss">Dismiss clipboard suggestion</string>
 </resources>

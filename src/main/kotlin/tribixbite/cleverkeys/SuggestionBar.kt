@@ -117,6 +117,10 @@ class SuggestionBar : LinearLayout {
     // #41: Emoji search mode properties
     private var isInEmojiSearchMode = false
 
+    // Gboard-style clipboard quick-paste chip (with `×` dismiss) shown in the idle strip.
+    private var clipboardChipView: View? = null
+    private var activeClipboardChipId: Long? = null
+
     /**
      * Check if currently showing a temporary message.
      * v1.2.6: Used to prevent cursor sync from overwriting feedback messages.
@@ -133,7 +137,8 @@ class SuggestionBar : LinearLayout {
     fun isOccupied(): Boolean = SuggestionStripPolicy.occupied(
         currentSuggestions.isNotEmpty(),
         isShowingTemporaryMessage,
-        inlineAutofillView != null
+        inlineAutofillView != null,
+        clipboardChipView != null
     ) || isPasswordMode || isInEmojiSearchMode
 
     /**
@@ -253,6 +258,7 @@ class SuggestionBar : LinearLayout {
     fun onFieldLeft() {
         pendingCaretRead = null
         textBeforeCaret = null
+        clearClipboardQuickPasteChip(notify = false)
         if (isPasswordMode) {
             isPasswordVisible = false
             currentPasswordText.clear()
@@ -977,6 +983,13 @@ class SuggestionBar : LinearLayout {
         // that the bar moved on and abort instead of clobbering newer state.
         contentGeneration++
 
+        // Real word suggestions always replace an idle clipboard quick-paste chip; an empty
+        // clear must leave an active idle chip intact until the user types, pastes, or dismisses.
+        if (clipboardChipView != null) {
+            if (suggestions.isNullOrEmpty()) return
+            clearClipboardQuickPasteChip(notify = false)
+        }
+
         currentSuggestions.clear()
         currentScores.clear()
         currentMetas.clear()
@@ -1121,6 +1134,7 @@ class SuggestionBar : LinearLayout {
         // A newer message replaces a live undoable confirmation — its undo is no longer offered.
         activeUndoable?.finish()
         activeUndoable = undoable
+        clearClipboardQuickPasteChip(notify = false)
 
         // L1: temporary messages replace the bar content the sheet described.
         dismissProvenancePopup()
@@ -1278,6 +1292,7 @@ class SuggestionBar : LinearLayout {
         // isPasswordMode only hides typed characters; autofill chips are separate.
 
         // Clear existing suggestions and views
+        clearClipboardQuickPasteChip(notify = false)
         removeAllViews()
         suggestionViews.clear()
         dividerViews.clear()
@@ -1518,6 +1533,7 @@ class SuggestionBar : LinearLayout {
         currentPasswordText.clear()
 
         if (enabled) {
+            clearClipboardQuickPasteChip(notify = false)
             setupPasswordModeViews()
         } else {
             clearPasswordModeViews()
@@ -1530,6 +1546,141 @@ class SuggestionBar : LinearLayout {
         notifyOccupancy()
 
         Log.d(TAG, "Password mode ${if (enabled) "enabled" else "disabled"}")
+    }
+
+    /**
+     * Show a compact Gboard-style clipboard quick-paste pill with an explicit `×` dismiss button
+     * in the idle suggestion strip, framed by the row's tools and mic ends.
+     */
+    fun setClipboardQuickPasteChip(
+        clip: ClipboardQuickPastePolicy.Clip,
+        onPaste: (ClipboardQuickPastePolicy.Clip) -> Unit,
+        onDismiss: (ClipboardQuickPastePolicy.Clip) -> Unit
+    ) {
+        if (isPasswordMode || isShowingTemporaryMessage || isInlineAutofillMode ||
+            currentSuggestions.isNotEmpty() || isInEmojiSearchMode
+        ) {
+            return
+        }
+        if (activeClipboardChipId == clip.id && clipboardChipView != null) {
+            return
+        }
+
+        detachPlaceholder()
+        contentGeneration++
+
+        val ink = theme?.suggestionTextColor?.takeIf { it != 0 } ?: Color.WHITE
+        val secondaryInk = theme?.suggestionSecondaryTextColor?.takeIf { it != 0 } ?: Color.LTGRAY
+        val preview = ClipboardQuickPastePolicy.formatPreview(clip.text)
+
+        val pillFill = (ink and 0x00FFFFFF) or 0x1A000000
+        val pillStroke = (secondaryInk and 0x00FFFFFF) or 0x4D000000
+        val pillBg = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dpToPx(context, 12).toFloat()
+            setColor(pillFill)
+            setStroke(max(1, dpToPx(context, 1)), pillStroke)
+        }
+
+        val pill = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = pillBg
+            setPadding(dpToPx(context, 8), 0, dpToPx(context, 2), 0)
+            layoutParams = LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ).apply {
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            contentDescription = context.getString(R.string.clipboard_quick_paste_desc, preview)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                clearClipboardQuickPasteChip(notify = true)
+                onPaste(clip)
+            }
+        }
+
+        val iconView = ImageView(context).apply {
+            setImageResource(R.drawable.ic_tool_clipboard)
+            imageTintList = android.content.res.ColorStateList.valueOf(ink)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            layoutParams = LayoutParams(dpToPx(context, 14), dpToPx(context, 14)).apply {
+                marginEnd = dpToPx(context, 6)
+            }
+        }
+
+        val textView = TextView(context).apply {
+            text = preview
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(ink)
+            typeface = Typeface.DEFAULT_BOLD
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = dpToPx(context, 220)
+            gravity = Gravity.CENTER_VERTICAL
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            layoutParams = LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val dismissButton = ImageView(context).apply {
+            setImageResource(R.drawable.ic_tool_close)
+            imageTintList = android.content.res.ColorStateList.valueOf(secondaryInk)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            val pad = dpToPx(context, 4)
+            setPadding(pad, pad, pad, pad)
+            contentDescription = context.getString(R.string.clipboard_quick_paste_dismiss)
+            isClickable = true
+            isFocusable = true
+            layoutParams = LayoutParams(dpToPx(context, 24), dpToPx(context, 24)).apply {
+                marginStart = dpToPx(context, 2)
+            }
+            setOnClickListener {
+                clearClipboardQuickPasteChip(notify = true)
+                onDismiss(clip)
+            }
+        }
+
+        pill.addView(iconView)
+        pill.addView(textView)
+        pill.addView(dismissButton)
+
+        val centerWrap = FrameLayout(context).apply {
+            layoutParams = LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            addView(
+                pill,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER
+                )
+            )
+        }
+
+        clipboardChipView = centerWrap
+        activeClipboardChipId = clip.id
+
+        val desired = ArrayList<View>(3)
+        startEndButton?.let { desired.add(it) }
+        desired.add(centerWrap)
+        endEndButton?.let { desired.add(it) }
+        reconcileChildren(desired)
+        notifyOccupancy()
+    }
+
+    /** Remove the clipboard quick-paste chip if showing. */
+    fun clearClipboardQuickPasteChip(notify: Boolean = true) {
+        val hadChip = clipboardChipView != null
+        clipboardChipView?.let { if (it.parent === this) removeView(it) }
+        clipboardChipView = null
+        activeClipboardChipId = null
+        if (hadChip && notify) {
+            notifyOccupancy()
+        }
     }
 
     /**

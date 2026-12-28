@@ -526,6 +526,10 @@ class ClipboardHistoryService private constructor(ctx: Context) {
 
         if (added) {
             applyHistoryLimits(config)
+            if (!isPrivate && config?.clipboardHistoryEffective != false) {
+                _quickPasteState.record(processed, System.currentTimeMillis(), isPrivate = false)
+                _quickPasteListener?.invoke()
+            }
             _listener?.on_clipboard_history_change()
         }
     }
@@ -678,6 +682,8 @@ class ClipboardHistoryService private constructor(ctx: Context) {
                 _mediaManager.deleteMedia(mediaPath)
             }
         }
+        _quickPasteState.clear()
+        _quickPasteListener?.invoke()
         _listener?.on_clipboard_history_change()
     }
 
@@ -1204,6 +1210,37 @@ class ClipboardHistoryService private constructor(ctx: Context) {
 
         private const val LAST_SEEN_KEY = "last_seen_clip"
 
+        private val _quickPasteState = ClipboardQuickPastePolicy.QuickPasteState()
+
+        @Volatile
+        private var _quickPasteListener: (() -> Unit)? = null
+
+        @JvmStatic
+        fun setQuickPasteListener(listener: (() -> Unit)?) {
+            _quickPasteListener = listener
+        }
+
+        @JvmStatic
+        fun recentQuickPasteClip(
+            nowMs: Long = System.currentTimeMillis()
+        ): ClipboardQuickPastePolicy.Clip? = _quickPasteState.currentEligible(nowMs)
+
+        @JvmStatic
+        fun dismissQuickPasteClip(id: Long) {
+            _quickPasteState.dismiss(id)
+        }
+
+        @JvmStatic
+        fun consumeQuickPasteClip(id: Long) {
+            _quickPasteState.consume(id)
+        }
+
+        @JvmStatic
+        fun clearQuickPasteState() {
+            _quickPasteState.clear()
+            _quickPasteListener?.invoke()
+        }
+
         /**
          * Clear Android's clipboard without reading it or initializing the saved-history service.
          * Explicitly assigned command: no database writes, selection edits or bulk-delete behavior.
@@ -1354,6 +1391,9 @@ class ClipboardHistoryService private constructor(ctx: Context) {
                 }
                 _service!!.addCurrentClip()
                 _service!!.registerClipboardListener()
+            } else {
+                _quickPasteState.clear()
+                _quickPasteListener?.invoke()
             }
             // NOTE: When disabling, we DO NOT clear history data
             // This preserves user data and allows re-enabling without data loss

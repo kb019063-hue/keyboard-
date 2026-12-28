@@ -1542,6 +1542,7 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.TextEditPanelTest',
     'tribixbite.cleverkeys.OneHandedConfigTest',
     'tribixbite.cleverkeys.SuggestionStripPolicyTest',
+    'tribixbite.cleverkeys.ClipboardQuickPastePolicyTest',
     // 2026-11-13: the row keeps its height all the time and fills itself, so the policy
     // that decides what it says is pinned here; the clipboard pane's height and what it
     // leaves of the keyboard are pinned beside it.
