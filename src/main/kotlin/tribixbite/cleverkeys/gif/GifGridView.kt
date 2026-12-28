@@ -39,7 +39,13 @@ class GifGridManager(
     private var currentCategory: GifCategory = GifCategory.RECENTLY_USED
     private var currentSearchQuery: String = ""
     private var currentPage: Int = 0
-    private var totalItems: Int = 0
+
+    /**
+     * Item totals and pager validity for the view on screen. The total is tagged with the view it
+     * was published for, so a chip tap or a new query cannot leave the arrows acting on the
+     * previous view's count — see [GifPagingState].
+     */
+    private val paging = GifPagingState(ITEMS_PER_PAGE)
 
     private val assetManager = GifAssetManager.getInstance(context)
     private val database = GifDatabase.getInstance(context)
@@ -136,8 +142,9 @@ class GifGridManager(
      * The visible set changed underneath [gifList]: a removed pack's tiles would keep their now
      * missing thumbnails and stay tappable (the tap then falls back to a URL commit or "media
      * unavailable"), and an installed pack would stay invisible until the pane was reopened. Both
-     * entry points re-read from page 1 and refresh the counts the removal changed — a stale
-     * [totalItems] would otherwise keep pagination offering a page that no longer exists.
+     * entry points re-read from page 1 and refresh the counts the removal changed — a stale total
+     * would otherwise keep pagination offering a page that no longer exists (both entry points
+     * void the old total through [GifPagingState.viewChanged] before they load).
      *
      * [GifPackChangeSignal.publish] can arrive on Settings' IO thread, and [loadGate] (plus every
      * other piece of grid state) is main-confined, so the work hops onto [scope] first.
@@ -184,6 +191,11 @@ class GifGridManager(
         currentSearchQuery = ""
         currentPage = 0
         searchJob?.cancel() // a pending debounced search must not overwrite the category view
+        // A new view: the previous view's total no longer describes what the arrows would act on.
+        // Announce immediately, so the pager hides (and its arrows go inert) while this category
+        // loads instead of offering a page step against the old count.
+        paging.viewChanged()
+        notifyPagination()
         launchCategoryLoad(category)
     }
 
@@ -203,6 +215,9 @@ class GifGridManager(
     fun search(query: String) {
         currentSearchQuery = query
         currentPage = 0
+        // Every query (a cleared one included) is a new view — same reasoning as [setCategory].
+        paging.viewChanged()
+        notifyPagination()
         // The caller invokes this on every keystroke with no debounce. Cancel the
         // in-flight search so fast typing doesn't queue N full FTS passes behind
         // one SQLite connection (issue #152), and coalesce keystrokes briefly.
@@ -229,7 +244,7 @@ class GifGridManager(
                 val total = if (page.size < ITEMS_PER_PAGE) page.size
                     else database.countSearchResults(query)
                 if (loadGate.isCurrent(token)) {
-                    totalItems = total
+                    paging.publishTotal(total)
                     gifList = page
                     adapter.notifyDataSetChanged()
                     recyclerView.scrollToPosition(0)
@@ -275,7 +290,7 @@ class GifGridManager(
         loadJob = scope.launch { reloadCurrentView(token) }
     }
 
-    fun hasNextPage(): Boolean = (currentPage + 1) * ITEMS_PER_PAGE < totalItems
+    fun hasNextPage(): Boolean = paging.hasNextPage(currentPage)
     fun hasPreviousPage(): Boolean = currentPage > 0
 
     // notifyDataSetChanged is correct here: the entire gifList is swapped for a new category
@@ -286,7 +301,7 @@ class GifGridManager(
         val gifs = database.getGifsByCategory(category, ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
         // Superseded while those queries ran: leave the newer load's result on screen.
         if (!loadGate.isCurrent(token)) return
-        totalItems = total
+        paging.publishTotal(total)
         gifList = gifs
         withContext(Dispatchers.Main) {
             adapter.notifyDataSetChanged()
@@ -323,15 +338,16 @@ class GifGridManager(
     private fun notifyPagination() {
         val totalPages = getTotalPages()
         onPaginationChanged?.invoke(
-            totalItems > ITEMS_PER_PAGE,
+            paging.showsPager(),
             currentPage + 1,  // 1-indexed for display
             totalPages
         )
     }
 
     private fun getTotalPages(): Int {
-        return if (totalItems <= 0) 1
-        else (totalItems + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE
+        val total = paging.total
+        return if (total <= 0) 1
+        else (total + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE
     }
 
     /**
