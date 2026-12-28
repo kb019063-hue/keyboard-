@@ -1885,6 +1885,10 @@ tasks.register('runMockTests', JavaExec) {
     // contraction data, so both the bar and the boundary replaced real English words. Reads the
     // shipped JSON, the regenerated .bin and the regenerated collision sidecar.
     'tribixbite.cleverkeys.autocorrect.ContractionForeignVariantTest',
+    // Round 35: the joined form of a two-word slip (everytime, infact, inspite, thankyou) is a
+    // dictionary word the strip used to complete to, while the next space split it. Real predictor,
+    // real dictionary and prefix index.
+    'tribixbite.cleverkeys.autocorrect.PredictionSplitSlipFilterTest',
     // 2026-10-11 Pixel report: the bar highlighted `Hello` for `Helo`, space committed `Help`.
     // Real 98k dictionary: the highlighted bar entry is exactly what space commits.
     'tribixbite.cleverkeys.autocorrect.SpaceCommitPreviewTest',

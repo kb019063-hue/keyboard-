@@ -30,6 +30,7 @@ class SplitCorrectionsTest {
         inTerminal: Boolean = false,
         stemUnmerged: Boolean = false,
         isNonProse: Boolean = false,
+        isUserWord: (String) -> Boolean = { false },
         autoCorrect: (String) -> String = { error("the single-word correction must not run for a split") },
     ): SpaceCommit = SpaceCommitResolver.resolve(
         typed = typed,
@@ -39,6 +40,7 @@ class SplitCorrectionsTest {
         capitalizeI = { it },
         isNonProse = { isNonProse },
         autoCorrect = autoCorrect,
+        isUserWord = isUserWord,
     )
 
     // ── the table ────────────────────────────────────────────────────────────────────────────
@@ -141,8 +143,48 @@ class SplitCorrectionsTest {
         assertWithMessage("the table must be consulted").that(asked).isAtLeast(0)
         assertWithMessage("the sweep must come after it, or a split can never win")
             .that(asked).isLessThan(sweep)
-        assertWithMessage("the correction is not offered in a non-prose token")
-            .that(preview).contains("if (split != null && !isNonProse())")
+        assertWithMessage("the correction is not offered in a non-prose token, nor for a word the user added")
+            .that(preview).contains("if (split != null && !isNonProse() && !isUserWord(typed))")
+        // Round 35: the gate is only real if the one production caller passes a user-word predicate.
+        val handler = source("src/main/kotlin/tribixbite/cleverkeys/SuggestionHandler.kt")
+        assertWithMessage("SuggestionHandler must tell the resolver what the user's own words are")
+            .that(handler).contains("isUserWord = { w -> predictionCoordinator.getDictionaryManager()?.isUserWordIgnoringCase(w)")
+    }
+
+    @Test
+    fun aWordTheUserAddedIsKeptRatherThanSplit() {
+        // Round 35: every other correction table exempts the user's own words (autoCorrect step 0.5,
+        // replaceModeContractionFor, isKnownMisspelling/isRewrittenAtBoundary). The split table did
+        // not, so a hand-added "everytime" was offered by the bar and then split on space.
+        // `autoCorrect` is the identity here on purpose: with the split gated off, the ordinary
+        // correction runs and answers "no change" — which is exactly what the real predictor does
+        // for a word in the user's dictionary.
+        val everytime = resolve("everytime", isUserWord = { it == "everytime" }) { it }
+        assertThat(everytime.kind).isEqualTo(SpaceCommit.Kind.KEEP)
+        assertThat(everytime.commit).isEqualTo("everytime")
+
+        val alot = resolve("alot", isUserWord = { it == "alot" }) { it }
+        assertThat(alot.kind).isEqualTo(SpaceCommit.Kind.KEEP)
+        assertThat(alot.commit).isEqualTo("alot")
+
+        // The typed case is what the predicate sees, exactly like the contraction guard, so a
+        // case-blind predicate keeps a capitalised user word too.
+        val capitalised = resolve("Alot", isUserWord = { it.equals("alot", ignoreCase = true) }) { it }
+        assertThat(capitalised.kind).isEqualTo(SpaceCommit.Kind.KEEP)
+
+        // And a user word still reaches the ordinary correction, which owns its own exemption.
+        val swept = resolve("alot", isUserWord = { it == "alot" }) { "a lot" }
+        assertThat(swept.kind).isEqualTo(SpaceCommit.Kind.AUTOCORRECT)
+        assertThat(swept.commit).isEqualTo("a lot")
+    }
+
+    @Test
+    fun theResolverDoesNotAskAboutUserWordsForOtherKeys() {
+        // The predicate is a filter on the split, not a new gate on the typed word: an ordinary word
+        // that is a user word is still corrected by the sweep exactly as before.
+        val commit = resolve("teh", isUserWord = { true }) { "the" }
+        assertThat(commit.kind).isEqualTo(SpaceCommit.Kind.AUTOCORRECT)
+        assertThat(commit.commit).isEqualTo("the")
     }
 
     @Test

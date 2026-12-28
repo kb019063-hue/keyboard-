@@ -220,6 +220,10 @@ notice (`anr first-dialog`).
   becoming "d'art", and the shipped binary and collision sidecar moved with it (2026-12-22, the lead
   round 33 measured and left):
   [`CONTRACTION-FOREIGN-VARIANTS-2026-12-22-R34.md`](CONTRACTION-FOREIGN-VARIANTS-2026-12-22-R34.md).
+- A word the keyboard will split is not offered whole, and a word you added yourself is never
+  split — "everytime" stopped appearing in the strip for a space bar that writes "every time"
+  (2026-12-22, the step round 32 named and left, plus the missing user-word exemption):
+  [`TWO-WORD-SLIPS-2026-12-22-R35.md`](TWO-WORD-SLIPS-2026-12-22-R35.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner

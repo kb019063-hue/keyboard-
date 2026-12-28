@@ -16,6 +16,7 @@ import tribixbite.cleverkeys.autocorrect.KnownMisspellings
 import tribixbite.cleverkeys.autocorrect.isDoubleReduction
 import tribixbite.cleverkeys.autocorrect.KeyAdjacency
 import tribixbite.cleverkeys.autocorrect.Morphology
+import tribixbite.cleverkeys.autocorrect.SplitCorrections
 import tribixbite.cleverkeys.swipe.SwipeContextRescorer
 import tribixbite.cleverkeys.contextaware.ContextModel
 import tribixbite.cleverkeys.langpack.LanguagePackManager
@@ -722,19 +723,26 @@ class WordPredictor : Predictor {
     }
 
     /**
-     * Round 32: [word] is a misspelling the bundled dictionary carries, so the bar must not offer
-     * it. `KnownMisspellings` already stops it being *committed* at every boundary (round 28);
-     * this stops it being suggested, which is the half the asset still makes possible — the
-     * corpus-built dictionary lists `untill`, `occured`, `wierd` and ten more as words.
+     * True when a boundary will rewrite [word], so the bar must not offer it as typed.
      *
-     * The user's own words are exempt, exactly as they are in the correction table and in the
-     * disabled-word check beside this one.
+     * Round 32 covered the misspellings the corpus dictionary carries (`untill`, `occured`,
+     * `wierd`, …): `KnownMisspellings` already stopped them being *committed* (round 28), and
+     * offering one only led the user to tap a word that would not survive the next space.
+     *
+     * Round 35 covers the second table that rewrites a typed word: a two-word slip
+     * (`everytime`, `infact`, `inspite`, `thankyou` — all four are dictionary words, and each is
+     * the ONLY word under its own prefix, so the strip had exactly one thing to show and it was
+     * `every time`'s joined form). Same rule, same reason.
+     *
+     * The user's own words are exempt, exactly as they are in every correction table, in
+     * [SpaceCommitResolver]'s split gate (round 35) and in the disabled-word check beside this
+     * one: a word added by hand is not a slip the keyboard gets to rewrite.
      */
-    private fun isKnownMisspelling(word: String): Boolean {
+    private fun isRewrittenAtBoundary(word: String): Boolean {
         if (word.isEmpty()) return false
         val lower = word.lowercase()
         if (customAndUserWords.contains(lower)) return false
-        return KnownMisspellings.targetFor(lower) != null
+        return KnownMisspellings.targetFor(lower) != null || SplitCorrections.fixFor(lower) != null
     }
 
     /**
@@ -2648,12 +2656,13 @@ class WordPredictor : Predictor {
                 addFuzzyCandidates(lowerSequence, context, candidates)
             }
 
-            // Round 32: never OFFER a misspelling the bundled dictionary carries. Since round 28
-            // every boundary corrects these (`KnownMisspellings`), so offering one only leads the
-            // user to tap a word that will not survive the next space. Applied after scoring and
-            // before the ranking, so the primary, secondary and fuzzy candidate sources are all
-            // covered in one place; the user's own words are exempt (see [isKnownMisspelling]).
-            candidates.removeAll { isKnownMisspelling(it.word) }
+            // Rounds 32 and 35: never OFFER a word a boundary will rewrite — a misspelling the
+            // corpus dictionary carries (round 28 corrects those) or the joined form of a two-word
+            // slip (round 29 splits those). Offering one only leads the user to tap a word that
+            // will not survive the next space. Applied after scoring and before the ranking, so the
+            // primary, secondary and fuzzy candidate sources are all covered in one place; the
+            // user's own words are exempt (see [isRewrittenAtBoundary]).
+            candidates.removeAll { isRewrittenAtBoundary(it.word) }
 
             // Sort all candidates by score (descending). Stable: on a score tie the exact
             // candidates, added first, stay ahead of fuzzy ones.

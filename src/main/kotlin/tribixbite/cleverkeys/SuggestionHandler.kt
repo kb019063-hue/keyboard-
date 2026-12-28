@@ -668,6 +668,10 @@ class SuggestionHandler(
             capitalizeI = ::capitalizeIWord,
             isNonProse = isNonProse,
             autoCorrect = { w -> memoizedAutoCorrect(predictor, w) },
+            // Round 35: a word the user added by hand is not split (same guard shape as
+            // `replaceModeContractionFor`), so the bar highlight and the space press agree for a
+            // user word too.
+            isUserWord = { w -> predictionCoordinator.getDictionaryManager()?.isUserWordIgnoringCase(w) ?: false },
         )
     }
 
