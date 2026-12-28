@@ -309,6 +309,39 @@ class ClipboardTabsAndPaneCloseTest {
         assertThat(holder.selection).isNotNull()
     }
 
+    @Test
+    fun filterDialogIsDismissedOnPaneHideTabSwitchAndCleanup() {
+        val mgr = manager(startTab = ClipboardTab.HISTORY)
+        mgr.setField("config", mockk<tribixbite.cleverkeys.Config>(relaxed = true))
+        every { listView.resultSummary() } returns (0 to 0L)
+        every { listView.isResultsReady() } returns false
+
+        val hideDialog = mockk<android.app.AlertDialog>(relaxed = true)
+        mgr.setField("filterDialog", hideDialog)
+        mgr.resetSearchOnHide()
+        verify(exactly = 1) { hideDialog.dismiss() }
+
+        val tabDialog = mockk<android.app.AlertDialog>(relaxed = true)
+        mgr.setField("filterDialog", tabDialog)
+        mgr.switchTo(ClipboardTab.PINNED)
+        verify(exactly = 1) { tabDialog.dismiss() }
+
+        val cleanupDialog = mockk<android.app.AlertDialog>(relaxed = true)
+        mgr.setField("filterDialog", cleanupDialog)
+        mgr.cleanup()
+        verify(exactly = 1) { cleanupDialog.dismiss() }
+    }
+
+    @Test
+    fun selectionDialogCannotOpenWhileFilterDialogIsOpen() {
+        val mgr = manager()
+        mgr.setField("filterDialog", mockk<android.app.AlertDialog>(relaxed = true))
+        val canOpen = ClipboardManager::class.java
+            .getDeclaredMethod("canOpenSelectionDialog")
+            .apply { isAccessible = true }
+        assertThat(canOpen.invoke(mgr) as Boolean).isFalse()
+    }
+
     // ----------------------------------------------------- #80: the close buttons
 
     @Test
