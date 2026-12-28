@@ -354,7 +354,9 @@ class GifDatabase private constructor(private val appContext: Context) {
      * @param packName Display name
      * @param gifCount Number of GIFs in pack
      * @param sizeBytes Total size of pack data on disk
-     * @param hasFullGifs Whether this pack includes full animated GIF files (not just thumbs)
+     * @param fullGifIds GIF ids this pack ships a full animation for ([GifPackAnimationClaims]).
+     *   Empty for a thumbnails-only pack. This is a **per-row** claim, not a pack-wide one: see
+     *   [GifPackAnimationClaims] for why "the archive contains any animation" was wrong (round 76).
      * @return Number of GIFs actually imported
      */
     suspend fun importPack(
@@ -363,7 +365,7 @@ class GifDatabase private constructor(private val appContext: Context) {
         packName: String,
         gifCount: Int,
         sizeBytes: Long,
-        hasFullGifs: Boolean = false
+        fullGifIds: Set<Long> = emptySet()
     ): Int = withContext(Dispatchers.IO) {
         val db = dbHelper.writableDatabase
         var imported = 0
@@ -428,12 +430,30 @@ class GifDatabase private constructor(private val appContext: Context) {
                     SELECT category_id, gif_id FROM pack_db.gif_category_map
                 """)
 
-                // Record pack membership for each gif — enables clean multi-pack removal
-                val hasFullInt = if (hasFullGifs) 1 else 0
+                // Record pack membership for each gif — enables clean multi-pack removal.
+                //
+                // Round 76: `has_full_gif` is claimed PER ROW, from what this pack actually ships
+                // ([GifPackAnimationClaims]). It used to be one pack-wide boolean, so a pack with
+                // five animations claimed all of its Gifs and removePack() spared animation files
+                // that no installed pack could explain (they stayed on disk forever). Insert every
+                // row unclaimed, then flip exactly the ids the copier will place; the reset also
+                // clears a stale flag left by an interrupted earlier import of the same pack.
                 db.execSQL("""
                     INSERT OR IGNORE INTO gif_pack_membership (gif_id, pack_id, has_full_gif)
-                    SELECT gif_id, ?, ? FROM pack_db.gifs
-                """, arrayOf(packId, hasFullInt))
+                    SELECT gif_id, ?, 0 FROM pack_db.gifs
+                """, arrayOf(packId))
+                db.execSQL(
+                    "UPDATE gif_pack_membership SET has_full_gif = 0 WHERE pack_id = ?",
+                    arrayOf(packId)
+                )
+                for (chunk in fullGifIds.toList().chunked(FULL_CLAIM_CHUNK)) {
+                    val placeholders = chunk.joinToString(",") { "?" }
+                    db.execSQL(
+                        "UPDATE gif_pack_membership SET has_full_gif = 1 " +
+                            "WHERE pack_id = ? AND gif_id IN ($placeholders)",
+                        arrayOf(packId, *chunk.map { it.toString() }.toTypedArray())
+                    )
+                }
 
                 // Rebuild FTS4 index to include new rows
                 db.execSQL("INSERT INTO gifs_fts(gifs_fts) VALUES('rebuild')")
@@ -449,7 +469,10 @@ class GifDatabase private constructor(private val appContext: Context) {
                 // insert above — counting pack_db.gifs here overcounted OR IGNOREd rows.
 
                 db.setTransactionSuccessful()
-                Log.i(TAG, "Imported pack '$packId': $imported GIFs (hasFullGifs=$hasFullGifs)")
+                Log.i(
+                    TAG,
+                    "Imported pack '$packId': $imported GIFs (animations=${fullGifIds.size})"
+                )
             } finally {
                 db.endTransaction()
             }
@@ -808,6 +831,9 @@ class GifDatabase private constructor(private val appContext: Context) {
 
     companion object {
         private const val TAG = "GifDatabase"
+
+        /** Ids per statement when claiming animations — same bound as removePack()'s deletes. */
+        private const val FULL_CLAIM_CHUNK = 500
         const val DATABASE_NAME = "gifs_v5.db"
         const val DATABASE_VERSION = 5
 
@@ -1002,7 +1028,9 @@ class GifDatabaseHelper(context: Context) : SQLiteOpenHelper(
         // V5: Multi-pack ownership — tracks which gif_ids belong to which packs.
         // A gif can be in multiple packs. On removal, only delete gifs with zero
         // remaining memberships so overlapping packs don't lose shared entries.
-        // has_full_gif: 1 if this pack provided the full animated file (not just thumb)
+        // has_full_gif: 1 if THIS pack ships the full animation for THIS gif (not just a thumb).
+        // Written per row from GifPackAnimationClaims; removePack() deletes an animation file only
+        // when the removed pack claims it and no remaining pack does.
         private const val CREATE_GIF_PACK_MEMBERSHIP_TABLE = """
             CREATE TABLE IF NOT EXISTS gif_pack_membership (
                 gif_id INTEGER NOT NULL,

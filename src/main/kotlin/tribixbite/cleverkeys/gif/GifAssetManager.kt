@@ -190,8 +190,10 @@ class GifAssetManager private constructor(private val context: Context) {
         sourceFullDir.walkTopDown()
             .filter { it.isFile && it.extension == "webp" }
             .forEach { srcFile ->
+                // Same predicate the importer claims with (round 76): a file the copier skips must
+                // not be claimed, or removePack() would pin it forever.
+                val id = GifPackAnimationClaims.idOf(srcFile.name) ?: return@forEach
                 val idStr = srcFile.nameWithoutExtension
-                val id = idStr.toLongOrNull() ?: return@forEach
                 val destFile = fullFileById(id)
                 destFile.parentFile?.mkdirs()
                 try {

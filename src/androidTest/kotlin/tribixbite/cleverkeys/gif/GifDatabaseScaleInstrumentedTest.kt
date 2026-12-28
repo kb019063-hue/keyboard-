@@ -55,7 +55,7 @@ class GifDatabaseScaleInstrumentedTest {
                 packName = "Scale Test Pack",
                 gifCount = gifCount,
                 sizeBytes = packDbFile.length(),
-                hasFullGifs = false
+                fullGifIds = emptySet()
             )
             assertEquals("importPack must ingest the synthetic pack", gifCount, imported)
         }
@@ -268,7 +268,7 @@ class GifDatabaseScaleInstrumentedTest {
                 packName = "Scale Test Pack B",
                 gifCount = 1,
                 sizeBytes = packBFile.length(),
-                hasFullGifs = false
+                fullGifIds = emptySet()
             )
             // E-9: the single row is owned by pack A — OR IGNORE skips it, and the
             // return value must say so (pre-fix it reported the pack's row count, 1).
