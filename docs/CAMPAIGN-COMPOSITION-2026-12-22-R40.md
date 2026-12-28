@@ -65,6 +65,10 @@ field initialisers run on every real construction); `useShippedDictionary()` now
 The split case (`infact `) passed in that run, which already says something: the two-word route
 never needed `autoCorrect`, because `SplitCorrections` answers before the sweep is asked.
 
+The second run is green: **5798 run, 0 failed, 131 skipped in 558 classes**, build and smoke
+included. No production code changed, so the composition of rounds 28–39 holds as shipped, and the
+four cases now stand guard over it.
+
 ## Seen, not changed
 
 * **The bar's chip is not covered here.** The chip is built in the prediction worker, which this
