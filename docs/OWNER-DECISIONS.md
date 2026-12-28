@@ -212,6 +212,10 @@ notice (`anr first-dialog`).
 - The strip does not offer mistakes — the dictionary-resident misspellings can no longer be
   suggested either, only corrected (2026-12-22, the half round 28 named and left):
   [`PREDICTION-MISSPELLING-FILTER-2026-12-22-R32.md`](PREDICTION-MISSPELLING-FILTER-2026-12-22-R32.md).
+- A word that is already right is never rewritten — "he lets me know" stopped becoming "he let's me
+  know", and a paired contraction stays offered next to the word instead of replacing it
+  (2026-12-22, the inverse of rounds 28–32):
+  [`CONTRACTION-LETS-2026-12-22-R33.md`](CONTRACTION-LETS-2026-12-22-R33.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner

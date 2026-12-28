@@ -303,7 +303,16 @@ class WordPredictor : Predictor {
         // Excludes "hes"/"shes"/"intl" which are NOT real words despite appearing in pairings data.
         private val REAL_WORD_CONTRACTION_BASES = setOf(
             "well", "were", "hell", "shed", "shell", "wed",
-            "editors", "girls", "readers", "states", "whore"
+            "editors", "girls", "readers", "states", "whore",
+            // Round 33 (2026-12-22): "lets" is the verb ("she lets him know"), and the contraction
+            // data already calls it PAIRED — `contraction_pairings.json` pairs it with "let's", the
+            // curated `contractions_non_paired.json` omits it, and `ContractionManager` reclassifies
+            // it out of its non-paired map for exactly that reason. THIS list decides the ALIAS map,
+            // which is what `autoCorrect` step 0 answers from, so a missing entry let the boundary
+            // replace a correct word: "he lets me know" + space committed "he let's me know". The
+            // bar never had the bug (ContractionInjectionPolicy injects a paired variant ALONGSIDE
+            // the base), so the keyboard offered the choice and then took the other one.
+            "lets"
         )
 
         // Static flag to signal all WordPredictor instances need to reload custom/user/disabled words
