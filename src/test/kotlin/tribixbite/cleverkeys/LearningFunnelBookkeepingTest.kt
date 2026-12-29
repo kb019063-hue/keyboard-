@@ -1121,6 +1121,33 @@ class LearningFunnelBookkeepingTest {
     }
 
     @Test
+    fun aBarTapOnASplitsOriginalUndoesItAndRollsBackTheWordItTaught() {
+        // Round 43: the bar's undo tile is `onSuggestionSelected(original, isManualSelection = true)`,
+        // a different entry from the backspace undo above (`onAutocorrectUndone`). It goes through
+        // handleAutocorrectUndo, which must roll back the token the split TAUGHT ("fact"), not the
+        // phrase ("in fact"), or the rejected pair stays learned.
+        useShippedDictionary()
+        // The bar's undo confirms the revert through `context.getString` (confirmDictionaryAdd);
+        // this handler is Objenesis-built, so its context is null unless the test gives one.
+        handler.setField("context", mockk<android.content.Context>(relaxed = true))
+        editor.append("we ")
+        handler.updateContext("we")
+
+        type("infact ")
+
+        assertEditor("space commits the split", "we in fact ")
+        assertWithMessage("learn window before the tap").that(learnWindow()).containsExactly("we", "fact").inOrder()
+
+        tap("infact")
+
+        assertEditor("the bar tap writes the original back, completed", "we infact ")
+        assertWithMessage("the rejected token is gone from the window").that(learnWindow())
+            .containsExactly("we", "infact").inOrder()
+        assertWithMessage("the rejected pair").that(bigram("we", "fact")).isEqualTo(0)
+        assertWithMessage("the restored pair").that(bigram("we", "infact")).isEqualTo(1)
+    }
+
+    @Test
     fun aTypoOfAJoinedSlipIsCommittedAsTheTwoWords() {
         // Round 39's rule, through the real sweep: `infactt` is one doubled letter away from the
         // table key `infact`. Committing the key itself would write a word the boundary splits.
