@@ -647,6 +647,40 @@ class ClipboardHistoryViewStateGuardsTest {
         assertThat(notified).isEqualTo(0)
     }
 
+    /**
+     * 2026-12-29 hunt (G-2): applyPagination() called `thumbnailCache.evictAll()`, so every
+     * reload — each prefix keystroke, each pin/todo/edit/delete action, every
+     * window-visibility pass — discarded the decoded bitmaps of the rows STILL on screen; the
+     * next getView() re-read each blob from SQLite and re-decoded it. Only rows that no longer
+     * exist may be dropped, and the whole cache must never be wiped by a reload.
+     */
+    @Test
+    fun aReloadDropsOnlyTheThumbnailsOfRowsThatAreGone() {
+        val rows = listOf(
+            ClipboardEntry("keep-a", 1, rowId = 11),
+            ClipboardEntry("keep-b", 2, rowId = 12),
+        )
+        buildReadyView(rows)
+        val cacheClass = Class.forName("tribixbite.cleverkeys.ClipboardHistoryView\$thumbnailCache\$1")
+        val cache = mockkClass(cacheClass.kotlin, relaxed = true)
+        val bitmap = mockkClass(android.graphics.Bitmap::class, relaxed = true)
+        val cached: MutableMap<Long, android.graphics.Bitmap> =
+            mutableMapOf(11L to bitmap, 12L to bitmap, 99L to bitmap)
+        every { cache.snapshot() } returns cached
+        view.setField("thumbnailCache", cache)
+        view.setField("animatedCache", mutableMapOf(11L to true, 99L to true))
+
+        view.acceptLoadedHistory(rows)  // an ordinary reload: action completion / search keystroke
+
+        verify(exactly = 0) { cache.remove(11L) }
+        verify(exactly = 0) { cache.remove(12L) }
+        // Row 99 is no longer in the list, so its bitmap may be dropped.
+        verify(exactly = 1) { cache.remove(99L) }
+        verify(exactly = 0) { cache.evictAll() }
+        assertWithMessage("the play-badge memo follows the same rule")
+            .that(view.getField("animatedCache") as Map<*, *>).containsExactly(11L, true)
+    }
+
     // ───────────────── 2026-11-11 hunt, part 2 (F1): an attached list is never emptied to refilter
     //
     // Since the search moved off the UI thread (2026-11-10) an attached view emptied its list

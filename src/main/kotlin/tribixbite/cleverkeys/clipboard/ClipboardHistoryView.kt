@@ -831,8 +831,17 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         // Prune expanded states for entries no longer visible on this page
         val visibleKeys = paginatedHistory.map { entryKey(it) }.toSet()
         expandedStates.keys.retainAll(visibleKeys)
-        thumbnailCache.evictAll()
-        animatedCache.keys.retainAll(visibleKeys)  // D-6: drop rows that left the page
+        // Drop the decoded thumbnails and animation probes of rows that are GONE (deleted,
+        // expired, or edited into another row) — not of the rows still in the list. This used
+        // to be an evictAll(), so every reload (each prefix keystroke, each pin/todo/edit/
+        // delete action, every window-visibility pass) threw away the bitmaps of the rows still
+        // on screen and the next getView() re-read the blob from the database and re-decoded it.
+        // The cache is a 30-entry LRU, so keeping live rows costs nothing extra.
+        val liveKeys = history.mapTo(HashSet()) { entryKey(it) }
+        for (key in thumbnailCache.snapshot().keys) {
+            if (key !in liveKeys) thumbnailCache.remove(key)
+        }
+        animatedCache.keys.retainAll(liveKeys)  // D-6: drop rows that no longer exist
 
         // Notify listener about pagination state
         onPaginationChangeListener?.invoke(
