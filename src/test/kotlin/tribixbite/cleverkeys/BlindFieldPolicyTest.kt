@@ -82,6 +82,13 @@ class BlindFieldPolicyTest {
         config.word_prediction_enabled = true
         config.autocorrect_enabled = true
         config.swipe_final_autocorrect_enabled = true
+        // A relaxed MockK mock returns false for these getters even when the raw preference above
+        // is true. Mirror the folds so the refusal tests exercise the real commit guards instead
+        // of passing because autocorrect was never enabled.
+        every { config.autocorrectEffective } answers { config.autocorrect_enabled }
+        every { config.swipeFinalAutocorrectEffective } answers {
+            config.swipe_final_autocorrect_enabled
+        }
         config.auto_space_after_suggestion = true
         config.auto_space_before_suggestion = false
         config.autocapitalize_i_words = true
@@ -199,6 +206,53 @@ class BlindFieldPolicyTest {
         type("teh ", blind)
         verify(exactly = 0) { ic.deleteSurroundingText(any(), any()) }
         verify(exactly = 0) { ic.commitText(match { it.toString().startsWith("the") }, any()) }
+    }
+
+    @Test
+    fun swipeFinalAutocorrectNeverRewritesARustDeskWord() {
+        val rd = rustDesk()
+        tracker.setWasLastInputSwipe(true)
+
+        handler.onSuggestionSelected(
+            "teh", ic, rd, mockk<Resources>(relaxed = true), isManualSelection = false,
+        )
+
+        verify(exactly = 0) { predictor.autoCorrect("teh") }
+        assertWithMessage("RustDesk receives the selected word, not a correction")
+            .that(field.remote()).contains("teh")
+        assertWithMessage("RustDesk must not receive the corrected word")
+            .that(field.remote()).doesNotContain("the")
+    }
+
+    @Test
+    fun swipeFinalAutocorrectNeverRewritesATypeNullWord() {
+        field.blind = true
+        val blind = blindEditor()
+        tracker.setWasLastInputSwipe(true)
+
+        handler.onSuggestionSelected(
+            "teh", ic, blind, mockk<Resources>(relaxed = true), isManualSelection = false,
+        )
+
+        verify(exactly = 0) { predictor.autoCorrect("teh") }
+        assertWithMessage("A TYPE_NULL field receives the selected word")
+            .that(field.remote()).contains("teh")
+        assertWithMessage("A TYPE_NULL field must not receive the corrected word")
+            .that(field.remote()).doesNotContain("the")
+    }
+
+    @Test
+    fun swipeFinalAutocorrectStillRunsInAnOrdinaryField() {
+        val ordinary = editor("com.example.notes", InputType.TYPE_CLASS_TEXT)
+        tracker.setWasLastInputSwipe(true)
+
+        handler.onSuggestionSelected(
+            "teh", ic, ordinary, mockk<Resources>(relaxed = true), isManualSelection = false,
+        )
+
+        verify(exactly = 1) { predictor.autoCorrect("teh") }
+        assertWithMessage("The control proves the swipe correction path ran")
+            .that(field.remote()).contains("the")
     }
 
     // ------------------------------------------------------------------ typed-word tracking
