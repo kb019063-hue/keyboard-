@@ -251,6 +251,9 @@ notice (`anr first-dialog`).
   lets a user swipe a password in must not have the keyboard "fix" it (`hunter` is not `hunted`);
   2026-12-22, round 42, the one correction site a password field could reach:
   [`PASSWORD-ON-THE-SWIPE-2026-12-22-R42.md`](PASSWORD-ON-THE-SWIPE-2026-12-22-R42.md).
+- The bar's undo of a split rolls back the word the split taught, like the other two undo entries
+  (2026-12-22, round 43, a regression pin with an end-to-end test):
+  [`BAR-UNDO-OF-A-SPLIT-2026-12-22-R43.md`](BAR-UNDO-OF-A-SPLIT-2026-12-22-R43.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner
