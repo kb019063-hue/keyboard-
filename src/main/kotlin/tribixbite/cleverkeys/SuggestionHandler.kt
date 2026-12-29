@@ -1595,6 +1595,10 @@ class SuggestionHandler(
         // InputCoordinator engine; oracle scenario 11 pins "dont" committing verbatim.
         val isContractionKey = contractionManager.isContractionKey(processedWord)
 
+        // The password state decides two things below: whether this commit may be corrected at
+        // all (round 42) and whether anything about it may be learned (W8). Read once, before both.
+        val inPasswordField = isPasswordMode || SuggestionBar.isPasswordField(editorInfo)
+
         // Skip autocorrect for:
         // 1. Known contractions (prevent fuzzy matching)
         // 2. Contraction keys (apostrophe-free forms — same protection)
@@ -1626,8 +1630,16 @@ class SuggestionHandler(
             // from; here the word is [processedWord] itself — the decoder's word or the strip
             // entry — so that is what gets read. No editor round-trip, and no excuse for the
             // sweep: a user word with a digit or one of `./:@#?&=%~\` in it is the user's word.
+            //
+            // Round 42: and never in a password field. This is the ONLY correction site a
+            // password field can reach: `handleRegularTyping` returns before any table is asked
+            // when `isPasswordMode`, and `correctWordBeforeAction` refuses on the same flag — but
+            // a swipe reaches this method whenever the user opted into `swipe_on_password_fields`,
+            // the opt-in they chose precisely so a non-word password could be swiped in. There,
+            // `hunter` is a password, not a typo of `hunted`.
             if (config.swipeFinalAutocorrectEffective && predictionCoordinator.getWordPredictor() != null &&
                 !isTerminalEditor(editorInfo) &&
+                !inPasswordField &&
                 !AutocorrectContextGuard.isNonProseContext(processedWord)
             ) {
                 var correctedWord = predictionCoordinator.getWordPredictor()?.autoCorrect(processedWord)
@@ -1647,7 +1659,7 @@ class SuggestionHandler(
         // on the swipe alternates) reach this method from a password field. The text is still
         // committed — the user asked for that — but NOTHING about it may be learned. Detected
         // from the tracked mode OR the live editor, same rule as the swipe entry's D2 guard.
-        val inPasswordField = isPasswordMode || SuggestionBar.isPasswordField(editorInfo)
+        // (Computed above, before the autocorrect block, which refuses in a password field too.)
 
         // CRITICAL: Save swipe flag before resetting for use in spacing logic below
         val isSwipeAutoInsert = contextTracker.wasLastInputSwipe()

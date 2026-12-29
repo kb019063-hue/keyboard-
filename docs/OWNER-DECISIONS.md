@@ -247,6 +247,10 @@ notice (`anr first-dialog`).
   swipe bar as much as at the space or Enter: `x86` and `node.js` are the user's words, not typos
   (2026-12-22, round 41, the last correction site that lacked the guard):
   [`NON-PROSE-ON-THE-SWIPE-2026-12-22-R41.md`](NON-PROSE-ON-THE-SWIPE-2026-12-22-R41.md).
+- A password field is never corrected, on the swipe bar as much as by typing — the opt-in that
+  lets a user swipe a password in must not have the keyboard "fix" it (`hunter` is not `hunted`);
+  2026-12-22, round 42, the one correction site a password field could reach:
+  [`PASSWORD-ON-THE-SWIPE-2026-12-22-R42.md`](PASSWORD-ON-THE-SWIPE-2026-12-22-R42.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner
