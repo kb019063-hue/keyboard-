@@ -31,16 +31,22 @@ internal class GifPackReplacementBackup private constructor(
             context: Context,
             database: GifDatabase,
             packId: String,
+            packName: String,
             thumbsDir: File,
             fullDir: File,
         ): GifPackReplacementBackup {
+            // Round 78: named and described by the shared helpers, so a snapshot that outlives the
+            // import can be attributed to its pack and reclaimed by a later one (or by "remove all
+            // GIF data") instead of sitting in the cache as an anonymous copy of a whole pack.
+            val createdAt = System.currentTimeMillis()
             val directory = File(
                 context.cacheDir,
-                "gif_pack_replace_${System.currentTimeMillis()}_${System.nanoTime()}",
+                gifReplacementSnapshotName(createdAt, System.nanoTime()),
             )
             if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
                 throw IOException("Could not create GIF replacement snapshot directory")
             }
+            writeGifReplacementSnapshotManifest(directory, packId, packName, createdAt)
             try {
                 val ids = (
                     database.packGifIds(packId) + mediaIds(thumbsDir) + mediaIds(fullDir)
