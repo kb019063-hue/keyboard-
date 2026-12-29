@@ -1,5 +1,13 @@
 # Two open items, and why neither ships as code yet (R44, 2026-12-22)
 
+> **Correction (R45, 2026-12-22).** Section 2 below was wrong. It said no tool in the repo writes
+> the shipped CKDT format, and it used the wrong script. The production pipeline is
+> `scripts/build_wordlist.py`, which calls `scripts/build_dictionary.py` and writes CKDT v2 with its
+> own verification. The legacy `scripts/generate_binary_dict.py` writes the `DICT` format, which is
+> not what ships. The corrected findings are in section 2 and in
+> [`DICTIONARY-REBUILD-CHECK-2026-12-22-R45.md`](DICTIONARY-REBUILD-CHECK-2026-12-22-R45.md).
+
+
 Both items were the remaining candidates after R43. Checking them found a blocker for each, so
 this round records the findings rather than changing code.
 
@@ -16,26 +24,33 @@ Checked:
 So the condition the TODO sets for the change does not hold. Extending the scope now would ship the
 behaviour the code itself says must wait for evidence. **Blocked on an Arabic evaluation.**
 
-## 2. `scripts/generate_binary_dict.py` for the 13 misspellings and 4 joined forms
+## 2. Dictionary regeneration (corrected in R45)
 
-The item was to run the generator so the shipped dictionary carries the table entries. Running it
-on `src/main/assets/dictionaries/en_enhanced.json` and comparing with the shipped binary shows the
-generator **cannot produce the shipped file's format**:
+The shipped `src/main/assets/dictionaries/en_enhanced.bin` is CKDT v2. It is produced by
+`scripts/build_wordlist.py` (which writes `en_enhanced.json` and then calls
+`scripts/build_dictionary.py`, with `--use-wordfreq`), and that script verifies the word set against
+the source list. The legacy `scripts/generate_binary_dict.py` writes `DICT` v1 and is not the
+shipped path.
 
-| file | magic | loader that reads it |
-|---|---|---|
-| `src/main/assets/dictionaries/en_enhanced.bin` (shipped, in Git) | `CKDT` (v2, carries language `en`) | `swipe/geometric/CkdtDictionaryReader.kt` |
-| output of `generate_binary_dict.py` | `DICT` (v1, no language) | `BinaryDictionaryLoader.kt` (`MAGIC_V1`) |
+Checked in R45 (in `/tmp`, nothing in the repo changed):
 
-The generator's output is 2,567,557 bytes against the shipped 2,491,110, and the bytes differ.
-Replacing the shipped asset with the generator's output would therefore change the file's format
-and the loader that reads it. This round did not parse the CKDT body, so the word-level difference
-is not measured here. **Blocked on a decision about which format and tool build the shipped
-dictionary.**
+| check | result |
+|---|---|
+| word set, rebuilt from `en_enhanced.json` by `build_dictionary.py` vs shipped | identical: 98,181 words, same order, none added or missing |
+| bytes | differ: one trailing byte per word (98,180 of 98,181), which is the frequency rank |
+| cause of the byte difference | not established. This check fed the JSON's scaled values (128–255) as frequencies, while the production build uses wordfreq. So this shows the rank bytes depend on the frequency source, not that the pipeline is wrong |
 
-Do not run the generator into `src/main/assets/dictionaries/` as a fix for the table entries. The
-tables (`KnownMisspellings`, `SplitCorrections`) already route those words without the dictionary,
-which is why the item was never urgent.
+Consequence: a rebuild reproduces the words but **changes every word's rank**, which moves ranking
+across the whole dictionary. That is a behaviour change to the shipped language data, not a targeted
+addition of the 13 misspellings and 4 joined forms. Those words are already handled by the tables
+(`KnownMisspellings`, `SplitCorrections`) before the dictionary is consulted (R39). Whether they
+should also be in the dictionary is a product question, not a build step.
+
+**Blocked on an owner decision:** whether to rebuild the shipped dictionary from wordfreq (and which
+wordfreq version), and whether the 13 + 4 forms belong in the word list at all.
+
+Do not run `build_wordlist.py` as a fix for the table entries: it overwrites the shipped
+`en_enhanced.json` and `en_enhanced.bin`.
 
 ## Decision needed
 
