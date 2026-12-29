@@ -31,7 +31,10 @@ class EmojiGroupButtonsBar(context: Context, attrs: AttributeSet) : LinearLayout
 
         // Add group buttons for each emoji category
         for (i in 0 until Emoji.getNumGroups()) {
-            val first = Emoji.getEmojisByGroup(i)[0]
+            // A group with nothing in it gets no chip: it cannot be labelled or shown. The table
+            // cannot produce one any more (EmojiGroupOffsets refuses a line that would), but this
+            // is construction path on the main thread and `[0]` here used to be the crash.
+            val first = Emoji.getEmojisByGroup(i).firstOrNull() ?: continue
             buttons += EmojiGroupButton(context, i, first.kv().getString())
             addView(buttons.last(), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         }
