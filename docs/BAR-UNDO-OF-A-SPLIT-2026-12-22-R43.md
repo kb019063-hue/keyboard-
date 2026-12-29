@@ -25,5 +25,9 @@ through `handleAutocorrectUndo`, so it had no end-to-end guard against passing t
 
 ## Status
 
-This is a regression pin: the code path it exercises already handles the token correctly (R38).
-It was not shown red first; its value is that the bar entry now has the same guard as the others.
+The first CI run failed (`LearningFunnelBookkeepingTest.aBarTapOnASplit…`, NPE in
+`confirmDictionaryAdd` → `context.getString`): the bar undo confirms the revert, and this
+Objenesis-built handler had no `context`. That was a harness gap, not a production defect — the
+backspace and delete-last-word paths never reach `confirmDictionaryAdd`, so the gap was invisible
+to them. The test now gives the handler a relaxed `Context`. Note the test was therefore red
+first, for the wrong reason; the rollback assertions were not reached until this fix.

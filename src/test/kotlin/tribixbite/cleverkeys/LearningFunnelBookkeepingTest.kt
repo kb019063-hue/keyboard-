@@ -1127,6 +1127,9 @@ class LearningFunnelBookkeepingTest {
         // handleAutocorrectUndo, which must roll back the token the split TAUGHT ("fact"), not the
         // phrase ("in fact"), or the rejected pair stays learned.
         useShippedDictionary()
+        // The bar's undo confirms the revert through `context.getString` (confirmDictionaryAdd);
+        // this handler is Objenesis-built, so its context is null unless the test gives one.
+        handler.setField("context", mockk<android.content.Context>(relaxed = true))
         editor.append("we ")
         handler.updateContext("we")
 
