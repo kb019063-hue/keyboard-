@@ -1182,6 +1182,9 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.gif.GifPackImportRollbackTest',
     'tribixbite.cleverkeys.gif.GifThumbnailBindDriftTest',
     'tribixbite.cleverkeys.EmojiBrowseEntryPolicyTest',
+    // 2026-12-17: the emoji table's group line is parsed as data - a bad one degrades to one
+    // group instead of throwing into the prewarm coroutine or the group bar's [0].
+    'tribixbite.cleverkeys.EmojiGroupOffsetsTest',
     'tribixbite.cleverkeys.EmojiGridUpdateTest',
     'tribixbite.cleverkeys.EmojiPaneReleaseDriftTest',
     // 2026-12-17: the emoji recents history is bounded instead of growing for the life of the install.

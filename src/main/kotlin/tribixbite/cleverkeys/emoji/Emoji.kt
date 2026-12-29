@@ -5,7 +5,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.BufferedReader
-import java.io.IOException
 import java.io.InputStreamReader
 
 class Emoji protected constructor(bytecode: String) {
@@ -70,17 +69,13 @@ class Emoji protected constructor(bytecode: String) {
                             loadedMap[line] = e
                         }
 
-                        // Read group indices
+                        // Read group indices. Round 77: parsed by a total function that refuses a
+                        // bad line instead of throwing — `toInt()` here used to escape `init`'s
+                        // IOException-only catch with a NumberFormatException, and a repeated
+                        // boundary cut a zero-length group the group bar then indexed `[0]` into.
                         val groupLine = reader.readLine()
-                        if (groupLine != null) {
-                            val tokens = groupLine.split(" ")
-                            var last = 0
-                            for (i in 1 until tokens.size) {
-                                val next = tokens[i].toInt()
-                                loadedGroups.add(loadedAll.subList(last, next))
-                                last = next
-                            }
-                            loadedGroups.add(loadedAll.subList(last, loadedAll.size))
+                        for (range in EmojiGroupOffsets.parse(groupLine, loadedAll.size)) {
+                            loadedGroups.add(loadedAll.subList(range.first, range.last + 1))
                         }
                     }
 
@@ -88,7 +83,14 @@ class Emoji protected constructor(bytecode: String) {
                     stringMap.putAll(loadedMap)
                     groups.addAll(loadedGroups)
                     initialized = true
-                } catch (e: IOException) {
+                } catch (e: Exception) {
+                    // Round 77: `IOException` was the only failure this expected, but the resource
+                    // is parsed by hand — a malformed group line threw NumberFormatException or
+                    // IndexOutOfBoundsException straight out of here, into the service's prewarm
+                    // coroutine or the group bar's constructor (the IME's main thread). Whatever
+                    // the defect, the run must end with an unloaded table, not a dead keyboard:
+                    // `initialized` stays false, the collections below are still empty, and every
+                    // accessor copes (see getEmojisByGroup).
                     Logs.exn("Emoji.init() failed", e)
                 }
             }
@@ -115,8 +117,18 @@ class Emoji protected constructor(bytecode: String) {
         @JvmStatic
         fun getNumGroups(): Int = groups.size
 
+        /**
+         * The emoji in [groupIndex], or none.
+         *
+         * Total on purpose (round 77). Every caller is pane construction or population — the group
+         * bar labels its chips from `getEmojisByGroup(i)[0]`, and the grid resolves the *last* group
+         * (`getNumGroups() - 1`, which is **-1** when the table never loaded) for its text-emoticon
+         * set — and all of them ran before anything had checked that the table was there. An empty
+         * list asks the pane's empty-state policy a question it can answer; an exception there is a
+         * dead keyboard.
+         */
         @JvmStatic
-        fun getEmojisByGroup(groupIndex: Int): List<Emoji> = groups[groupIndex]
+        fun getEmojisByGroup(groupIndex: Int): List<Emoji> = groups.getOrNull(groupIndex) ?: emptyList()
 
         @JvmStatic
         fun getEmojiByString(value: String): Emoji? = stringMap[value]
