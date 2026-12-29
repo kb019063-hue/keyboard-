@@ -319,8 +319,20 @@ class ClipboardMediaManager(private val context: Context) {
         if (!isDeviceUnlocked()) return
         try {
             var deleted = 0
-            mediaBaseDir.listFiles()?.forEach { partitionDir ->
-                if (!partitionDir.isDirectory) return@forEach
+            mediaBaseDir.listFiles()?.forEach { entry ->
+                // saveMedia() streams each URI into a temp file DIRECTLY in the media dir and
+                // renames it into its partition. A capture that died mid-copy (process kill,
+                // a delete() that failed) leaves that temp file here for good: no row can
+                // reference it, the partition walk below never descends into a file, and its
+                // bytes still counted toward the storage limit (getStorageStats/size pruning),
+                // so it could evict real clips. Nothing legitimate lives at this level — the
+                // layout is `clipboard_media/<partition>/<hash>.<ext>` — so every file here is
+                // an orphan.
+                if (!entry.isDirectory) {
+                    if (entry.delete()) deleted++
+                    return@forEach
+                }
+                val partitionDir = entry
                 partitionDir.listFiles()?.forEach { file ->
                     val relativePath = "$MEDIA_DIR/${partitionDir.name}/${file.name}"
                     if (relativePath !in referenced) {
