@@ -20,7 +20,7 @@ Audited now: the wiring is exactly as documented.
 | Space writes the resolver's string | dispatches on `SpaceCommit.Kind` and uses `spaceCommit.commit` for both CAPITALIZE_I and AUTOCORRECT — it never calls the ranker itself |
 | Bar paints the resolver's answer | `BarHighlightPlanner.plan(…, spaceCommit)` → `plan.highlightIndex` |
 | The pre-check cannot leak | `wouldCorrect` appears twice: computed, and used only as the "post even with an empty bar" gate |
-| Folded setting | `autocorrectEnabled = config.autocorrectEffective` — incognito and password fields close it (this session's earlier audit), and the raw preference appears nowhere in the helper |
+| Folded setting | `autocorrectEnabled = config.autocorrectEffective` — incognito closes it (this session's earlier audit), and the raw preference appears nowhere in the helper. **Corrected 2026-12-22 in round 42:** password fields do NOT close this fold (`autocorrectEffective` is `IncognitoPolicy.allows(autocorrect_enabled, incognito_enabled)`, nothing else); they are closed one step earlier, by `handleRegularTyping`'s password return and `correctWordBeforeAction`'s flag. The swipe-path autocorrect asked neither and kept correcting — see [`PASSWORD-ON-THE-SWIPE-2026-12-22-R42.md`](PASSWORD-ON-THE-SWIPE-2026-12-22-R42.md) |
 
 What was missing was a test for the *wiring*: `SpaceCommitPreviewTest` drives the resolver and the
 planner, so re-adding `autoCorrect(...)` to the space path, or letting the bar rank its own
