@@ -254,6 +254,11 @@ notice (`anr first-dialog`).
 - The bar's undo of a split rolls back the word the split taught, like the other two undo entries
   (2026-12-22, round 43, a regression pin with an end-to-end test):
   [`BAR-UNDO-OF-A-SPLIT-2026-12-22-R43.md`](BAR-UNDO-OF-A-SPLIT-2026-12-22-R43.md).
+- Two open items are blocked, not shipped (2026-12-22, round 44): the Arabic attached-prefix change
+  waits on an Arabic evaluation the code's own TODO names and the repo does not contain; the
+  dictionary regeneration would write the `DICT` format into a shipped `CKDT` asset, so it needs an
+  owner decision on the format and build tool first:
+  [`OPEN-ITEMS-BLOCKERS-2026-12-22-R44.md`](OPEN-ITEMS-BLOCKERS-2026-12-22-R44.md).
 - Which build is installed — version name and version file name their commit (2026-11-28, owner:
   "the version has always been the same"): [`BUILD-STAMP.md`](BUILD-STAMP.md).
 - Key pitch, shift, popups, space bar and the number-row switch (2026-11-28, the sweep the owner
