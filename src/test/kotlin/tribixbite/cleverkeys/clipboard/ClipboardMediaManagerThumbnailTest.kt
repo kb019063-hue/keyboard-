@@ -85,4 +85,21 @@ class ClipboardMediaManagerThumbnailTest {
 
         assertThat(manager.isAnimated(gif.absolutePath, "image/gif")).isFalse()
     }
+
+    @Test
+    fun extensionForMimeNormalizesParamsCaseAndRejectsUnsafeChars() {
+        val method = ClipboardMediaManager::class.java
+            .getDeclaredMethod("extensionForMime", String::class.java)
+            .apply { isAccessible = true }
+        fun ext(mime: String): String = method.invoke(manager, mime) as String
+
+        assertThat(ext("IMAGE/JPEG")).isEqualTo("jpg")
+        assertThat(ext("image/png; charset=utf-8")).isEqualTo("png")
+        assertThat(ext("image/svg+xml")).isEqualTo("svg")
+        assertThat(ext("image/x-foo/bar")).isEqualTo("xfoobar")
+        assertThat(ext("image/../evil")).isEqualTo("evil")
+        assertThat(ext("image/..")).isEqualTo("bin")
+        assertThat(ext("image/   ")).isEqualTo("bin")
+        assertThat(ext("application/vnd.custom+json")).isEqualTo("vndcusto")
+    }
 }

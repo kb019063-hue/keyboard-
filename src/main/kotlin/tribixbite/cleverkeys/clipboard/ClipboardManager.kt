@@ -906,6 +906,7 @@ class ClipboardManager(
      * Hide the inline tag panel and restore the entry list.
      */
     fun hideTagPanel() {
+        ClipboardTagPanel.cancelPendingLoad()
         tagMode = false
         updateResultSummary()
         tagEditText = null
@@ -1966,6 +1967,7 @@ class ClipboardManager(
 
     /** Reset tag state without triggering data reload (used during cleanup) */
     private fun hideTagPanelSilent() {
+        ClipboardTagPanel.cancelPendingLoad()
         tagMode = false
         updateResultSummary()
         tagEditText = null

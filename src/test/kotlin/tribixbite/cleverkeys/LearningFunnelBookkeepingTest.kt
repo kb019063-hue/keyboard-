@@ -1009,6 +1009,42 @@ class LearningFunnelBookkeepingTest {
         verify(exactly = 0) { adaptation.recordSelection(any()) }
     }
 
+    // ================================================================ W8 (password, swipe opt-in)
+
+    /**
+     * Round 42. A password field reaches exactly one correction site: the swipe path, and only
+     * when the user opted into `swipe_on_password_fields` — the opt-in they chose precisely so a
+     * non-word password could be swiped in. `handleRegularTyping` returns before any table when
+     * `isPasswordMode`, and the Enter path refuses on the same flag, so this site was the last one
+     * where a password could be rewritten: `hunter` arrived as `hunted`.
+     */
+    @Test
+    fun aSwipedPasswordIsNeverCorrectedOnItsWayIn() {
+        config.swipe_on_password_fields = true
+        config.swipe_final_autocorrect_enabled = true
+        every { predictor.autoCorrect(any()) } answers { rewriteHunter(firstArg<String>()) }
+
+        swipe("hunter", "hunted", field = passwordField())
+
+        assertEditor("the swiped password arrives as swiped", "hunter ")
+    }
+
+    /** The control: the refusal above is the password state, not the stub. */
+    @Test
+    fun theSameSwipeInAnOrdinaryFieldIsStillCorrected() {
+        config.swipe_on_password_fields = true
+        config.swipe_final_autocorrect_enabled = true
+        every { predictor.autoCorrect(any()) } answers { rewriteHunter(firstArg<String>()) }
+
+        swipe("hunter", "hunted", field = textField())
+
+        assertEditor("an ordinary field still gets the second-chance correction", "hunted ")
+    }
+
+    /** A second-chance correction that would rewrite a swiped password, if it were ever asked. */
+    private fun rewriteHunter(word: String): String =
+        if (word.equals("hunter", ignoreCase = true)) "hunted" else word
+
     // ================================================================ rounds 28–39, end to end
 
     /**
