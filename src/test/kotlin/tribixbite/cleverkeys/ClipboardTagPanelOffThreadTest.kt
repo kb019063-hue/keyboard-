@@ -94,6 +94,50 @@ class ClipboardTagPanelOffThreadTest {
         ).that(text).contains("SupervisorJob() + Dispatchers.Main.immediate")
     }
 
+    /**
+     * The WRITE behind a chip tap has the same cost as the scan that was moved off the UI thread
+     * (2026-12-29): `setPinnedTags` / `setTodoTags` open the writable database and UPDATE a row,
+     * from the chip's click handler — i.e. on the IME's main thread, once per tap and once per Add.
+     * It now runs on IO, chained on the previous write so tap order still wins.
+     */
+    @Test
+    fun theWriteBehindAChipTapRunsOnIoInTapOrder() {
+        val text = source()
+        val start = text.indexOf("private fun saveTags(")
+        check(start >= 0) { "saveTags() not found — re-point this test." }
+        val block = text.substring(start, minOf(text.length, start + 1_500))
+
+        assertWithMessage(
+            "a tag write still runs on the IME thread: a writable-database UPDATE there blocks " +
+                "the keyboard, exactly like the scan this file pins"
+        ).that(block).contains("withContext(Dispatchers.IO)")
+        assertWithMessage("two quick chip taps can persist out of tap order")
+            .that(block).contains("previous?.join()")
+        assertWithMessage(
+            "the tag list is no longer snapshotted at tap time, so a later tap can rewrite this " +
+                "write's payload"
+        ).that(block).contains("val snapshot = tags.toList()")
+        assertWithMessage("the list reload that follows the write is gone")
+            .that(block).contains("onSaved()")
+        assertWithMessage("the write is no longer sequenced through the write queue")
+            .that(block).contains("tagWriteJob = loadScope.launch {")
+    }
+
+    /**
+     * Closing the panel must not cancel a write the user already saw applied optimistically — the
+     * chips would then show tags the tables never received.
+     */
+    @Test
+    fun closingThePanelDoesNotCancelAPendingTagWrite() {
+        val text = source()
+        val cancel = text.indexOf("fun cancelPendingLoad()")
+        check(cancel >= 0) { "cancelPendingLoad() not found — re-point this test." }
+        val block = text.substring(cancel, minOf(text.length, cancel + 240))
+
+        assertWithMessage("closing the panel cancels a pending tag write")
+            .that(block).doesNotContain("tagWriteJob")
+    }
+
     /** Adding a tag must extend the in-memory set, or the new tag vanishes from suggestions. */
     @Test
     fun addingATagExtendsTheInMemorySet() {

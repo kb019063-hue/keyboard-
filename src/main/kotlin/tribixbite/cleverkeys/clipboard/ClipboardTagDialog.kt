@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.text.TextUtils
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -48,6 +49,14 @@ object ClipboardTagPanel {
      */
     private val loadScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var tagLoadJob: Job? = null
+
+    /**
+     * Tail of the ordered tag-WRITE queue. Writes are chained on their predecessor because only
+     * tap order may win: two quick chip taps must land as the last list the user saw, not as
+     * whichever SQLite update happened to finish second. Never cancelled — a write the user
+     * already saw optimistically must still reach the table when the panel closes.
+     */
+    private var tagWriteJob: Job? = null
 
     /** Cancel any in-flight tag scan when the tag panel closes or the pane tears down. */
     fun cancelPendingLoad() {
@@ -248,8 +257,7 @@ object ClipboardTagPanel {
                         createChip(context, dp, tag, labelColor, subLabelColor, keyBg,
                             isRemovable = true) {
                             currentTags.remove(tag)
-                            saveTags(service, tab, entry, currentTags)
-                            onTagsChanged()
+                            saveTags(service, tab, entry, currentTags, onTagsChanged)
                             renderChips()
                         }
                     )
@@ -278,8 +286,7 @@ object ClipboardTagPanel {
                             currentTags.add(tag)
                             // Keep the in-memory set honest without re-running the scan.
                             knownTags = knownTags + tag
-                            saveTags(service, tab, entry, currentTags)
-                            onTagsChanged()
+                            saveTags(service, tab, entry, currentTags, onTagsChanged)
                             renderChips()
                         }
                     )
@@ -323,8 +330,7 @@ object ClipboardTagPanel {
             currentTags.add(newTag)
             knownTags = knownTags + newTag
             newTagInput.text.clear()
-            saveTags(service, tab, entry, currentTags)
-            onTagsChanged()
+            saveTags(service, tab, entry, currentTags, onTagsChanged)
             renderChips()
         }
 
@@ -344,17 +350,42 @@ object ClipboardTagPanel {
         }
     }
 
-    /** Persist tag changes to the correct table via service */
+    /**
+     * Persist tag changes to the correct table via service, then report [onSaved] on the main
+     * thread.
+     *
+     * The scan that feeds the suggestions was moved off the IME thread because a blocked main
+     * thread is a blocked keyboard; the WRITE behind every chip tap and Add has the same cost — a
+     * `writableDatabase.update` plus the service's change notification — so it runs on IO too.
+     * [tags] is snapshotted here, and this write joins its predecessor ([tagWriteJob]), so a burst
+     * of taps persists in tap order instead of in whichever order SQLite finishes.
+     */
     private fun saveTags(
         service: ClipboardHistoryService,
         tab: ClipboardTab,
         entry: ClipboardEntry,
-        tags: List<String>
+        tags: List<String>,
+        onSaved: () -> Unit
     ) {
-        when (tab) {
-            ClipboardTab.PINNED -> service.setPinnedTags(entry.content, tags, entry.mediaPath)
-            ClipboardTab.TODOS -> service.setTodoTags(entry.content, tags, entry.mediaPath)
-            else -> {} // History doesn't have tags
+        val snapshot = tags.toList()
+        val previous = tagWriteJob
+        tagWriteJob = loadScope.launch {
+            previous?.join()  // suspends here, never blocks the UI thread
+            try {
+                withContext(Dispatchers.IO) {
+                    when (tab) {
+                        ClipboardTab.PINNED -> service.setPinnedTags(entry.content, snapshot, entry.mediaPath)
+                        ClipboardTab.TODOS -> service.setTodoTags(entry.content, snapshot, entry.mediaPath)
+                        else -> {} // History doesn't have tags
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e  // the scope went away; not a failed write
+            } catch (e: Exception) {
+                // The chips already show the change; the reload below then shows the DB truth.
+                Log.w("ClipboardTagPanel", "Tag write failed for $tab: ${e.message}")
+            }
+            onSaved()
         }
     }
 
