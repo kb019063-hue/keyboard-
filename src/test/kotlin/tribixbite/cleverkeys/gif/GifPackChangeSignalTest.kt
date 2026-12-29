@@ -174,7 +174,12 @@ class GifPackChangeSignalTest {
         // Removal is the defect; installation is the same signal's other direction.
         assertThat(functionBodyContaining("removePack(")).contains("publishPackChange(")
         assertThat(functionBodyContaining("removeAll()")).contains("publishPackChange(")
-        assertThat(functionBodyContaining("importPackFromUri(")).contains("publishPackChange(")
+        // Round 78 split the import into the locking entry point and the body it runs under the
+        // lock. The publish lives in the body, and the entry point must still be the only way in —
+        // otherwise an edit could mutate a pack without publishing, which is the defect above.
+        assertThat(functionBodyContaining("importPackLocked(")).contains("publishPackChange(")
+        assertThat(functionBodyContaining("importPackFromUri("))
+            .contains("importLock.withLock { importPackLocked(")
         // The publisher must actually publish (and report, not rethrow, a bad listener).
         assertThat(functionBodyContaining("publishPackChange(")).contains("GifPackChangeSignal.publish()")
     }
