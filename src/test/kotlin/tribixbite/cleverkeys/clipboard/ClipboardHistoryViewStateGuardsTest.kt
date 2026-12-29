@@ -662,7 +662,9 @@ class ClipboardHistoryViewStateGuardsTest {
         )
         buildReadyView(rows)
         val cacheClass = Class.forName("tribixbite.cleverkeys.ClipboardHistoryView\$thumbnailCache\$1")
+        @Suppress("UNCHECKED_CAST")
         val cache = mockkClass(cacheClass.kotlin, relaxed = true)
+            as android.util.LruCache<Long, android.graphics.Bitmap>
         val bitmap = mockkClass(android.graphics.Bitmap::class, relaxed = true)
         val cached: MutableMap<Long, android.graphics.Bitmap> =
             mutableMapOf(11L to bitmap, 12L to bitmap, 99L to bitmap)
