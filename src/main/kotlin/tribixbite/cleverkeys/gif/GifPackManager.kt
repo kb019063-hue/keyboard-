@@ -9,6 +9,8 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -38,6 +40,16 @@ class GifPackManager private constructor(private val context: Context) {
     private val assetManager: GifAssetManager by lazy { GifAssetManager.getInstance(context) }
 
     /**
+     * Serialises pack imports in this process (round 78).
+     *
+     * The settings screen single-flights its own picker path, but a share intent can start an import
+     * while that one is running: two extractions, two replacement snapshots and two sets of DB
+     * writes over the same pack. Serialising here also makes the stale-snapshot sweep at the start
+     * of an import safe — no snapshot can be live when it runs.
+     */
+    private val importLock = Mutex()
+
+    /**
      * Import a GIF pack from a ZIP file URI (from file picker or share intent).
      *
      * @param uri Content URI to the ZIP file
@@ -48,7 +60,31 @@ class GifPackManager private constructor(private val context: Context) {
         uri: Uri,
         replaceExisting: Boolean = false
     ): GifPackImportResult = withContext(Dispatchers.IO) {
+        // Round 78: one import at a time, in this process. The settings screen has its own
+        // single-flight guard, but a share intent can arrive while that import is running - two
+        // interleaved extractions, snapshots and DB writes over the same pack, which is exactly the
+        // situation the replacement snapshot exists to survive. Serialising here is also what makes
+        // the stale-snapshot sweep inside safe: no snapshot can be live when it runs.
+        importLock.withLock { importPackLocked(uri, replaceExisting) }
+    }
+
+    /** The import itself - [importPackFromUri] runs it under [importLock]. */
+    private suspend fun importPackLocked(
+        uri: Uri,
+        replaceExisting: Boolean,
+    ): GifPackImportResult = withContext(Dispatchers.IO) {
         Log.d(TAG, "Importing GIF pack from: $uri")
+
+        // Round 78: a replacement snapshot only means anything during the import that created it.
+        // One left by a killed process, or kept after a restore that could not complete, cannot be
+        // restored by anything: no code path reads it, and before this round its name did not even
+        // say which pack it was. It holds a whole pack's media in the cache, where
+        // getTotalStorageUsed() never counts it and the OS may delete it at any moment. Reclaim it
+        // here - [importLock] guarantees no snapshot is live at this point - and name whose it was.
+        val discarded = deleteStaleGifReplacementSnapshots(context.cacheDir)
+        if (discarded.isNotEmpty()) {
+            Log.i(TAG, "Discarded ${discarded.size} stale GIF replacement snapshot(s): $discarded")
+        }
 
         val tempDir = File(context.cacheDir, "gif_pack_import_${System.currentTimeMillis()}")
         tempDir.mkdirs()
@@ -143,7 +179,7 @@ class GifPackManager private constructor(private val context: Context) {
             val fullDir = File(tempDir, FULL_DIR)
             if (replaceExisting && database.isPackInstalled(manifest.packId)) {
                 replacementBackup = GifPackReplacementBackup.create(
-                    context, database, manifest.packId, thumbsDir, fullDir,
+                    context, database, manifest.packId, manifest.name, thumbsDir, fullDir,
                 )
                 val result = database.removePack(manifest.packId)
                 assetManager.removeThumbnails(result.orphanedThumbIds)
@@ -259,10 +295,16 @@ class GifPackManager private constructor(private val context: Context) {
                     if (restored.isSuccess) {
                         backup.delete()
                     } else {
-                        // Keep the snapshot: it may be the only remaining copy of the old pack.
+                        // Keep it for inspection, but be honest about what that is worth: nothing
+                        // restores a snapshot outside this call, and a cache directory belongs to
+                        // the OS. Round 78 makes the next import (or "remove all GIF data") reclaim
+                        // it, with the pack named here - read from the manifest it now carries.
+                        val retainedPack =
+                            readGifReplacementSnapshotPackId(File(backup.snapshotPath)) ?: "unknown"
                         Log.e(
                             TAG,
-                            "GIF replacement rollback was incomplete; snapshot retained at ${backup.snapshotPath}",
+                            "GIF replacement rollback was incomplete for pack '$retainedPack'; " +
+                                "snapshot kept at ${backup.snapshotPath} until the next import discards it",
                             restored.exceptionOrNull(),
                         )
                     }

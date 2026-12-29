@@ -1171,6 +1171,9 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.gif.GifPagedQueryOrderDriftTest',
     // 2026-12-17: the page arrows are validated against the view they belong to, not the last one.
     'tribixbite.cleverkeys.gif.GifPagingStateTest',
+    // 2026-12-17: a replacement snapshot is named, described by a manifest, and reclaimed at the
+    // start of every import and by "remove all GIF data" - it used to outlive both, unnamed.
+    'tribixbite.cleverkeys.gif.GifReplacementSnapshotsTest',
     // 2026-12-17: a pack removal rewrites the GIF database only when it freed enough to be worth it,
     // and only after the change is published.
     'tribixbite.cleverkeys.gif.GifVacuumPolicyTest',

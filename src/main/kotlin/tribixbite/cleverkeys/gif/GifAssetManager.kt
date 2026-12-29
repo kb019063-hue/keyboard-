@@ -284,6 +284,14 @@ class GifAssetManager private constructor(private val context: Context) {
         gifsBaseDir.deleteRecursively()
         val packDir = File(context.filesDir, "gif_packs")
         if (packDir.exists()) packDir.deleteRecursively()
+        // Round 78: a replacement snapshot is a whole pack's media sitting in the cache, and it
+        // survived this call — "Remove all GIF data" left a copy of the removed pack behind, where
+        // getTotalStorageUsed() never counted it. Nothing can be live here (that would be an import
+        // in flight while the user clears all GIF data), so every one of them goes.
+        val snapshots = deleteStaleGifReplacementSnapshots(context.cacheDir)
+        if (snapshots.isNotEmpty()) {
+            Log.i(TAG, "Cleared ${snapshots.size} GIF replacement snapshot(s): $snapshots")
+        }
         Log.i(TAG, "Cleared all GIF storage")
     }
 
