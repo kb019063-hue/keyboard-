@@ -49,6 +49,12 @@ object ClipboardTagPanel {
     private val loadScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var tagLoadJob: Job? = null
 
+    /** Cancel any in-flight tag scan when the tag panel closes or the pane tears down. */
+    fun cancelPendingLoad() {
+        tagLoadJob?.cancel()
+        tagLoadJob = null
+    }
+
     /**
      * Populate the inline tag panel with chips and input for an entry.
      *

@@ -590,9 +590,10 @@ class ClipboardMediaManager(private val context: Context) {
         return if (bytes.size <= maxBytes) bytes else null
     }
 
-    /** Map MIME type to file extension */
+    /** Map MIME type to a safe lowercase alphanumeric file extension. */
     private fun extensionForMime(mimeType: String): String {
-        return when (mimeType) {
+        val clean = mimeType.substringBefore(';').trim().lowercase(java.util.Locale.ROOT)
+        return when (clean) {
             "image/jpeg" -> "jpg"
             "image/png" -> "png"
             "image/webp" -> "webp"
@@ -609,9 +610,12 @@ class ClipboardMediaManager(private val context: Context) {
             "text/html" -> "html"
             else -> {
                 // Extract subtype: "image/heic" → "heic", "application/json" → "json"
-                val subtype = mimeType.substringAfter('/', "bin")
-                // Strip parameters: "text/plain;charset=utf-8" → "plain"
-                subtype.substringBefore(';').substringBefore('+').take(8)
+                // Strip structured syntax suffix (+xml) and any path/illegal chars.
+                clean.substringAfter('/', "bin")
+                    .substringBefore('+')
+                    .filter { it in 'a'..'z' || it in '0'..'9' }
+                    .take(8)
+                    .ifEmpty { "bin" }
             }
         }
     }
