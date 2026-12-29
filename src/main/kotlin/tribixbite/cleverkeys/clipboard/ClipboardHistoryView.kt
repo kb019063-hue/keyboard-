@@ -10,6 +10,7 @@ import android.view.ContextThemeWrapper
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Looper
 import android.util.AttributeSet
 import android.util.LruCache
 import android.view.MotionEvent
@@ -549,7 +550,13 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
 
     // Coroutine scope tied to window attach/detach lifecycle (IME has no ViewLifecycleOwner)
     private var viewScope: CoroutineScope? = null
-    // Current async load job — cancelled on new load to prevent stale data
+
+    /**
+     * Test seam for [isOnViewThread]: true/false places the caller on the view thread or a
+     * background one without a Looper, null (production) asks the [Looper].
+     */
+    @androidx.annotation.VisibleForTesting
+    internal var viewThreadOverride: Boolean? = null    // Current async load job — cancelled on new load to prevent stale data
     private var loadJob: Job? = null
     private var filterJob: Job? = null
 
@@ -1563,9 +1570,30 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         // overwrite the user's in-progress text. Deferred reload fires on cancelEdit/save_edit.
         if (isEditing()) return
         // Skip if not attached — onAttachedToWindow will load fresh data
-        if (viewScope != null) {
+        if (viewScope == null) return
+        if (isOnViewThread()) {
             loadDataAsync()
+        } else {
+            // The service notifies from whatever thread performed the change: a content-URI
+            // capture (processClipUri) and every caller documented "call on IO" notify from a
+            // background thread. loadDataAsync() flips dataReady, cancels the filter job and
+            // invokes onResultsChanged — which repaints the manager's result summary — so it is
+            // view work and must be posted; before this it ran on the caller's IO thread and
+            // could throw CalledFromWrongThreadException out of the clipboard listener.
+            post { if (!isEditing() && viewScope != null) loadDataAsync() }
         }
+    }
+
+    /**
+     * Whether the caller is the thread that owns this view hierarchy. JVM unit tests build the
+     * view without a Looper, where the android.jar stub throws; treating that as "the view
+     * thread" keeps their direct, synchronous calls to [loadDataAsync] working.
+     * [viewThreadOverride] lets a test place the caller on either side without a Looper.
+     */
+    private fun isOnViewThread(): Boolean = viewThreadOverride ?: try {
+        Looper.myLooper() == Looper.getMainLooper()
+    } catch (t: Throwable) {
+        true
     }
 
     override fun onWindowVisibilityChanged(visibility: Int) {

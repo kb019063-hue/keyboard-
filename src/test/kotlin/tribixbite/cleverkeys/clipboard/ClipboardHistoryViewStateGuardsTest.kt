@@ -590,6 +590,63 @@ class ClipboardHistoryViewStateGuardsTest {
         assertThat(view.getField("loadJob")).isNotNull()
     }
 
+    /**
+     * 2026-12-29 hunt (G-1): the service notifies from the thread that made the change — a
+     * content-URI capture (`processClipUri`) and every caller documented "call on IO" notify
+     * from a background thread. The reload flips dataReady, cancels the filter job and invokes
+     * onResultsChanged, which repaints the manager's result summary, so it is view work: a
+     * background notification must be posted to the view thread, never run in place.
+     */
+    @Test
+    fun historyChangeFromABackgroundThreadPostsTheReloadToTheViewThread() {
+        val rows = (1..2).map { ClipboardEntry("io-$it", it.toLong(), rowId = it.toLong()) }
+        buildReadyView(rows)
+        // A scope whose dispatcher never runs: if the reload starts, that is observable.
+        val parked = object : kotlinx.coroutines.CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) = Unit
+        }
+        view.setField("viewScope", kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + parked))
+        view.setField("viewThreadOverride", false)
+        var notified = 0
+        view.onResultsChanged = { notified++ }
+        val posted = mutableListOf<Runnable>()
+        every { view.post(capture(posted)) } returns true
+
+        view.on_clipboard_history_change()
+
+        assertThat(posted).hasSize(1)
+        assertThat(notified).isEqualTo(0)
+        assertWithMessage("dataReady must not flip off the view thread")
+            .that(view.getField("dataReady")).isEqualTo(true)
+        assertThat(view.getField("loadJob")).isNull()
+
+        // The view thread runs the deferred reload.
+        posted.single().run()
+
+        assertThat(notified).isEqualTo(1)
+        assertThat(view.getField("dataReady")).isEqualTo(false)
+        assertThat(view.getField("loadJob")).isNotNull()
+    }
+
+    /** A notification posted from a background thread is dropped if the view left by then. */
+    @Test
+    fun aPostedReloadDoesNothingOnceTheViewIsDetached() {
+        val rows = listOf(ClipboardEntry("gone", 1, rowId = 1))
+        buildReadyView(rows)
+        view.setField("viewScope", null)  // detached: onDetachedFromWindow cleared the scope
+        view.setField("viewThreadOverride", false)
+        var notified = 0
+        view.onResultsChanged = { notified++ }
+        val posted = mutableListOf<Runnable>()
+        every { view.post(capture(posted)) } returns true
+
+        view.on_clipboard_history_change()
+
+        assertWithMessage("a detached view has nothing to reload for")
+            .that(posted).isEmpty()
+        assertThat(notified).isEqualTo(0)
+    }
+
     // ───────────────── 2026-11-11 hunt, part 2 (F1): an attached list is never emptied to refilter
     //
     // Since the search moved off the UI thread (2026-11-10) an attached view emptied its list
