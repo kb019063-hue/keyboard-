@@ -316,6 +316,52 @@ class GifPackManager private constructor(private val context: Context) {
     }
 
     /**
+     * Snapshots of interrupted or partly-restored pack replacements, newest first (round 79).
+     *
+     * Round 78 made these directories identifiable and reclaimable, and pointed out the gap that
+     * left: nothing could put one back, so "kept as the only remaining copy" was a promise the app
+     * could not keep. This is the read side of closing it — Settings lists what [restoreSnapshot]
+     * can restore. Empty when there is nothing to recover, which is the normal case.
+     */
+    suspend fun recoverableSnapshots(): List<GifRecoverablePack> = withContext(Dispatchers.IO) {
+        listGifReplacementSnapshots(context.cacheDir)
+    }
+
+    /**
+     * Put a snapshot's pack back and delete the snapshot (round 79).
+     *
+     * [directoryName] is [GifRecoverablePack.directoryName] — untrusted input from UI state, so it
+     * goes through [gifReplacementSnapshotDirectory], which refuses anything that is not a bare,
+     * existing, prefixed directory holding a database copy. The restore itself is the same one the
+     * failed-import path uses ([GifPackReplacementBackup.fromLeftover] rebuilds the entries from the
+     * snapshot), so media land where the grid reads them before the rows return.
+     *
+     * On success the live grid is told the pack set changed — the restored pack must appear without
+     * reopening the pane — and the snapshot is deleted only after the restore completed.
+     */
+    suspend fun restoreSnapshot(directoryName: String): GifSnapshotRestoreResult =
+        withContext(Dispatchers.IO) {
+            val directory = gifReplacementSnapshotDirectory(context.cacheDir, directoryName)
+                ?: return@withContext GifSnapshotRestoreResult.Missing
+            val label = readGifReplacementSnapshotManifest(directory).packName
+                ?: readGifReplacementSnapshotManifest(directory).packId
+                ?: directoryName
+            try {
+                val backup = GifPackReplacementBackup.fromLeftover(context, database, directory)
+                backup.restore()
+                backup.delete()
+                publishPackChange("restoreSnapshot($directoryName)")
+                Log.i(TAG, "Restored interrupted GIF pack from snapshot '$directoryName'")
+                GifSnapshotRestoreResult.Restored(label)
+            } catch (e: Exception) {
+                // The snapshot is kept: a restore that failed halfway must stay retryable, and the
+                // next import's sweep is what reclaims it if the user gives up instead.
+                Log.e(TAG, "Could not restore GIF snapshot '$directoryName'", e)
+                GifSnapshotRestoreResult.Failed(e)
+            }
+        }
+
+    /**
      * Open the browser to the GitHub Releases page for downloading packs.
      * No INTERNET permission needed — delegates to the system browser.
      */

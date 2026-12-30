@@ -802,6 +802,11 @@
     <string name="gif_remove_all">Удалить все данные GIF</string>
     <string name="gif_remove_all_title">Удалить все данные GIF?</string>
     <string name="gif_remove_all_body">Будут удалены все импортированные пакеты GIF, миниатюры и база данных. Это нельзя отменить.</string>
+    <string name="gif_recover_title">Прерванный импорт</string>
+    <string name="gif_recover_body">Замена «%1$s» была прервана. Предыдущий пакет всё ещё сохранён, его можно восстановить.</string>
+    <string name="gif_recover_restore">Восстановить</string>
+    <string name="gif_recover_restored">Предыдущий пакет восстановлен: %1$s</string>
+    <string name="gif_recover_failed">Не удалось восстановить предыдущий пакет</string>
     <string name="gif_remove_all_confirm">Удалить всё</string>
     <string name="gif_remove_pack_body">Все GIF из этого пакета будут удалены, а место в хранилище освобождено.</string>
     <string name="privacy_section_intro">Mr. Brown\'s Keyboard работает полностью офлайн — никакие данные никогда не покидают ваше устройство. Эти необязательные настройки хранят данные локально, чтобы вы могли их просмотреть, экспортировать или удалить; экспортированные данные свайпов можно использовать для обучения моделей в другом месте.</string>

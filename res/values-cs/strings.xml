@@ -802,6 +802,11 @@
     <string name="gif_remove_all">Odstranit všechna data GIF</string>
     <string name="gif_remove_all_title">Odstranit všechna data GIF?</string>
     <string name="gif_remove_all_body">Smaže všechny importované balíčky GIF, miniatury i databázi. Nelze vrátit zpět.</string>
+    <string name="gif_recover_title">Přerušený import</string>
+    <string name="gif_recover_body">Nahrazení „%1$s“ bylo přerušeno. Předchozí balíček je stále uložen a lze jej obnovit.</string>
+    <string name="gif_recover_restore">Obnovit</string>
+    <string name="gif_recover_restored">Předchozí balíček obnoven: %1$s</string>
+    <string name="gif_recover_failed">Předchozí balíček se nepodařilo obnovit</string>
     <string name="gif_remove_all_confirm">Odstranit vše</string>
     <string name="gif_remove_pack_body">Smaže všechny GIFy z tohoto balíčku a uvolní úložiště.</string>
     <string name="privacy_section_intro">Mr. Brown\'s Keyboard funguje plně offline — žádná data nikdy neopustí vaše zařízení. Tato volitelná nastavení ukládají data místně, abyste si je mohli prohlédnout, exportovat nebo smazat; exportovaná data o tazích lze použít k trénování modelů jinde.</string>

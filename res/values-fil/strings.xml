@@ -807,6 +807,11 @@
     <string name="gif_remove_all">Tanggalin ang Lahat ng GIF Data</string>
     <string name="gif_remove_all_title">Tanggalin ang Lahat ng GIF Data?</string>
     <string name="gif_remove_all_body">Tatanggalin nito ang lahat ng na-import na GIF pack, thumbnail, at database. Hindi ito maibabalik.</string>
+    <string name="gif_recover_title">Naantala ang pag-import</string>
+    <string name="gif_recover_body">Naantala ang pagpapalit sa “%1$s”. Naka-save pa rin ang dating pack at maibabalik.</string>
+    <string name="gif_recover_restore">Ibalik</string>
+    <string name="gif_recover_restored">Naibalik ang dating pack: %1$s</string>
+    <string name="gif_recover_failed">Hindi naibalik ang dating pack</string>
     <string name="gif_remove_all_confirm">Tanggalin Lahat</string>
     <string name="gif_remove_pack_body">Tatanggalin nito ang lahat ng GIF mula sa pack na ito at mababawi ang storage space.</string>
     <string name="privacy_section_intro">Ganap na offline ang Mr. Brown\'s Keyboard — walang datos na umaalis sa iyong device. Ang mga opsyonal na setting na ito ay nag-iimbak ng datos nang lokal upang matingnan, ma-export, o mabura mo ito; magagamit ang na-export na datos ng swipe sa pagsasanay ng mga modelo sa ibang lugar.</string>

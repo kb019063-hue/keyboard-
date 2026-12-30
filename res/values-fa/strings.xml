@@ -833,6 +833,11 @@
     <string name="gif_remove_all">حذف همهٔ داده‌های گیف</string>
     <string name="gif_remove_all_title">همهٔ داده‌های گیف حذف شود؟</string>
     <string name="gif_remove_all_body">این کار همهٔ بسته‌های گیف واردشده، بندانگشتی‌ها و پایگاه داده را حذف می‌کند. قابل بازگشت نیست.</string>
+    <string name="gif_recover_title">واردکردن ناتمام</string>
+    <string name="gif_recover_body">جایگزینی «%1$s» نیمه‌تمام ماند. بستهٔ قبلی هنوز ذخیره شده و می‌توان آن را بازگرداند.</string>
+    <string name="gif_recover_restore">بازگرداندن</string>
+    <string name="gif_recover_restored">بستهٔ قبلی بازگردانده شد: %1$s</string>
+    <string name="gif_recover_failed">بازگرداندن بستهٔ قبلی ممکن نشد</string>
     <string name="gif_remove_all_confirm">حذف همه</string>
     <string name="gif_remove_pack_body">این کار همهٔ گیف‌های این بسته را حذف و فضای ذخیره‌سازی را آزاد می‌کند.</string>
     <string name="privacy_section_intro">Mr. Brown\'s Keyboard کاملاً آفلاین است — هیچ داده‌ای هرگز از دستگاه شما بیرون نمی‌رود. این تنظیمات اختیاری داده‌ها را به‌صورت محلی نگه می‌دارند تا بتوانید آن‌ها را ببینید، برون‌بری یا حذف کنید؛ داده‌های کشیدنِ برون‌بری‌شده را می‌توان برای آموزش مدل‌ها در جای دیگر به کار برد.</string>

@@ -1289,6 +1289,11 @@
     <string name="gif_remove_all">Remove All GIF Data</string>
     <string name="gif_remove_all_title">Remove All GIF Data?</string>
     <string name="gif_remove_all_body">This will delete all imported GIF packs, thumbnails, and database. This cannot be undone.</string>
+    <string name="gif_recover_title">Interrupted import</string>
+    <string name="gif_recover_body">Replacing “%1$s” was interrupted. The previous pack is still saved and can be put back.</string>
+    <string name="gif_recover_restore">Restore</string>
+    <string name="gif_recover_restored">Previous pack restored: %1$s</string>
+    <string name="gif_recover_failed">Could not restore the previous pack</string>
     <string name="gif_remove_all_confirm">Remove All</string>
     <string name="gif_remove_pack_body">This will delete all GIFs from this pack and reclaim storage space.</string>
 

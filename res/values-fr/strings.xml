@@ -806,6 +806,11 @@
     <string name="gif_remove_all">Supprimer toutes les données GIF</string>
     <string name="gif_remove_all_title">Supprimer toutes les données GIF ?</string>
     <string name="gif_remove_all_body">Cela supprimera tous les packs GIF importés, les miniatures et la base de données. Cette action est irréversible.</string>
+    <string name="gif_recover_title">Importation interrompue</string>
+    <string name="gif_recover_body">Le remplacement de « %1$s » a été interrompu. L’ancien pack est toujours enregistré et peut être restauré.</string>
+    <string name="gif_recover_restore">Restaurer</string>
+    <string name="gif_recover_restored">Ancien pack restauré : %1$s</string>
+    <string name="gif_recover_failed">Impossible de restaurer l’ancien pack</string>
     <string name="gif_remove_all_confirm">Tout supprimer</string>
     <string name="gif_remove_pack_body">Cela supprimera tous les GIF de ce pack et libérera de l\'espace de stockage.</string>
     <string name="privacy_section_intro">Mr. Brown\'s Keyboard fonctionne entièrement hors ligne — aucune donnée ne quitte jamais votre appareil. Ces réglages facultatifs conservent des données en local pour que vous puissiez les consulter, les exporter ou les supprimer ; les données de glissé exportées peuvent servir à entraîner des modèles ailleurs.</string>

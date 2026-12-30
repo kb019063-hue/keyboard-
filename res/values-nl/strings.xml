@@ -798,6 +798,11 @@
     <string name="gif_remove_all">Alle GIF-gegevens verwijderen</string>
     <string name="gif_remove_all_title">Alle GIF-gegevens verwijderen?</string>
     <string name="gif_remove_all_body">Hiermee worden alle geïmporteerde GIF-pakketten, miniaturen en de database verwijderd. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="gif_recover_title">Onderbroken import</string>
+    <string name="gif_recover_body">Het vervangen van ‘%1$s’ is onderbroken. Het vorige pakket is nog opgeslagen en kan worden hersteld.</string>
+    <string name="gif_recover_restore">Herstellen</string>
+    <string name="gif_recover_restored">Vorig pakket hersteld: %1$s</string>
+    <string name="gif_recover_failed">Het vorige pakket kon niet worden hersteld</string>
     <string name="gif_remove_all_confirm">Alles verwijderen</string>
     <string name="gif_remove_pack_body">Hiermee worden alle GIF\'s uit dit pakket verwijderd en komt opslagruimte vrij.</string>
     <string name="privacy_section_intro">Mr. Brown\'s Keyboard werkt volledig offline — er verlaten nooit gegevens je apparaat. Deze optionele instellingen bewaren gegevens lokaal zodat je ze kunt bekijken, exporteren of verwijderen; geëxporteerde veeggegevens kun je elders gebruiken om modellen te trainen.</string>
