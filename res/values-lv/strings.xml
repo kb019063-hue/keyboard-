@@ -811,6 +811,11 @@
     <string name="gif_remove_all">Noņemt visus GIF datus</string>
     <string name="gif_remove_all_title">Noņemt visus GIF datus?</string>
     <string name="gif_remove_all_body">Tiks dzēstas visas importētās GIF pakotnes, sīktēli un datubāze. To nevar atsaukt.</string>
+    <string name="gif_recover_title">Pārtraukta importēšana</string>
+    <string name="gif_recover_body">“%1$s” aizstāšana tika pārtraukta. Iepriekšējā pakotne joprojām ir saglabāta un to var atjaunot.</string>
+    <string name="gif_recover_restore">Atjaunot</string>
+    <string name="gif_recover_restored">Iepriekšējā pakotne atjaunota: %1$s</string>
+    <string name="gif_recover_failed">Neizdevās atjaunot iepriekšējo pakotni</string>
     <string name="gif_remove_all_confirm">Noņemt visu</string>
     <string name="gif_remove_pack_body">Tiks dzēsti visi šīs pakotnes GIF un atbrīvota krātuves vieta.</string>
     <string name="privacy_section_intro">Mr. Brown\'s Keyboard darbojas pilnībā bezsaistē — nekādi dati nekad neatstāj jūsu ierīci. Šie neobligātie iestatījumi glabā datus lokāli, lai jūs varētu tos apskatīt, eksportēt vai dzēst; eksportētos vilkšanas datus var izmantot modeļu apmācībai citur.</string>

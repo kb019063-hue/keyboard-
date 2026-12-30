@@ -868,6 +868,11 @@
     <plurals name="gif_pack_stats"><item quantity="one">%1$d GIF | %2$s</item><item quantity="few">%1$d GIF | %2$s</item><item quantity="many">%1$d GIF | %2$s</item><item quantity="other">%1$d GIF | %2$s</item></plurals>
     <string name="gif_remove_all">Видалити всі дані GIF</string>
     <string name="gif_remove_all_body">Це видалить усі імпортовані GIF-пакети, мініатюри та базу даних. Цю дію не можна скасувати.</string>
+    <string name="gif_recover_title">Перерване імпортування</string>
+    <string name="gif_recover_body">Заміну «%1$s» було перервано. Попередній пакет усе ще збережено, його можна відновити.</string>
+    <string name="gif_recover_restore">Відновити</string>
+    <string name="gif_recover_restored">Попередній пакет відновлено: %1$s</string>
+    <string name="gif_recover_failed">Не вдалося відновити попередній пакет</string>
     <string name="gif_remove_all_confirm">Видалити все</string>
     <string name="gif_remove_all_title">Видалити всі дані GIF?</string>
     <string name="gif_remove_pack_body">Це видалить усі GIF із цього пакета та звільнить місце.</string>

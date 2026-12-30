@@ -806,6 +806,11 @@
     <string name="gif_remove_all">Tüm GIF Verisini Kaldır</string>
     <string name="gif_remove_all_title">Tüm GIF Verisi Kaldırılsın mı?</string>
     <string name="gif_remove_all_body">Bu, içe aktarılan tüm GIF paketlerini, küçük resimleri ve veritabanını siler. Bu işlem geri alınamaz.</string>
+    <string name="gif_recover_title">Kesilen içe aktarma</string>
+    <string name="gif_recover_body">“%1$s” değiştirme işlemi kesintiye uğradı. Önceki paket hâlâ kayıtlı ve geri yüklenebilir.</string>
+    <string name="gif_recover_restore">Geri yükle</string>
+    <string name="gif_recover_restored">Önceki paket geri yüklendi: %1$s</string>
+    <string name="gif_recover_failed">Önceki paket geri yüklenemedi</string>
     <string name="gif_remove_all_confirm">Tümünü Kaldır</string>
     <string name="gif_remove_pack_body">Bu, bu paketteki tüm GIF\'leri siler ve depolama alanını geri kazanır.</string>
     <string name="privacy_section_intro">Mr. Brown\'s Keyboard tamamen çevrimdışıdır — hiçbir veri cihazınızdan çıkmaz. Bu isteğe bağlı ayarlar verileri yerel olarak saklar; böylece inceleyebilir, dışa aktarabilir veya silebilirsiniz. Dışa aktarılan kaydırma verileri başka bir yerde model eğitmek için kullanılabilir.</string>

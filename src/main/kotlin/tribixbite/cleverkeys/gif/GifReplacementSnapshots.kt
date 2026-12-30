@@ -100,3 +100,125 @@ internal fun deleteStaleGifReplacementSnapshots(
 
 private fun oneLine(value: String): String =
     value.replace('\n', ' ').replace('\r', ' ').replace("=", " ")
+
+/**
+ * One snapshot the user can put back (round 79).
+ *
+ * Round 78 made a leftover snapshot identifiable and reclaimable; the recovery the code kept
+ * promising still did not exist — [GifPackReplacementBackup.restore] is reachable only through the
+ * import that created it, so a snapshot that outlived a killed process could only ever be deleted.
+ * This is what Settings lists: the snapshot's own directory name (its handle), the pack it belongs
+ * to, and how big the copy is.
+ */
+data class GifRecoverablePack(
+    /** Directory name under `cacheDir`; the handle a restore is asked for. */
+    val directoryName: String,
+    /** From the manifest; `null` for a snapshot written before round 78 (or one whose manifest was lost). */
+    val packId: String?,
+    val packName: String?,
+    val createdAtMillis: Long,
+    /** Bytes the snapshot holds — the pack's media plus its database copy. */
+    val sizeBytes: Long,
+) {
+    /** What to show the user: the pack's name, then its id, then the directory name. */
+    val label: String get() = packName?.takeIf { it.isNotBlank() } ?: packId ?: directoryName
+}
+
+/**
+ * The snapshots under [cacheDir] that can actually be restored, newest first.
+ *
+ * A snapshot without its `database.db` cannot put the rows back, so it is not offered (it stays for
+ * the sweep to reclaim). A directory without a manifest is still offered — it holds a pack's media
+ * and its database — with [GifRecoverablePack.packId] unknown, because refusing to show it would be
+ * the same dead end round 78 removed.
+ */
+internal fun listGifReplacementSnapshots(cacheDir: File): List<GifRecoverablePack> {
+    val directories = (cacheDir.listFiles() ?: emptyArray())
+        .filter { it.isDirectory && it.name.startsWith(GIF_REPLACEMENT_SNAPSHOT_PREFIX) }
+        .filter { File(it, "database.db").isFile }
+    return directories.map { dir ->
+        val manifest = readGifReplacementSnapshotManifest(dir)
+        GifRecoverablePack(
+            directoryName = dir.name,
+            packId = manifest.packId,
+            packName = manifest.packName,
+            createdAtMillis = manifest.createdAtMillis,
+            sizeBytes = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() },
+        )
+    }.sortedByDescending { it.createdAtMillis }
+}
+
+/** What [GifPackManager.restoreSnapshot] did (round 79). */
+sealed class GifSnapshotRestoreResult {
+    /** The pack is back: media copied, rows restored, snapshot deleted. Carries its display name. */
+    data class Restored(val packLabel: String) : GifSnapshotRestoreResult()
+
+    /** No such snapshot, or a name that is not a snapshot directory. */
+    object Missing : GifSnapshotRestoreResult()
+
+    /** The restore started and did not complete; the snapshot is still there to retry. */
+    data class Failed(val cause: Exception) : GifSnapshotRestoreResult()
+}
+
+/** The manifest fields, as written by [writeGifReplacementSnapshotManifest]. */
+internal data class GifSnapshotManifest(
+    val packId: String?,
+    val packName: String?,
+    val createdAtMillis: Long,
+)
+
+/** Read a snapshot's manifest; every field is optional and nothing here throws. */
+internal fun readGifReplacementSnapshotManifest(directory: File): GifSnapshotManifest =
+    runCatching {
+        val fields = HashMap<String, String>()
+        File(directory, GIF_REPLACEMENT_SNAPSHOT_MANIFEST).useLines { lines ->
+            for (line in lines) {
+                val at = line.indexOf('=')
+                if (at > 0) fields[line.substring(0, at)] = line.substring(at + 1)
+            }
+        }
+        GifSnapshotManifest(
+            packId = fields["pack_id"]?.takeIf { it.isNotEmpty() },
+            packName = fields["pack_name"]?.takeIf { it.isNotEmpty() },
+            createdAtMillis = fields["created_at"]?.toLongOrNull() ?: 0L,
+        )
+    }.getOrDefault(GifSnapshotManifest(null, null, 0L))
+
+/**
+ * The directory a restore was asked for, or `null` when [name] is not one.
+ *
+ * [name] comes from UI state, so it is treated as untrusted: only a bare directory name that exists
+ * directly under [cacheDir], carries the snapshot prefix and holds a database copy is accepted. A
+ * path separator or `..` would otherwise let a restore read and write outside the snapshot.
+ */
+internal fun gifReplacementSnapshotDirectory(cacheDir: File, name: String): File? {
+    if (name.isEmpty()) return null
+    if (name.contains('/') || name.contains('\\') || name.contains("..")) return null
+    if (!name.startsWith(GIF_REPLACEMENT_SNAPSHOT_PREFIX)) return null
+    val directory = File(cacheDir, name)
+    if (!directory.isDirectory) return null
+    if (!File(directory, "database.db").isFile) return null
+    return directory
+}
+
+/**
+ * The files a restore has to copy back, and where they go: `(snapshot file, destination)`.
+ *
+ * Pure `java.io` so the mapping is testable: the snapshot keeps `media/thumbs/<id>.webp` and
+ * `media/full/<id>.webp`, and the destination is the same partitioned path
+ * `Gif.getPartitionedPath` gives the importer, so a restored file lands exactly where the grid looks
+ * for it.
+ */
+internal fun gifSnapshotRestoreCopies(directory: File, filesDir: File): List<Pair<File, File>> {
+    val copies = mutableListOf<Pair<File, File>>()
+    for ((kind, base) in listOf("thumbs" to Gif.THUMBS_DIR, "full" to Gif.FULL_DIR)) {
+        val source = File(directory, "media/$kind")
+        if (!source.isDirectory) continue
+        for (file in source.walkTopDown()) {
+            if (!file.isFile || file.extension != "webp") continue
+            val id = file.nameWithoutExtension.toLongOrNull() ?: continue
+            copies.add(file to File(filesDir, Gif.getPartitionedPath(base, id)))
+        }
+    }
+    return copies
+}

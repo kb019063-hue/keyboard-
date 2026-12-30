@@ -193,15 +193,61 @@ internal fun SettingsActivity.performGifRemoveAll() {
  */
 internal fun SettingsActivity.refreshInstalledGifPacks() {
     lifecycleScope.launch {
+        val manager = tribixbite.cleverkeys.gif.GifPackManager.getInstance(this@refreshInstalledGifPacks)
         val loaded = withContext(Dispatchers.IO) {
             try {
-                val manager = tribixbite.cleverkeys.gif.GifPackManager.getInstance(this@refreshInstalledGifPacks)
-                manager.getInstalledPacks() to manager.getTotalStorageUsed()
+                val packs = manager.getInstalledPacks() to manager.getTotalStorageUsed()
+                // Round 79: an interrupted replacement is listed next to the installed packs, from
+                // the same IO hop — it is a directory walk over the snapshot, which holds a whole
+                // pack's media.
+                packs to runCatching { manager.recoverableSnapshots() }
+                    .getOrDefault(emptyList())
             } catch (e: Exception) {
-                emptyList<tribixbite.cleverkeys.gif.InstalledPackInfo>() to 0L
+                (emptyList<tribixbite.cleverkeys.gif.InstalledPackInfo>() to 0L) to
+                    emptyList<tribixbite.cleverkeys.gif.GifRecoverablePack>()
             }
         }
-        installedGifPacks = loaded.first
-        gifStorageUsed = loaded.second
+        installedGifPacks = loaded.first.first
+        gifStorageUsed = loaded.first.second
+        recoverableGifSnapshots = loaded.second
+    }
+}
+
+/**
+ * Put an interrupted pack replacement back (round 79).
+ *
+ * The restore copies the snapshot's media to the paths the grid reads and then replays the database
+ * snapshot, so the packs list and the live grid both have to be re-read afterwards — the signal the
+ * manager publishes does the grid, [refreshInstalledGifPacks] does the list and the storage figure
+ * (which now counts the restored files again).
+ */
+internal fun SettingsActivity.performGifSnapshotRestore(directoryName: String) {
+    val _self = this
+    lifecycleScope.launch {
+        val result = try {
+            tribixbite.cleverkeys.gif.GifPackManager.getInstance(_self).restoreSnapshot(directoryName)
+        } catch (e: Exception) {
+            tribixbite.cleverkeys.gif.GifSnapshotRestoreResult.Failed(e)
+        }
+        when (result) {
+            is tribixbite.cleverkeys.gif.GifSnapshotRestoreResult.Restored -> {
+                refreshInstalledGifPacks()
+                Toast.makeText(
+                    _self,
+                    getString(R.string.gif_recover_restored, result.packLabel),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            is tribixbite.cleverkeys.gif.GifSnapshotRestoreResult.Failed -> {
+                android.util.Log.e(SettingsActivity.TAG, "GIF snapshot restore failed", result.cause)
+                refreshInstalledGifPacks()
+                Toast.makeText(_self, R.string.gif_recover_failed, Toast.LENGTH_SHORT).show()
+            }
+            tribixbite.cleverkeys.gif.GifSnapshotRestoreResult.Missing -> {
+                // Gone between the list being read and the tap: re-read so the row disappears.
+                refreshInstalledGifPacks()
+                Toast.makeText(_self, R.string.gif_recover_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 }

@@ -1174,6 +1174,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17: a replacement snapshot is named, described by a manifest, and reclaimed at the
     // start of every import and by "remove all GIF data" - it used to outlive both, unnamed.
     'tribixbite.cleverkeys.gif.GifReplacementSnapshotsTest',
+    // 2026-12-17: a snapshot kept from an interrupted replacement can be listed and restored from
+    // Settings - it used to be findable and deletable, but never restorable.
+    'tribixbite.cleverkeys.gif.GifSnapshotRecoveryTest',
     // 2026-12-17: a pack removal rewrites the GIF database only when it freed enough to be worth it,
     // and only after the change is published.
     'tribixbite.cleverkeys.gif.GifVacuumPolicyTest',
