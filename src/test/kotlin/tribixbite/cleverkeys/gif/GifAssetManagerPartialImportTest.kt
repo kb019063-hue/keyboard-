@@ -92,6 +92,9 @@ class GifAssetManagerPartialImportTest {
                 "disk-full import shipped a mostly-blank pack as Success (audit E-11)"
         ).that(result.failed).isEqualTo(1)
         assertThat(result.imported).isEqualTo(2)
+        // Round 82: the written ids are what the renderability prune decides from — the blocked one
+        // must not be in the set just because its name was in the archive.
+        assertThat(result.ids).containsExactly(1L, 3L)
     }
 
     @Test
@@ -237,7 +240,7 @@ class GifAssetManagerPartialImportTest {
         val result = manager.importThumbnails(srcThumbs)
 
         assertThat(result).isEqualTo(
-            ThumbnailImportResult(imported = 2, failed = 0, ids = setOf(1L, 3L))
+            ThumbnailImportResult(imported = 2, failed = 0, ids = setOf(10L, 11L))
         )
     }
 }
