@@ -872,6 +872,27 @@ class GifDatabase private constructor(private val appContext: Context) {
     private fun changesOf(db: SQLiteDatabase): Int =
         db.rawQuery("SELECT changes()", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
 
+    /**
+     * Which of [gifIds] the database still has a row for (round 85).
+     *
+     * A restored snapshot replaces the whole GIF database with an older copy, so a pack imported
+     * since the snapshot loses its rows while its media stay in the shared directory. The media are
+     * reclaimable only if nothing refers to them any more — this is how "nothing" is asked.
+     */
+    fun existingGifIds(gifIds: Collection<Long>): Set<Long> {
+        if (gifIds.isEmpty()) return emptySet()
+        val db = dbHelper.readableDatabase
+        val existing = HashSet<Long>()
+        for (chunk in gifIds.toList().chunked(FULL_CLAIM_CHUNK)) {
+            val placeholders = chunk.joinToString(",") { "?" }
+            db.rawQuery(
+                "SELECT gif_id FROM gifs WHERE gif_id IN ($placeholders)",
+                chunk.map { it.toString() }.toTypedArray(),
+            ).use { cursor -> while (cursor.moveToNext()) existing.add(cursor.getLong(0)) }
+        }
+        return existing
+    }
+
     // ==================== PACK QUERIES ====================
 
     /**

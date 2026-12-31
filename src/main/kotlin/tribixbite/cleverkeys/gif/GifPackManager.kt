@@ -377,6 +377,16 @@ class GifPackManager private constructor(private val context: Context) {
                     ?: directoryName
                 try {
                     val backup = GifPackReplacementBackup.fromLeftover(context, database, directory)
+                    // Round 85: the restore replaces the whole GIF database with the snapshot's copy,
+                    // so a pack imported since the snapshot was taken loses its rows while its media
+                    // stay behind. Record what the library held first; what the restore drops is
+                    // reclaimed right after it.
+                    val membershipsBefore = try {
+                        database.getInstalledPacks().associate { it.packId to database.packGifIds(it.packId) }
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Could not record the GIF packs before restoring: ${e.message}")
+                        emptyMap()
+                    }
                     backup.restore()
                     // Round 84: the snapshot's database says what the pack holds; only the disk says
                     // what the snapshot still carries. Drop the restored rows whose thumbnail is not
@@ -384,6 +394,7 @@ class GifPackManager private constructor(private val context: Context) {
                     readGifReplacementSnapshotManifest(directory).packId?.let { restoredPack ->
                         pruneUnrenderable(restoredPack, emptySet())
                     }
+                    reclaimMediaOfVanishedPacks(membershipsBefore)
                     backup.delete()
                     publishPackChange("restoreSnapshot($directoryName)")
                     Log.i(TAG, "Restored interrupted GIF pack from snapshot '$directoryName'")
@@ -396,6 +407,48 @@ class GifPackManager private constructor(private val context: Context) {
                 }
             }
         }
+
+    /**
+     * Reclaim the media of packs a snapshot restore dropped (round 85).
+     *
+     * `restoreDatabaseSnapshot` is a whole-database rollback: a pack imported after the snapshot was
+     * taken has no rows in the restored copy, so it disappears from the library while its thumbnails
+     * and animations stay in the shared directory. Nothing acts on files without rows — `removePack`
+     * walks rows, the vacuum is database-only, the snapshot sweep is cache-only — so without this they
+     * are unreachable space, and the pack that owned them is not even listed for the user to remove.
+     *
+     * Only ids the restored database has **no** `gifs` row for are deleted: another pack may list the
+     * same id, and a pack the snapshot knows about keeps its rows and its media. Never throws — a
+     * failure here leaves the leftover files, which is the state before this round, and it must not
+     * fail the restore that just succeeded.
+     */
+    private suspend fun reclaimMediaOfVanishedPacks(membershipsBefore: Map<String, List<Long>>) {
+        if (membershipsBefore.isEmpty()) return
+        val installedAfter = try {
+            database.getInstalledPacks().map { it.packId }.toSet()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read the GIF packs after restoring: ${e.message}")
+            return
+        }
+        val vanished = GifSnapshotOrphans.vanishedPacks(membershipsBefore.keys, installedAfter)
+        if (vanished.isEmpty()) return
+        val candidateIds = vanished.flatMap { membershipsBefore[it].orEmpty() }
+        if (candidateIds.isEmpty()) return
+        val surviving = try {
+            database.existingGifIds(candidateIds)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not check which GIF rows survived the restore: ${e.message}")
+            return
+        }
+        val orphaned = GifSnapshotOrphans.orphanedMediaIds(candidateIds, surviving)
+        if (orphaned.isEmpty()) return
+        assetManager.removeThumbnails(orphaned)
+        Log.w(
+            TAG,
+            "Restored snapshot dropped ${vanished.size} pack(s) installed since it was taken; " +
+                "reclaimed ${orphaned.size} GIF file(s) that no row refers to any more"
+        )
+    }
 
     /**
      * Drop this pack's rows whose thumbnail cannot render, and reclaim the media that loses its owner
