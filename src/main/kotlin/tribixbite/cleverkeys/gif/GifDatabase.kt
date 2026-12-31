@@ -739,6 +739,57 @@ class GifDatabase private constructor(private val appContext: Context) {
         return ids
     }
 
+    /**
+     * Every stored animation claim, one row per (gif, pack) pair with `has_full_gif = 1` (round 80).
+     *
+     * Rows written before round 76 over-claim, and they are what `removePack` consults before it
+     * deletes an animation; [GifPackManager.healFalseFullClaims] decides which of them are provably
+     * wrong and [clearFullClaims] drops those.
+     */
+    fun fullClaims(): List<GifFullClaim> {
+        val db = dbHelper.readableDatabase
+        val claims = mutableListOf<GifFullClaim>()
+        db.rawQuery(
+            "SELECT gif_id, pack_id FROM gif_pack_membership WHERE has_full_gif = 1",
+            null,
+        ).use { cursor ->
+            while (cursor.moveToNext()) claims.add(GifFullClaim(cursor.getLong(0), cursor.getString(1)))
+        }
+        return claims
+    }
+
+    /**
+     * Clear the animation claim for [gifIds] on one pack, in bounded statements (round 80).
+     *
+     * Only ever turns a claim off; the membership row itself stays, because the pack still ships the
+     * GIF's thumbnail. Returns how many rows changed.
+     */
+    fun clearFullClaims(packId: String, gifIds: Collection<Long>): Int {
+        if (gifIds.isEmpty()) return 0
+        val db = dbHelper.writableDatabase
+        var cleared = 0
+        db.beginTransaction()
+        try {
+            for (chunk in gifIds.toList().chunked(FULL_CLAIM_CHUNK)) {
+                val placeholders = chunk.joinToString(",") { "?" }
+                db.execSQL(
+                    "UPDATE gif_pack_membership SET has_full_gif = 0 " +
+                        "WHERE pack_id = ? AND gif_id IN ($placeholders) AND has_full_gif = 1",
+                    arrayOf(packId, *chunk.map { it.toString() }.toTypedArray()),
+                )
+                cleared += changesOf(db)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return cleared
+    }
+
+    /** `SELECT changes()` for the statement just executed. */
+    private fun changesOf(db: SQLiteDatabase): Int =
+        db.rawQuery("SELECT changes()", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+
     // ==================== PACK QUERIES ====================
 
     /**
@@ -884,6 +935,12 @@ data class InstalledPackInfo(
     val gifCount: Int,
     val installedAt: Long,
     val sizeBytes: Long
+)
+
+/** One stored animation claim: [packId] asserts it ships [gifId]'s animated file (round 80). */
+data class GifFullClaim(
+    val gifId: Long,
+    val packId: String
 )
 
 /** Result of removing a pack — separated IDs for thumbnail vs full file cleanup. */

@@ -36,6 +36,20 @@ class GifAssetManager private constructor(private val context: Context) {
     private fun fullFileById(id: Long): File = File(context.filesDir, Gif.getPartitionedPath(Gif.FULL_DIR, id))
 
     /**
+     * What is on disk for one GIF's animation: whether the file exists and when it was written
+     * (round 80).
+     *
+     * A pack that ships an animation writes this file during its own import, so the modification
+     * time is evidence of *which* import last delivered it — see [GifFullClaimEvidence]. `0` means
+     * the platform could not answer, which the rule treats as no evidence rather than as old.
+     */
+    fun fullFileState(gifId: Long): GifMediaFileState {
+        val file = fullFileById(gifId)
+        val exists = file.exists()
+        return GifMediaFileState(exists = exists, modifiedAt = if (exists) file.lastModified() else 0L)
+    }
+
+    /**
      * Check if a thumbnail exists on disk.
      */
     fun hasThumbnail(gif: Gif): Boolean {
@@ -362,6 +376,13 @@ class GifAssetManager private constructor(private val context: Context) {
         }
     }
 }
+
+/** On-disk state of one GIF's animation file (round 80). */
+data class GifMediaFileState(
+    val exists: Boolean,
+    /** Modification time in milliseconds, or `0` when unknown. */
+    val modifiedAt: Long
+)
 
 /**
  * Audit E-11: outcome of a thumbnail import — successes AND per-file failures, so a

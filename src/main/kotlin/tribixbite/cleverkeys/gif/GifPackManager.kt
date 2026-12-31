@@ -376,9 +376,55 @@ class GifPackManager private constructor(private val context: Context) {
     }
 
     /**
-     * Remove a specific pack — deletes DB entries and orphaned files.
-     * Multi-pack safe: only deletes files for gifs not claimed by other packs.
+     * Clear the stored animation claims that the files on disk prove false (round 80).
+     *
+     * Only clears — see [GifFullClaimEvidence] for why that is the safe direction and why the file's
+     * modification time is the evidence. Pack rows whose `installed_at` is missing or a file whose
+     * mtime cannot be read are left alone: no evidence is not evidence of a lie.
+     *
+     * Runs before every pack removal, which is the only place these claims have an effect.
      */
+    private fun healFalseFullClaims(): Int {
+        val claims = try {
+            database.fullClaims()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read GIF animation claims: ${e.message}")
+            return 0
+        }
+        if (claims.isEmpty()) return 0
+        val installedAt = try {
+            database.getInstalledPacks().associate { it.packId to it.installedAt }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read installed GIF packs: ${e.message}")
+            return 0
+        }
+
+        val falsePerPack = HashMap<String, MutableList<Long>>()
+        for (claim in claims) {
+            val installed = installedAt[claim.packId] ?: continue
+            val state = assetManager.fullFileState(claim.gifId)
+            if (!GifFullClaimEvidence.isProvablyFalse(state.exists, state.modifiedAt, installed)) continue
+            falsePerPack.getOrPut(claim.packId) { mutableListOf() }.add(claim.gifId)
+        }
+        if (falsePerPack.isEmpty()) return 0
+
+        var cleared = 0
+        for ((packId, gifIds) in falsePerPack) {
+            cleared += try {
+                database.clearFullClaims(packId, gifIds)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not clear ${gifIds.size} false GIF animation claims for '$packId'", e)
+                0
+            }
+        }
+        if (cleared > 0) {
+            // A warning, not an info line: the state was inconsistent, and the log says so without
+            // growing the unguarded-call ratchet for a per-import cold path.
+            Log.w(TAG, "Cleared $cleared stale GIF animation claim(s) that no installed pack can back")
+        }
+        return cleared
+    }
+
     /**
      * Tell any live GIF grid that the installed packs changed.
      *
@@ -394,14 +440,25 @@ class GifPackManager private constructor(private val context: Context) {
         }
     }
 
+    /**
+     * Remove a specific pack — deletes DB entries and orphaned files.
+     * Multi-pack safe: only deletes files for gifs not claimed by other packs.
+     *
+     * Round 80: the claims are healed first, because the removal query below is the only reader of
+     * `has_full_gif` that matters. A pack imported before round 76 over-claims every GIF it lists, so
+     * its claim is what kept an animation file alive after the pack that really shipped it was
+     * removed — for good, because nothing else consults those rows. Healing turns "pinned forever"
+     * into "reclaimable by this very removal"; it never deletes anything itself.
+     */
     suspend fun removePack(packId: String) = withContext(Dispatchers.IO) {
+        val healedClaims = healFalseFullClaims()
         val result = database.removePack(packId)
         assetManager.removeThumbnails(result.orphanedThumbIds)
         if (result.orphanedFullIds.isNotEmpty()) {
             assetManager.removeFullGifs(result.orphanedFullIds)
         }
         Log.i(TAG, "Removed pack '$packId': ${result.orphanedThumbIds.size} thumbs, " +
-            "${result.orphanedFullIds.size} full GIFs cleaned")
+            "${result.orphanedFullIds.size} full GIFs cleaned, $healedClaims stale claim(s) dropped")
 
         // Tell the rest of the app first: the grid on screen and the settings list must stop
         // offering a pack that no longer exists, and they must not wait for a file rewrite.
