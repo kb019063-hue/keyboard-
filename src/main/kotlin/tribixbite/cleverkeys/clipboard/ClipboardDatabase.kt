@@ -1842,6 +1842,21 @@ class ClipboardDatabase private constructor(context: Context) :
         var activeAdded = 0; var pinnedAdded = 0; var todoAdded = 0; var duplicatesSkipped = 0
         var truncatedByCap = 0
 
+        // Per-ENTRY size ceiling, same policy as ARC-034's per-array cap: drop the row, count it
+        // and say so in logcat. Nothing this app exports can reach the ceiling (see
+        // MAX_IMPORT_CONTENT_CHARS), so only a corrupted or hand-built payload loses rows here.
+        fun bounded(entries: JSONArray, section: String): JSONArray {
+            val (kept, dropped) = importableEntries(entries)
+            if (dropped == 0) return kept
+            truncatedByCap += dropped
+            Log.w(
+                TAG,
+                "Clipboard import: '$section' had $dropped entries longer than " +
+                    "$MAX_IMPORT_CONTENT_CHARS chars — dropping them (no clip this app stores is that long)"
+            )
+            return kept
+        }
+
         // ARC-034: how many of [entries] to iterate. Accumulates the drop count and logs it
         // once per over-cap section, so a truncated import is never silent in logcat.
         fun capped(entries: JSONArray, section: String): Int {
@@ -1867,7 +1882,7 @@ class ClipboardDatabase private constructor(context: Context) :
 
             // Import active/history entries (same format in v2 and v3)
             if (importData.has("active_entries")) {
-                val entries = importData.getJSONArray("active_entries")
+                val entries = bounded(importData.getJSONArray("active_entries"), "active_entries")
                 val result = importHistoryEntries(
                     db, entries, freshExpiry, capped(entries, "active_entries")
                 )
@@ -1877,7 +1892,7 @@ class ClipboardDatabase private constructor(context: Context) :
 
             // Import pinned entries
             if (importData.has("pinned_entries")) {
-                val entries = importData.getJSONArray("pinned_entries")
+                val entries = bounded(importData.getJSONArray("pinned_entries"), "pinned_entries")
                 val result = importPinnedEntries(
                     db, entries, exportVersion, freshExpiry, capped(entries, "pinned_entries")
                 )
@@ -1887,7 +1902,7 @@ class ClipboardDatabase private constructor(context: Context) :
 
             // Import todo entries
             if (importData.has("todo_entries")) {
-                val entries = importData.getJSONArray("todo_entries")
+                val entries = bounded(importData.getJSONArray("todo_entries"), "todo_entries")
                 val result = importTodoEntries(
                     db, entries, exportVersion, freshExpiry, capped(entries, "todo_entries")
                 )
@@ -2160,6 +2175,43 @@ class ClipboardDatabase private constructor(context: Context) :
          * the entry cap is structurally suspect. The drop is logged and counted into the result.
          */
         const val MAX_IMPORT_ENTRIES_PER_ARRAY = 10_000
+
+        /**
+         * Per-ENTRY ceiling on one imported clipping's content, in characters.
+         *
+         * The capture path cuts every clip at `clipboard_max_item_size_kb`, whose shared
+         * slider/Config range tops out at [SettingsRanges.CLIPBOARD_MAX_ITEM_SIZE_KB]'s last
+         * value — so no backup this app writes can carry a longer TEXT row. A crafted one can: a
+         * single JSON member is allowed up to `BackupRestoreManager.MAX_JSON_ENTRY_BYTES`
+         * (32 MB), and the row would then be held by every history query, measured on every
+         * reload (`measureEntry` walks it for UTF-8 size) and substring/regex-matched on every
+         * search keystroke — all to render a clipping this app could never have made.
+         *
+         * Same policy as [MAX_IMPORT_ENTRIES_PER_ARRAY]: drop the row, count it into the
+         * import result, log it. Because the ceiling is derived from the per-item limit this
+         * app enforces, a real backup can never contain a row it drops.
+         */
+        val MAX_IMPORT_CONTENT_CHARS = SettingsRanges.CLIPBOARD_MAX_ITEM_SIZE_KB.last * 1024
+
+        /**
+         * The rows of [entries] this app could have exported: content no longer than
+         * [MAX_IMPORT_CONTENT_CHARS]. The second component is how many rows were dropped as
+         * oversized. When nothing is dropped the SAME array is returned, so an ordinary import
+         * allocates nothing here. A non-object element is passed through untouched, so the
+         * existing type failure (and its transaction rollback) still happens.
+         */
+        @JvmStatic
+        internal fun importableEntries(entries: JSONArray): Pair<JSONArray, Int> {
+            var dropped = 0
+            val kept = JSONArray()
+            for (i in 0 until entries.length()) {
+                val entry = entries.optJSONObject(i)
+                val content = entry?.optString("content", "") ?: ""
+                if (entry != null && content.length > MAX_IMPORT_CONTENT_CHARS) dropped++
+                else kept.put(entry ?: JSONObject.NULL)
+            }
+            return if (dropped == 0) entries to 0 else kept to dropped
+        }
 
         // ─── v3 schema: independent pinned/todo tables ───
         private const val TABLE_PINNED = "pinned_entries"
