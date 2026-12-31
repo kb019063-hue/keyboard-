@@ -628,6 +628,42 @@ class ClipboardHistoryViewStateGuardsTest {
         assertThat(view.getField("loadJob")).isNotNull()
     }
 
+    /**
+     * 2026-12-29 hunt (G-4): a multi-row operation notifies once per row from IO (bulk delete/pin/
+     * clean, an import, a capture that also prunes media). Each posted reload cancels the previous
+     * load job and re-queries the whole tab, so a burst used to cost one full DB read + repaint per
+     * row. One reload rides the whole burst.
+     */
+    @Test
+    fun aBurstOfBackgroundHistoryChangesPostsOneReload() {
+        val rows = listOf(ClipboardEntry("burst", 1, rowId = 1))
+        buildReadyView(rows)
+        val parked = object : kotlinx.coroutines.CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) = Unit
+        }
+        view.setField("viewScope", kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + parked))
+        view.setField("viewThreadOverride", false)
+        var notified = 0
+        view.onResultsChanged = { notified++ }
+        val posted = mutableListOf<Runnable>()
+        every { view.post(capture(posted)) } returns true
+
+        repeat(5) { view.on_clipboard_history_change() }
+
+        assertThat(posted).hasSize(1)
+        assertThat(notified).isEqualTo(0)
+        assertWithMessage("a coalesced burst must not flip state before it runs")
+            .that(view.getField("dataReady")).isEqualTo(true)
+
+        posted.single().run()
+        assertThat(notified).isEqualTo(1)
+        assertThat(view.getField("dataReady")).isEqualTo(false)
+
+        // The coalescing flag is released, so the next change posts its own reload.
+        view.on_clipboard_history_change()
+        assertThat(posted).hasSize(2)
+    }
+
     /** A notification posted from a background thread is dropped if the view left by then. */
     @Test
     fun aPostedReloadDoesNothingOnceTheViewIsDetached() {

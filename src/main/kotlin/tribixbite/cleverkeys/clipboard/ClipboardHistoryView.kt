@@ -556,7 +556,14 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
      * background one without a Looper, null (production) asks the [Looper].
      */
     @androidx.annotation.VisibleForTesting
-    internal var viewThreadOverride: Boolean? = null    // Current async load job — cancelled on new load to prevent stale data
+    internal var viewThreadOverride: Boolean? = null
+
+    /**
+     * Whether a background-thread history change already has its reload queued on this view (see
+     * [postBackgroundReload]). Cleared when the runnable runs and on attach/detach, so a queued
+     * reload that never ran can never wedge the flag and silence later notifications.
+     */
+    private var backgroundReloadPosted = false    // Current async load job — cancelled on new load to prevent stale data
     private var loadJob: Job? = null
     private var filterJob: Job? = null
 
@@ -608,6 +615,9 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        // A reload queued before the detach may have been dropped with the old window: the load
+        // below covers it, so the next background change must be able to post again.
+        backgroundReloadPosted = false
         viewScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         // Register listener here (not init) to prevent singleton→view memory leak
         service?.setOnClipboardHistoryChange(this)
@@ -635,6 +645,7 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
         filterPending = false
         viewScope?.cancel()
         viewScope = null
+        backgroundReloadPosted = false
         thumbnailLoading.clear()
         super.onDetachedFromWindow()
     }
@@ -1589,7 +1600,23 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
             // invokes onResultsChanged — which repaints the manager's result summary — so it is
             // view work and must be posted; before this it ran on the caller's IO thread and
             // could throw CalledFromWrongThreadException out of the clipboard listener.
-            post { if (!isEditing() && viewScope != null) loadDataAsync() }
+            postBackgroundReload()
+        }
+    }
+
+    /**
+     * Queue ONE reload for a burst of background-thread history changes. A multi-row operation
+     * (bulk delete/pin/clean, an import, a capture that also prunes media) notifies once per row
+     * from IO, and each posted reload cancels the previous load job and re-queries the whole tab —
+     * so the pane would re-read the database once per row and repaint the result summary each
+     * time, all while the user is still tapping. The first notification posts; the rest ride it.
+     */
+    private fun postBackgroundReload() {
+        if (backgroundReloadPosted) return
+        backgroundReloadPosted = true
+        post {
+            backgroundReloadPosted = false
+            if (!isEditing() && viewScope != null) loadDataAsync()
         }
     }
 
