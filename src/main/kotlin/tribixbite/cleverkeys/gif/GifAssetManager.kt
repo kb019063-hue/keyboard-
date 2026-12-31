@@ -191,22 +191,37 @@ class GifAssetManager private constructor(private val context: Context) {
      * Failures are counted now, exactly like [importThumbnails], so the caller can roll back, and
      * the first exception is kept so the refusal can name the real reason.
      *
+     * Round 81: only ids the pack has a row for are copied ([GifPackAnimationClaims.copyableId]).
+     * A file the database can never claim is invisible to every removal — `removePack` orphans what
+     * its rows claim — so copying it would leave media on disk that no installed pack explains and
+     * nothing can reclaim.
+     *
+     * @param memberIds the GIF ids this pack has a membership row for
      * @return imported/failed counts and the first failure, if any
      */
-    suspend fun importFullGifs(sourceFullDir: File): FullGifImportResult = withContext(Dispatchers.IO) {
+    suspend fun importFullGifs(
+        sourceFullDir: File,
+        memberIds: Set<Long>,
+    ): FullGifImportResult = withContext(Dispatchers.IO) {
         if (!sourceFullDir.exists() || !sourceFullDir.isDirectory) {
             return@withContext FullGifImportResult(0, 0, null)
         }
 
         var count = 0
         var failed = 0
+        var unattributable = 0
         var firstFailure: Exception? = null
         sourceFullDir.walkTopDown()
             .filter { it.isFile && it.extension == "webp" }
             .forEach { srcFile ->
-                // Same predicate the importer claims with (round 76): a file the copier skips must
-                // not be claimed, or removePack() would pin it forever.
-                val id = GifPackAnimationClaims.idOf(srcFile.name) ?: return@forEach
+                // Same predicate the importer claims with (round 76), narrowed to the ids this pack
+                // can claim at all (round 81): a file the copier skips must not be claimed, and a
+                // file that cannot be claimed must not be copied.
+                val id = GifPackAnimationClaims.copyableId(srcFile.name, memberIds)
+                if (id == null) {
+                    if (GifPackAnimationClaims.idOf(srcFile.name) != null) unattributable++
+                    return@forEach
+                }
                 val idStr = srcFile.nameWithoutExtension
                 val destFile = fullFileById(id)
                 destFile.parentFile?.mkdirs()
@@ -219,7 +234,11 @@ class GifAssetManager private constructor(private val context: Context) {
                     Log.w(TAG, "Failed to import full GIF $idStr: ${e.message}")
                 }
             }
-        Log.i(TAG, "Imported $count full GIFs ($failed failed) from ${sourceFullDir.absolutePath}")
+        Log.i(
+            TAG,
+            "Imported $count full GIFs ($failed failed, $unattributable not claimed by this pack) " +
+                "from ${sourceFullDir.absolutePath}"
+        )
         FullGifImportResult(count, failed, firstFailure)
     }
 

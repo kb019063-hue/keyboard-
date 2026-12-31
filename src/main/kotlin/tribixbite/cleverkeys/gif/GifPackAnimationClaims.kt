@@ -50,4 +50,31 @@ internal object GifPackAnimationClaims {
         for (name in fileNames) idOf(name)?.let(ids::add)
         return ids
     }
+
+    /**
+     * The id this file may be **copied and claimed** for, or `null` when the pack has no row for it
+     * (round 81).
+     *
+     * [shippingIds] answers what the archive carries; this answers what the archive can attribute.
+     * The difference is a pack whose `full/` holds animations for GIFs its own `gifs` table does not
+     * list — a rebuilt or hand-built pack that kept the source media, which the import already
+     * contemplates elsewhere ([GifPackCompleteness]). `importPack` can only claim membership rows, so
+     * such a file landed in the shared media directory with **no claim on it at all**: every removal
+     * spared it (nothing claimed it, nothing orphaned it) and nothing else in the app scans for
+     * stray media, so it was on disk forever — the mirror image of the round-76 leak, where a claim
+     * outlived its file.
+     *
+     * One set decides both sides now: the copier places exactly the ids this returns, and the DB
+     * claims exactly the membership rows among them, so "claimed" and "copied" name the same ids. A
+     * file that cannot be claimed is not copied — there is no row that could ever show it.
+     */
+    fun copyableId(fileName: String, memberIds: Set<Long>): Long? =
+        idOf(fileName)?.takeIf { it in memberIds }
+
+    /** The ids of [fileNames] a pack with [memberIds] may copy and claim. */
+    fun copyableIds(fileNames: Iterable<String>, memberIds: Set<Long>): Set<Long> {
+        val ids = HashSet<Long>()
+        for (name in fileNames) copyableId(name, memberIds)?.let(ids::add)
+        return ids
+    }
 }

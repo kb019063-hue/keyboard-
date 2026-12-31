@@ -92,12 +92,57 @@ class GifPackAnimationClaimsTest {
         assertThat(manager).contains("fullGifIds = shippedFullIds")
         assertThat(manager).doesNotContain("hasFullGifs = hasFullGifs")
 
-        // The copier decides with the same predicate — one rule, two callers.
+        // The copier decides with the same predicate — one rule, two callers. Round 81 narrowed it
+        // to the ids this pack can claim at all, so the file and the membership row still agree.
         val fullGifCopy = assets.substringAfter("suspend fun importFullGifs(")
-        assertThat(fullGifCopy).contains("GifPackAnimationClaims.idOf(srcFile.name)")
+        assertThat(fullGifCopy).contains(
+            "GifPackAnimationClaims.copyableId(srcFile.name, memberIds)"
+        )
         assertThat(fullGifCopy.substringBefore("FullGifImportResult(count")).doesNotContain(
             "toLongOrNull()"
         )
+    }
+
+    // ── round 81: a file that cannot be claimed is not copied ───────────────
+
+    @Test
+    fun onlyIdsThePackHasARowForAreCopyable() {
+        val members = setOf(1L, 2L, 3L)
+        assertThat(GifPackAnimationClaims.copyableId("2.webp", members)).isEqualTo(2L)
+        // The archive carries an animation for a GIF its own table does not list: the database can
+        // never claim it, so it must not be placed — no removal could ever reclaim it.
+        assertThat(GifPackAnimationClaims.copyableId("9.webp", members)).isNull()
+        // Still the round-76 predicate first: a name that maps to no id is not a GIF at all.
+        assertThat(GifPackAnimationClaims.copyableId("cover.webp", members)).isNull()
+        assertThat(GifPackAnimationClaims.copyableId("2.PNG", members)).isNull()
+        assertThat(GifPackAnimationClaims.copyableId("2.webp", emptySet())).isNull()
+
+        assertThat(
+            GifPackAnimationClaims.copyableIds(
+                listOf("1.webp", "2.webp", "9.webp", "notes.txt"), members
+            )
+        ).containsExactly(1L, 2L)
+    }
+
+    @Test
+    fun theCopierAndTheClaimAreGivenTheSameIdSet() {
+        // The manager reads the pack's membership ids after its rows are written and hands exactly
+        // those to the copier; importPack claims exactly the membership rows among its ids.
+        val rowsWritten = manager.indexOf("database.importPack(")
+        val membersRead = manager.indexOf("database.packGifIds(manifest.packId).toSet()")
+        val copied = manager.indexOf("assetManager.importFullGifs(fullDir, packMemberIds)")
+        assertThat(rowsWritten).isAtLeast(0)
+        // The rows must exist before their ids can be read, and the copy must use that same set.
+        assertThat(membersRead).isGreaterThan(rowsWritten)
+        assertThat(copied).isGreaterThan(membersRead)
+        assertThat(manager).contains("fullGifIds = shippedFullIds")
+        assertThat(database).contains("WHERE pack_id = ? AND gif_id IN (\$placeholders)")
+
+        // The copier takes the set as a parameter — there is no overload that copies without deciding.
+        val copier = assets.substringAfter("suspend fun importFullGifs(")
+        assertThat(copier.substringBefore("): FullGifImportResult")).contains("memberIds: Set<Long>")
+        // And it counts what it refused, so a pack that ships unattributable media says so in the log.
+        assertThat(assets).contains("\$unattributable not claimed by this pack")
     }
 
     @Test

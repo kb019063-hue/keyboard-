@@ -95,6 +95,32 @@ class GifAssetManagerPartialImportTest {
     }
 
     @Test
+    fun anAnimationForAGifThePackDoesNotListIsNotCopied() = runBlocking {
+        // Round 81: the copier used to place every well-named webp in full/, including animations
+        // for GIFs the pack's own table does not list. importPack can only claim membership rows,
+        // so such a file had no claim on it: no removal ever orphaned it (removePack deletes what
+        // its rows claim) and nothing else scans the media directory. Real IO, because the point is
+        // whether the bytes landed.
+        val srcFull = File(root, "full").apply { mkdirs() }
+        File(srcFull, "000001.webp").writeBytes(byteArrayOf(1, 1))
+        File(srcFull, "000002.webp").writeBytes(byteArrayOf(2, 2))
+        File(srcFull, "cover.webp").writeBytes(byteArrayOf(3))
+
+        val result = manager.importFullGifs(srcFull, memberIds = setOf(1L))
+
+        assertThat(result.imported).isEqualTo(1)
+        assertThat(result.failed).isEqualTo(0)
+        assertThat(File(filesDir, Gif.getPartitionedPath(Gif.FULL_DIR, 1L)).isFile).isTrue()
+        assertWithMessage("an unclaimable animation is media no removal can reclaim")
+            .that(File(filesDir, Gif.getPartitionedPath(Gif.FULL_DIR, 2L)).exists()).isFalse()
+
+        // The membership set is the only filter: list the id and it is copied like any other.
+        val second = manager.importFullGifs(srcFull, memberIds = setOf(1L, 2L))
+        assertThat(second.imported).isEqualTo(2)
+        assertThat(File(filesDir, Gif.getPartitionedPath(Gif.FULL_DIR, 2L)).isFile).isTrue()
+    }
+
+    @Test
     fun aCopyThatFailsHalfwayLeavesNoFile() {
         val src = File(root, "5.webp").apply { writeBytes(ByteArray(64)) }
         val dest = File(filesDir, "5.webp")
