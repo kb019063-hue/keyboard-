@@ -91,7 +91,28 @@ class GifAssetManagerPartialImportTest {
             "a failed thumbnail copy must surface in the result — swallowing it is how a " +
                 "disk-full import shipped a mostly-blank pack as Success (audit E-11)"
         ).that(result.failed).isEqualTo(1)
+        // Round 82: the written ids are what the renderability prune decides from — the blocked one
+        // must not be in the set just because its name was in the archive. (Not the last statement:
+        // this test's body is `= runBlocking { }`, and `containsExactly` returns `Ordered`, which
+        // would make the test method return non-void and JUnit would reject the whole class.)
+        assertThat(result.ids).containsExactly(1L, 3L)
         assertThat(result.imported).isEqualTo(2)
+    }
+
+    @Test
+    fun aZeroByteThumbnailCountsAsMissing() {
+        // Round 82: the prune decides from `hasThumbnailFile`. A copy killed between create and
+        // write leaves a zero-byte file that decodes to nothing, so "exists" is not enough — the
+        // row would still be a blank tile.
+        val dest = File(filesDir, Gif.getPartitionedPath(Gif.THUMBS_DIR, 42L))
+        assertThat(manager.hasThumbnailFile(42L)).isFalse()
+
+        dest.parentFile?.mkdirs()
+        dest.writeBytes(ByteArray(0))
+        assertThat(manager.hasThumbnailFile(42L)).isFalse()
+
+        dest.writeBytes(byteArrayOf(1, 2, 3))
+        assertThat(manager.hasThumbnailFile(42L)).isTrue()
     }
 
     @Test
@@ -220,6 +241,8 @@ class GifAssetManagerPartialImportTest {
 
         val result = manager.importThumbnails(srcThumbs)
 
-        assertThat(result).isEqualTo(ThumbnailImportResult(imported = 2, failed = 0))
+        assertThat(result).isEqualTo(
+            ThumbnailImportResult(imported = 2, failed = 0, ids = setOf(10L, 11L))
+        )
     }
 }
