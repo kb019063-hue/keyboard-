@@ -387,13 +387,20 @@ class GifPackManager private constructor(private val context: Context) {
                         Log.w(TAG, "Could not record the GIF packs before restoring: ${e.message}")
                         emptyMap()
                     }
-                    backup.restore()
+                    // Round 86: restore only the pack this snapshot names, so packs imported since
+                    // it was taken keep their rows and their media. A snapshot without a manifest
+                    // pack id cannot be scoped — that one still restores as a whole-database
+                    // rollback, which is what round 85's reclaim is for.
+                    val restoredPack = readGifReplacementSnapshotManifest(directory).packId
+                    if (restoredPack != null) {
+                        backup.restorePack(restoredPack)
+                    } else {
+                        backup.restore()
+                    }
                     // Round 84: the snapshot's database says what the pack holds; only the disk says
                     // what the snapshot still carries. Drop the restored rows whose thumbnail is not
                     // there, so a recovery cannot reinstall blank tiles.
-                    readGifReplacementSnapshotManifest(directory).packId?.let { restoredPack ->
-                        pruneUnrenderable(restoredPack, emptySet())
-                    }
+                    restoredPack?.let { pruneUnrenderable(it, emptySet()) }
                     reclaimMediaOfVanishedPacks(membershipsBefore)
                     backup.delete()
                     publishPackChange("restoreSnapshot($directoryName)")

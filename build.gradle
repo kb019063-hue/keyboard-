@@ -1189,6 +1189,9 @@ tasks.register('runPureTests', JavaExec) {
     // 2026-12-17: a snapshot restore is a whole-database rollback, so it reclaims the media of the
     // packs installed since the snapshot instead of leaving them unreferenced on disk.
     'tribixbite.cleverkeys.gif.GifSnapshotOrphansTest',
+    // 2026-12-17: a snapshot restore puts back only the pack it names, leaving every other pack's
+    // rows (and media) alone; a snapshot without a pack id keeps the whole-database form.
+    'tribixbite.cleverkeys.gif.GifPackRestoreScopeTest',
     // 2026-12-17: a pack removal rewrites the GIF database only when it freed enough to be worth it,
     // and only after the change is published.
     'tribixbite.cleverkeys.gif.GifVacuumPolicyTest',

@@ -123,8 +123,42 @@ internal class GifPackReplacementBackup private constructor(
         }
     }
 
-    /** Restore every media entry and the database, attempting both even if one part fails. */
+    /**
+     * Restore every media entry and **the whole database**, attempting both even if one part fails.
+     *
+     * The whole-database form is the fallback: a snapshot written before round 78 carries no manifest
+     * pack id, so there is no way to scope the restore ([restorePack] is the normal path since round
+     * 86). The failed-import rollback also uses it, where every pack in the snapshot is the pack being
+     * replaced.
+     */
     fun restore() {
+        restoreMediaAnd { database.restoreDatabaseSnapshot(databaseSnapshot) }
+    }
+
+    /**
+     * Restore the media and only [packId]'s rows (round 86).
+     *
+     * A replacement snapshot exists to undo one interrupted pack replacement; copying the whole
+     * database back also undid every pack imported since it was taken (round 85 reclaimed the media
+     * that left behind). This keeps every other pack exactly as it is.
+     */
+    fun restorePack(packId: String) {
+        restoreMediaAnd { database.restorePackSnapshot(databaseSnapshot, packId) }
+    }
+
+    /** Media first, then [restoreDatabase]; both are attempted, and both may fail independently. */
+    private fun restoreMediaAnd(restoreDatabase: () -> Unit) {
+        var failure = restoreMedia()
+        try {
+            restoreDatabase()
+        } catch (e: Exception) {
+            failure = if (failure == null) e else failure.also { it.addSuppressed(e) }
+        }
+        failure?.let { throw IOException("Could not completely restore replaced GIF pack", it) }
+    }
+
+    /** Put every recorded media entry back as it was, answering the first failure (if any). */
+    private fun restoreMedia(): Exception? {
         var failure: Exception? = null
         for (entry in media) {
             try {
@@ -143,15 +177,10 @@ internal class GifPackReplacementBackup private constructor(
                     }
                 }
             } catch (e: Exception) {
-                if (failure == null) failure = e else failure.addSuppressed(e)
+                failure = if (failure == null) e else failure.also { it.addSuppressed(e) }
             }
         }
-        try {
-            database.restoreDatabaseSnapshot(databaseSnapshot)
-        } catch (e: Exception) {
-            if (failure == null) failure = e else failure.addSuppressed(e)
-        }
-        failure?.let { throw IOException("Could not completely restore replaced GIF pack", it) }
+        return failure
     }
 
     /** Location retained when a restore itself could not complete. */

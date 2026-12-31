@@ -794,6 +794,135 @@ class GifDatabase private constructor(private val appContext: Context) {
         }
     }
 
+    /**
+     * Put **one** pack back from a snapshot, leaving every other pack's rows alone (round 86).
+     *
+     * [restoreDatabaseSnapshot] is a whole-database rollback: it wipes the live tables and copies the
+     * snapshot's, so every pack imported after the snapshot disappears — round 85 could only delete
+     * the media that left behind. The feature this snapshot exists for is "undo an interrupted
+     * *replacement of pack X*", so the restore does exactly that now: the pack's own memberships,
+     * gifs, category mappings, `packs` and `installed_packs` rows are replaced by the snapshot's
+     * copy, and nothing else is touched.
+     *
+     * Column lists are explicit, like [importPack]'s, so the copy does not depend on both databases
+     * having identical column order; `gifs.pack_id` is resolved through the live `packs` lookup
+     * rather than copied, which is what keeps this pack's integer id from colliding with one another
+     * pack received since the snapshot was taken. `gif_usage` (recents) is live user data and is
+     * deliberately not restored.
+     *
+     * The snapshot is asked first whether it holds any row for [packId]: deleting the live rows and
+     * inserting nothing would be a pack removal dressed as a restore.
+     *
+     * @throws IOException when the snapshot is missing or never held [packId]
+     */
+    @Synchronized
+    fun restorePackSnapshot(snapshot: File, packId: String) {
+        if (!snapshot.isFile) throw IOException("GIF database snapshot is missing")
+        val db = dbHelper.writableDatabase
+        var attached = false
+        var transaction = false
+        try {
+            db.execSQL("ATTACH DATABASE ? AS gif_snapshot", arrayOf(snapshot.absolutePath))
+            attached = true
+            val inSnapshot = db.rawQuery(
+                "SELECT COUNT(*) FROM gif_snapshot.gif_pack_membership WHERE pack_id = ?",
+                arrayOf(packId),
+            ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+            if (inSnapshot <= 0) {
+                throw IOException("GIF snapshot holds no rows for pack '$packId'")
+            }
+            val liveIds = mutableListOf<Long>()
+            db.rawQuery(
+                "SELECT gif_id FROM main.gif_pack_membership WHERE pack_id = ?",
+                arrayOf(packId),
+            ).use { cursor -> while (cursor.moveToNext()) liveIds.add(cursor.getLong(0)) }
+
+            db.beginTransaction()
+            transaction = true
+
+            // Drop what the live pack holds, children first — the order removePack uses.
+            db.execSQL("DELETE FROM main.gif_pack_membership WHERE pack_id = ?", arrayOf(packId))
+            for (chunk in liveIds.chunked(FULL_CLAIM_CHUNK)) {
+                val placeholders = chunk.joinToString(",") { "?" }
+                val args = chunk.map { it.toString() }.toTypedArray()
+                // Only ids no surviving membership lists: a shared GIF belongs to the other pack.
+                db.execSQL(
+                    "DELETE FROM main.gif_category_map WHERE gif_id IN ($placeholders) " +
+                        "AND gif_id NOT IN (SELECT gif_id FROM main.gif_pack_membership)",
+                    args,
+                )
+                db.execSQL(
+                    "DELETE FROM main.gif_usage WHERE gif_id IN ($placeholders) " +
+                        "AND gif_id NOT IN (SELECT gif_id FROM main.gif_pack_membership)",
+                    args,
+                )
+                db.execSQL(
+                    "DELETE FROM main.gifs WHERE gif_id IN ($placeholders) " +
+                        "AND gif_id NOT IN (SELECT gif_id FROM main.gif_pack_membership)",
+                    args,
+                )
+            }
+            db.execSQL("DELETE FROM main.installed_packs WHERE pack_id = ?", arrayOf(packId))
+            db.execSQL("DELETE FROM main.packs WHERE name = ?", arrayOf(packId))
+
+            // Put the snapshot's copy of this pack back, and only this pack's.
+            db.execSQL(
+                "INSERT OR IGNORE INTO main.packs (name, gif_count) " +
+                    "SELECT name, gif_count FROM gif_snapshot.packs WHERE name = ?",
+                arrayOf(packId),
+            )
+            val intPackId = db.rawQuery(
+                "SELECT pack_id FROM main.packs WHERE name = ?",
+                arrayOf(packId),
+            ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+            db.execSQL(
+                "INSERT OR IGNORE INTO main.categories (category_id, name, icon, sort_order) " +
+                    "SELECT category_id, name, icon, sort_order FROM gif_snapshot.categories",
+            )
+            // OR IGNORE, not OR REPLACE: `importPack` gives a shared GIF row to the first pack
+            // that provided it, and a restore must not move another pack's row to this pack.
+            db.execSQL(
+                "INSERT OR IGNORE INTO main.gifs " +
+                    "(gif_id, width, height, duration_ms, file_size, pack_id, search_text, created_at) " +
+                    "SELECT gif_id, width, height, duration_ms, file_size, ?, search_text, created_at " +
+                    "FROM gif_snapshot.gifs WHERE gif_id IN (" +
+                    "SELECT gif_id FROM gif_snapshot.gif_pack_membership WHERE pack_id = ?)",
+                arrayOf(intPackId.toString(), packId),
+            )
+            db.execSQL(
+                "INSERT OR REPLACE INTO main.gif_pack_membership (gif_id, pack_id, has_full_gif) " +
+                    "SELECT gif_id, pack_id, has_full_gif FROM gif_snapshot.gif_pack_membership " +
+                    "WHERE pack_id = ?",
+                arrayOf(packId),
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO main.gif_category_map (category_id, gif_id) " +
+                    "SELECT category_id, gif_id FROM gif_snapshot.gif_category_map WHERE gif_id IN (" +
+                    "SELECT gif_id FROM gif_snapshot.gif_pack_membership WHERE pack_id = ?)",
+                arrayOf(packId),
+            )
+            db.execSQL(
+                "INSERT OR REPLACE INTO main.installed_packs " +
+                    "(pack_id, name, gif_count, installed_at, size_bytes) " +
+                    "SELECT pack_id, name, gif_count, installed_at, size_bytes " +
+                    "FROM gif_snapshot.installed_packs WHERE pack_id = ?",
+                arrayOf(packId),
+            )
+            db.execSQL("INSERT INTO main.gifs_fts(gifs_fts) VALUES('rebuild')")
+            db.setTransactionSuccessful()
+            Log.i(TAG, "Restored pack '$packId' from a snapshot: $inSnapshot membership row(s)")
+        } finally {
+            if (transaction) db.endTransaction()
+            if (attached) {
+                try {
+                    db.execSQL("DETACH DATABASE gif_snapshot")
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not detach GIF snapshot: ${e.message}")
+                }
+            }
+        }
+    }
+
     private fun quoteIdentifier(identifier: String): String = "\"${identifier.replace("\"", "\"\"")}\""
 
     /** Regular tables only; [gifs_fts] and its shadow tables are rebuilt from [gifs]. */

@@ -190,8 +190,10 @@ class GifSnapshotRecoveryTest {
         // the renderability check is how a "recovery" reinstalls blank tiles.
         val restore = manager.substringAfter("suspend fun restoreSnapshot(directoryName: String)")
             .substringBefore("\n    fun openDownloadsPage(")
-        assertThat(restore).contains("readGifReplacementSnapshotManifest(directory).packId?.let")
-        assertThat(restore).contains("pruneUnrenderable(restoredPack, emptySet())")
+        // Round 86 restructured the call: the pack id is read once and used for both the scoped
+        // restore and the prune.
+        assertThat(restore).contains("val restoredPack = readGifReplacementSnapshotManifest(directory).packId")
+        assertThat(restore).contains("restoredPack?.let { pruneUnrenderable(it, emptySet()) }")
         // Nothing was copied by a restore, so the disk is the only witness.
         assertThat(restore.indexOf("backup.restore()")).isLessThan(restore.indexOf("pruneUnrenderable("))
         assertThat(restore.indexOf("pruneUnrenderable(")).isLessThan(restore.indexOf("backup.delete()"))
