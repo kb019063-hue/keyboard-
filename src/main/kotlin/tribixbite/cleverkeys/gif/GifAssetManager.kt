@@ -50,6 +50,18 @@ class GifAssetManager private constructor(private val context: Context) {
     }
 
     /**
+     * Whether one GIF's thumbnail is really on disk, by id (round 82).
+     *
+     * Same predicate [hasThumbnail] uses on a [Gif]: present **and** non-empty. A zero-byte file is
+     * what a copy killed between create and write leaves behind, and it decodes to nothing, so it
+     * counts as missing here — a tile bound to it would be blank either way.
+     */
+    fun hasThumbnailFile(gifId: Long): Boolean {
+        val file = thumbFileById(gifId)
+        return file.exists() && file.length() > 0
+    }
+
+    /**
      * Check if a thumbnail exists on disk.
      */
     fun hasThumbnail(gif: Gif): Boolean {
@@ -156,6 +168,7 @@ class GifAssetManager private constructor(private val context: Context) {
 
         var count = 0
         var failed = 0
+        val written = HashSet<Long>()
         sourceThumbsDir.walkTopDown()
             .filter { it.isFile && it.extension == "webp" }
             .forEach { srcFile ->
@@ -172,13 +185,17 @@ class GifAssetManager private constructor(private val context: Context) {
                     // did not.
                     copyThumbnail(srcFile, destFile)
                     count++
+                    // Round 82: the ids that actually landed, so the caller can tell a pack that
+                    // lists a GIF it ships no thumbnail for (two names for one id make the file
+                    // count lie, and `gif_count` is optional anyway).
+                    written.add(id)
                 } catch (e: Exception) {
                     failed++
                     Log.w(TAG, "Failed to import thumbnail $idStr: ${e.message}")
                 }
             }
         Log.i(TAG, "Imported $count thumbnails ($failed failed) from ${sourceThumbsDir.absolutePath}")
-        ThumbnailImportResult(count, failed)
+        ThumbnailImportResult(count, failed, written)
     }
 
     /**
@@ -407,7 +424,12 @@ data class GifMediaFileState(
  * Audit E-11: outcome of a thumbnail import — successes AND per-file failures, so a
  * partial copy (disk full mid-pack) is detectable instead of masquerading as success.
  */
-data class ThumbnailImportResult(val imported: Int, val failed: Int)
+data class ThumbnailImportResult(
+    val imported: Int,
+    val failed: Int,
+    /** The GIF ids whose thumbnail this import wrote (round 82). */
+    val ids: Set<Long> = emptySet(),
+)
 
 /**
  * Audit E-11 (full animations): outcome of a full-GIF import — successes AND per-file failures,

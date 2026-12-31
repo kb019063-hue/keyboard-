@@ -276,7 +276,41 @@ class GifPackManager private constructor(private val context: Context) {
                 )
             }
 
-            Log.i(TAG, "Pack '${manifest.packId}' imported: $imported DB, $thumbCount thumbs, $fullCount full GIFs")
+            // Round 82: the copies above are the only proof a tile can render. A pack may list GIFs
+            // it shipped no thumbnail for — `gif_count` is optional, and two file names can stand for
+            // one id — and such a row renders as a blank tile that still taps through to "media
+            // unavailable". Drop exactly the rows whose thumbnail is not on disk, and let the
+            // database answer with the media that just lost its owner (round 81's rule: a file
+            // nothing claims must not be left behind).
+            // The decision is a set difference first — the ids this import wrote against the ids the
+            // pack lists — and only the difference is stat'ed, because a shared id can already have
+            // its thumbnail from another installed pack (that tile renders, so its row stays).
+            val unrenderable = if (thumbCount > 0) {
+                GifPackRenderability.unrenderable(
+                    packIds = database.packGifIds(manifest.packId),
+                    writtenIds = thumbResult.ids,
+                ) { assetManager.hasThumbnailFile(it) }
+            } else {
+                emptyList()
+            }
+            val pruned = if (unrenderable.isEmpty()) {
+                RemovePackResult(emptyList(), emptyList())
+            } else {
+                database.dropUnrenderableGifs(manifest.packId, unrenderable).also { dropped ->
+                    Log.w(
+                        TAG,
+                        "Pack '${manifest.packId}': ${unrenderable.size} GIF(s) have no thumbnail on " +
+                            "disk; dropped their rows (${dropped.orphanedThumbIds.size} gif row(s), " +
+                            "${dropped.orphanedFullIds.size} animation file(s) had no owner left)"
+                    )
+                    assetManager.removeFullGifs(dropped.orphanedFullIds)
+                }
+            }
+
+            Log.i(
+                TAG,
+                "Pack '${manifest.packId}' imported: $imported DB, $thumbCount thumbs, $fullCount full GIFs"
+            )
 
             // A new pack must be visible to a grid that is already open (same signal as removal).
             publishPackChange("importPack(${manifest.packId})")
@@ -284,7 +318,7 @@ class GifPackManager private constructor(private val context: Context) {
             GifPackImportResult.Success(
                 packId = manifest.packId,
                 name = manifest.name,
-                gifCount = imported
+                gifCount = imported - pruned.orphanedThumbIds.size
             )
         } catch (e: Exception) {
             Log.e(TAG, "Pack import failed", e)

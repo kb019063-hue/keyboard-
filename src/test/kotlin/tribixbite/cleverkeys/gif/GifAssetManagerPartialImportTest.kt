@@ -95,6 +95,22 @@ class GifAssetManagerPartialImportTest {
     }
 
     @Test
+    fun aZeroByteThumbnailCountsAsMissing() {
+        // Round 82: the prune decides from `hasThumbnailFile`. A copy killed between create and
+        // write leaves a zero-byte file that decodes to nothing, so "exists" is not enough — the
+        // row would still be a blank tile.
+        val dest = File(filesDir, Gif.getPartitionedPath(Gif.THUMBS_DIR, 42L))
+        assertThat(manager.hasThumbnailFile(42L)).isFalse()
+
+        dest.parentFile?.mkdirs()
+        dest.writeBytes(ByteArray(0))
+        assertThat(manager.hasThumbnailFile(42L)).isFalse()
+
+        dest.writeBytes(byteArrayOf(1, 2, 3))
+        assertThat(manager.hasThumbnailFile(42L)).isTrue()
+    }
+
+    @Test
     fun anAnimationForAGifThePackDoesNotListIsNotCopied() = runBlocking {
         // Round 81: the copier used to place every well-named webp in full/, including animations
         // for GIFs the pack's own table does not list. importPack can only claim membership rows,
@@ -220,6 +236,8 @@ class GifAssetManagerPartialImportTest {
 
         val result = manager.importThumbnails(srcThumbs)
 
-        assertThat(result).isEqualTo(ThumbnailImportResult(imported = 2, failed = 0))
+        assertThat(result).isEqualTo(
+            ThumbnailImportResult(imported = 2, failed = 0, ids = setOf(1L, 3L))
+        )
     }
 }

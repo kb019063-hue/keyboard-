@@ -490,6 +490,79 @@ class GifDatabase private constructor(private val appContext: Context) {
         imported
     }
 
+    /**
+     * Drop this pack's rows for GIFs whose thumbnail never landed (round 82).
+     *
+     * A membership row promises the grid a tile, and a tile needs its thumbnail on disk. The
+     * importer's pre-flight ([GifPackCompleteness]) can only compare the pack's **declared**
+     * `gif_count` with the thumbnails it carries: `gif_count` is optional, and a directory can hold
+     * two names for one id (`1.webp` and `000001.webp`) that count twice. So a pack can install with
+     * rows whose thumbnail was never inside the archive — the grid binds them through Coil, the
+     * request fails, the holder stays on the blank bitmap it was cleared to, and the tile is still
+     * tappable and still reports "GIF media unavailable".
+     *
+     * This deletes exactly those rows, for this pack only, and answers with the ids whose media may
+     * now be deleted — computed the same way [removePack] does it, so a GIF another pack still lists
+     * (and a shared animation another pack still claims) survives. Deleting the rows without that
+     * second step would strand an animation file nothing claims, which is round 81's leak.
+     *
+     * @param gifIds the ids of this pack whose thumbnail is absent; ignored when empty
+     * @return the ids whose thumbnail/animation files no longer have an owner
+     */
+    fun dropUnrenderableGifs(packId: String, gifIds: Collection<Long>): RemovePackResult {
+        if (gifIds.isEmpty()) return RemovePackResult(emptyList(), emptyList())
+        val db = dbHelper.writableDatabase
+        val orphanedIds = mutableListOf<Long>()
+        val orphanedFullIds = mutableListOf<Long>()
+        db.beginTransaction()
+        try {
+            for (chunk in gifIds.toList().chunked(FULL_CLAIM_CHUNK)) {
+                val placeholders = chunk.joinToString(",") { "?" }
+                val args = arrayOf(packId, *chunk.map { it.toString() }.toTypedArray(), packId)
+
+                db.rawQuery(
+                    "SELECT m.gif_id FROM gif_pack_membership m " +
+                        "WHERE m.pack_id = ? AND m.gif_id IN ($placeholders) " +
+                        "AND m.gif_id NOT IN (" +
+                        "SELECT gif_id FROM gif_pack_membership WHERE pack_id != ?)",
+                    args,
+                ).use { cursor -> while (cursor.moveToNext()) orphanedIds.add(cursor.getLong(0)) }
+
+                db.rawQuery(
+                    "SELECT m.gif_id FROM gif_pack_membership m " +
+                        "WHERE m.pack_id = ? AND m.gif_id IN ($placeholders) AND m.has_full_gif = 1 " +
+                        "AND m.gif_id NOT IN (" +
+                        "SELECT gif_id FROM gif_pack_membership " +
+                        "WHERE pack_id != ? AND has_full_gif = 1)",
+                    args,
+                ).use { cursor -> while (cursor.moveToNext()) orphanedFullIds.add(cursor.getLong(0)) }
+
+                db.execSQL(
+                    "DELETE FROM gif_pack_membership WHERE pack_id = ? AND gif_id IN ($placeholders)",
+                    arrayOf(packId, *chunk.map { it.toString() }.toTypedArray()),
+                )
+            }
+
+            if (orphanedIds.isNotEmpty()) {
+                for (chunk in orphanedIds.chunked(FULL_CLAIM_CHUNK)) {
+                    val placeholders = chunk.joinToString(",") { "?" }
+                    val args = chunk.map { it.toString() }.toTypedArray()
+                    db.execSQL("DELETE FROM gif_category_map WHERE gif_id IN ($placeholders)", args)
+                    db.execSQL("DELETE FROM gif_usage WHERE gif_id IN ($placeholders)", args)
+                    db.execSQL("DELETE FROM gifs WHERE gif_id IN ($placeholders)", args)
+                }
+                // Content-synced FTS4: the shadow index follows an explicit rebuild, exactly as the
+                // import and the removal do it.
+                db.execSQL("INSERT INTO gifs_fts(gifs_fts) VALUES('rebuild')")
+            }
+
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return RemovePackResult(orphanedThumbIds = orphanedIds, orphanedFullIds = orphanedFullIds)
+    }
+
     // ==================== PACK REMOVAL ====================
 
     /**
