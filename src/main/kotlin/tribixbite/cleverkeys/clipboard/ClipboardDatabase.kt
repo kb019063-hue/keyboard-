@@ -1850,16 +1850,17 @@ class ClipboardDatabase private constructor(context: Context) :
         var activeAdded = 0; var pinnedAdded = 0; var todoAdded = 0; var duplicatesSkipped = 0
         var truncatedByCap = 0
 
-        // Per-ENTRY size ceiling, same policy as ARC-034's per-array cap: drop the row, count it
-        // and say so in logcat. Nothing this app exports can reach the ceiling (see
-        // MAX_IMPORT_CONTENT_CHARS), so only a corrupted or hand-built payload loses rows here.
+        // Per-ENTRY size ceiling over EVERY string field, same policy as ARC-034's per-array cap:
+        // drop the row, count it and say so in logcat. Nothing this app exports can reach the
+        // ceiling (see MAX_IMPORT_CONTENT_CHARS), so only a corrupted or hand-built payload loses
+        // rows here.
         fun bounded(entries: JSONArray, section: String): JSONArray {
             val (kept, dropped) = importableEntries(entries)
             if (dropped == 0) return kept
             truncatedByCap += dropped
             Log.w(
                 TAG,
-                "Clipboard import: '$section' had $dropped entries longer than " +
+                "Clipboard import: '$section' had $dropped entries with a field longer than " +
                     "$MAX_IMPORT_CONTENT_CHARS chars — dropping them (no clip this app stores is that long)"
             )
             return kept
@@ -2185,15 +2186,19 @@ class ClipboardDatabase private constructor(context: Context) :
         const val MAX_IMPORT_ENTRIES_PER_ARRAY = 10_000
 
         /**
-         * Per-ENTRY ceiling on one imported clipping's content, in characters.
+         * Per-ENTRY ceiling on any imported clipping's string fields, in characters.
          *
-         * The capture path cuts every clip at `clipboard_max_item_size_kb`, whose shared
+         * The capture path cuts every clip's TEXT at `clipboard_max_item_size_kb`, whose shared
          * slider/Config range tops out at [SettingsRanges.CLIPBOARD_MAX_ITEM_SIZE_KB]'s last
          * value — so no backup this app writes can carry a longer TEXT row. A crafted one can: a
          * single JSON member is allowed up to `BackupRestoreManager.MAX_JSON_ENTRY_BYTES`
-         * (32 MB), and the row would then be held by every history query, measured on every
+         * (32 MB), and such a row would then be held by every history query, measured on every
          * reload (`measureEntry` walks it for UTF-8 size) and substring/regex-matched on every
          * search keystroke — all to render a clipping this app could never have made.
+         *
+         * The ceiling applies to EVERY string field of a row, not only `content` (see
+         * [importableEntries]): the row's other fields are parsed, looked up and rendered too,
+         * and none of them is legitimately longer than the largest clip the app can store.
          *
          * Same policy as [MAX_IMPORT_ENTRIES_PER_ARRAY]: drop the row, count it into the
          * import result, log it. Because the ceiling is derived from the per-item limit this
@@ -2202,11 +2207,22 @@ class ClipboardDatabase private constructor(context: Context) :
         val MAX_IMPORT_CONTENT_CHARS = SettingsRanges.CLIPBOARD_MAX_ITEM_SIZE_KB.last * 1024
 
         /**
-         * The rows of [entries] this app could have exported: content no longer than
-         * [MAX_IMPORT_CONTENT_CHARS]. The second component is how many rows were dropped as
-         * oversized. When nothing is dropped the SAME array is returned, so an ordinary import
-         * allocates nothing here. A non-object element is passed through untouched, so the
-         * existing type failure (and its transaction rollback) still happens.
+         * The rows of [entries] this app could have exported: **no string member** of a row
+         * longer than [MAX_IMPORT_CONTENT_CHARS]. The second component is how many rows were
+         * dropped as oversized. When nothing is dropped the SAME array is returned, so an
+         * ordinary import allocates nothing here. A non-object element is passed through
+         * untouched, so the existing type failure (and its transaction rollback) still happens.
+         *
+         * Every string member, not just `content`, and for the same reason: a clipping's own
+         * length is not the only way a row can carry a payload this app could never have
+         * written. `tags` is a JSON array PARSED per row — by `getPinnedEntries` on the load
+         * thread and by `getAllPinnedTags` from `ClipboardManager.showFilterDialog`, i.e. on the
+         * IME thread — so one 32 MB `tags` string is a par-then-measure cost on a window where a
+         * blocked main thread is a blocked keyboard. `source_package` is looked up in
+         * `PackageManager` and rendered in the provenance line, `mime_type` is rendered and
+         * consulted on every row, and `content_hash` keys the dedup probes. No field of a real
+         * clipping is anywhere near the ceiling (a package name, a MIME type and a handful of
+         * tags are bytes, not megabytes), so this drops only rows this app could not have made.
          */
         @JvmStatic
         internal fun importableEntries(entries: JSONArray): Pair<JSONArray, Int> {
@@ -2214,11 +2230,25 @@ class ClipboardDatabase private constructor(context: Context) :
             val kept = JSONArray()
             for (i in 0 until entries.length()) {
                 val entry = entries.optJSONObject(i)
-                val content = entry?.optString("content", "") ?: ""
-                if (entry != null && content.length > MAX_IMPORT_CONTENT_CHARS) dropped++
+                if (entry != null && hasOversizedString(entry)) dropped++
                 else kept.put(entry ?: JSONObject.NULL)
             }
             return if (dropped == 0) entries to 0 else kept to dropped
+        }
+
+        /**
+         * Whether any STRING member of [entry] is longer than [MAX_IMPORT_CONTENT_CHARS].
+         * Non-string members (numbers, booleans, null, nested objects) are not measured: none of
+         * them is ever put in a `String` column or handed to a text view.
+         */
+        @JvmStatic
+        internal fun hasOversizedString(entry: JSONObject): Boolean {
+            val keys = entry.keys()
+            while (keys.hasNext()) {
+                val value = entry.opt(keys.next())
+                if (value is String && value.length > MAX_IMPORT_CONTENT_CHARS) return true
+            }
+            return false
         }
 
         // ─── v3 schema: independent pinned/todo tables ───
