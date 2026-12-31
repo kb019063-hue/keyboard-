@@ -283,30 +283,7 @@ class GifPackManager private constructor(private val context: Context) {
             // unavailable". Drop exactly the rows whose thumbnail is not on disk, and let the
             // database answer with the media that just lost its owner (round 81's rule: a file
             // nothing claims must not be left behind).
-            // The decision is a set difference first — the ids this import wrote against the ids the
-            // pack lists — and only the difference is stat'ed, because a shared id can already have
-            // its thumbnail from another installed pack (that tile renders, so its row stays).
-            val unrenderable = if (thumbCount > 0) {
-                GifPackRenderability.unrenderable(
-                    packIds = database.packGifIds(manifest.packId),
-                    writtenIds = thumbResult.ids,
-                ) { assetManager.hasThumbnailFile(it) }
-            } else {
-                emptyList()
-            }
-            val pruned = if (unrenderable.isEmpty()) {
-                RemovePackResult(emptyList(), emptyList())
-            } else {
-                database.dropUnrenderableGifs(manifest.packId, unrenderable).also { dropped ->
-                    Log.w(
-                        TAG,
-                        "Pack '${manifest.packId}': ${unrenderable.size} GIF(s) have no thumbnail on " +
-                            "disk; dropped their rows (${dropped.orphanedThumbIds.size} gif row(s), " +
-                            "${dropped.orphanedFullIds.size} animation file(s) had no owner left)"
-                    )
-                    assetManager.removeFullGifs(dropped.orphanedFullIds)
-                }
-            }
+            val pruned = pruneUnrenderable(manifest.packId, thumbResult.ids)
 
             Log.i(
                 TAG,
@@ -332,6 +309,13 @@ class GifPackManager private constructor(private val context: Context) {
                 } else {
                     val restored = runCatching { backup.restore() }
                     if (restored.isSuccess) {
+                        // Round 84: the snapshot put rows back, so the same renderability check runs
+                        // here — a pack restored from a snapshot that lost media must not come back
+                        // as blank tiles. The pack is named by the snapshot's own manifest: the
+                        // import's manifest is out of scope in this `finally`.
+                        readGifReplacementSnapshotPackId(File(backup.snapshotPath))?.let {
+                            pruneUnrenderable(it, emptySet())
+                        }
                         backup.delete()
                     } else {
                         // Keep it for inspection, but be honest about what that is worth: nothing
@@ -394,6 +378,12 @@ class GifPackManager private constructor(private val context: Context) {
                 try {
                     val backup = GifPackReplacementBackup.fromLeftover(context, database, directory)
                     backup.restore()
+                    // Round 84: the snapshot's database says what the pack holds; only the disk says
+                    // what the snapshot still carries. Drop the restored rows whose thumbnail is not
+                    // there, so a recovery cannot reinstall blank tiles.
+                    readGifReplacementSnapshotManifest(directory).packId?.let { restoredPack ->
+                        pruneUnrenderable(restoredPack, emptySet())
+                    }
                     backup.delete()
                     publishPackChange("restoreSnapshot($directoryName)")
                     Log.i(TAG, "Restored interrupted GIF pack from snapshot '$directoryName'")
@@ -406,6 +396,50 @@ class GifPackManager private constructor(private val context: Context) {
                 }
             }
         }
+
+    /**
+     * Drop this pack's rows whose thumbnail cannot render, and reclaim the media that loses its owner
+     * (round 82), for **every** path that puts rows in front of the grid.
+     *
+     * A pack's rows promise tiles; a tile needs its thumbnail on disk. The importer prunes what its
+     * copy did not write ([writtenIds]); a snapshot restore copied nothing, so the disk is the only
+     * witness there — and a snapshot is a *cache directory*, which the OS may evict a file at a time,
+     * while the `database.db` beside it still describes the whole pack (round 84). Restoring one
+     * without this check is how a "recovery" reinstalls blank tiles that tap through to "GIF media
+     * unavailable" and, worse, rows that `removePack` would later protect media for.
+     *
+     * Never throws: a database that cannot answer leaves the rows as they are, because a failed prune
+     * must not fail the import or the restore that called it.
+     */
+    private suspend fun pruneUnrenderable(packId: String, writtenIds: Set<Long>): RemovePackResult {
+        val packIds = try {
+            database.packGifIds(packId)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read the GIF ids of '$packId' to check their media: ${e.message}")
+            return RemovePackResult(emptyList(), emptyList())
+        }
+        if (packIds.isEmpty()) return RemovePackResult(emptyList(), emptyList())
+        // The decision is a set difference first, and only the difference is stat'ed, because a
+        // shared id can already have its thumbnail from another installed pack (that tile renders).
+        val unrenderable = GifPackRenderability.unrenderable(packIds, writtenIds) {
+            assetManager.hasThumbnailFile(it)
+        }
+        if (unrenderable.isEmpty()) return RemovePackResult(emptyList(), emptyList())
+        return try {
+            database.dropUnrenderableGifs(packId, unrenderable).also { dropped ->
+                Log.w(
+                    TAG,
+                    "Pack '$packId': ${unrenderable.size} GIF(s) have no thumbnail on disk; dropped " +
+                        "their rows (${dropped.orphanedThumbIds.size} gif row(s), " +
+                        "${dropped.orphanedFullIds.size} animation file(s) had no owner left)"
+                )
+                assetManager.removeFullGifs(dropped.orphanedFullIds)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not drop the unrenderable GIF rows of '$packId'", e)
+            RemovePackResult(emptyList(), emptyList())
+        }
+    }
 
     /**
      * Open the browser to the GitHub Releases page for downloading packs.

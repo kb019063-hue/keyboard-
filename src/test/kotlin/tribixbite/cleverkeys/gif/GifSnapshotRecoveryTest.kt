@@ -183,6 +183,35 @@ class GifSnapshotRecoveryTest {
     }
 
     @Test
+    fun aRestoreDropsRowsTheSnapshotHasNoMediaFor() {
+        // Round 84: the snapshot's database describes the whole pack, but the snapshot is a cache
+        // directory — the OS may have evicted a media file at a time, and an older app version may
+        // have snapshotted rows whose thumbnail was already missing. Restoring that database without
+        // the renderability check is how a "recovery" reinstalls blank tiles.
+        val restore = manager.substringAfter("suspend fun restoreSnapshot(directoryName: String)")
+            .substringBefore("\n    fun openDownloadsPage(")
+        assertThat(restore).contains("readGifReplacementSnapshotManifest(directory).packId?.let")
+        assertThat(restore).contains("pruneUnrenderable(restoredPack, emptySet())")
+        // Nothing was copied by a restore, so the disk is the only witness.
+        assertThat(restore.indexOf("backup.restore()")).isLessThan(restore.indexOf("pruneUnrenderable("))
+        assertThat(restore.indexOf("pruneUnrenderable(")).isLessThan(restore.indexOf("backup.delete()"))
+
+        // The failed-import rollback restores through the same object, and gets the same check.
+        assertThat(manager).contains("pruneUnrenderable(it, emptySet())")
+
+        val helper = manager.substringAfter("private suspend fun pruneUnrenderable(")
+            .substringBefore("\n    suspend fun removeAll()")
+        assertThat(helper).contains("database.packGifIds(packId)")
+        assertThat(helper).contains("GifPackRenderability.unrenderable(packIds, writtenIds)")
+        assertThat(helper).contains("database.dropUnrenderableGifs(packId, unrenderable)")
+        assertThat(helper).contains("assetManager.removeFullGifs(dropped.orphanedFullIds)")
+        // A database that cannot answer must not fail the restore that called the prune.
+        assertThat(helper).contains("Could not read the GIF ids of '\$packId'")
+        assertThat(helper).contains("Could not drop the unrenderable GIF rows of '\$packId'")
+        assertThat(helper).doesNotContain("throw ")
+    }
+
+    @Test
     fun aLeftoverWithoutItsDatabaseIsNotRestorable() {
         val fromLeftover = backup.substringAfter("fun fromLeftover(").substringBefore("private fun mediaIds(")
         assertThat(fromLeftover).contains("database.db")
