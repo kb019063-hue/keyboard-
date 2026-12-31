@@ -100,6 +100,26 @@ class GifAssetManagerPartialImportTest {
     }
 
     @Test
+    fun leftoverCountingSeesWhatAPartialDeleteLeftBehind() {
+        // Round 83: `deleteRecursively()` reports failure as a boolean nobody read, so "remove all"
+        // could claim success over a directory that was still there. The count is taken after the
+        // attempt instead.
+        val mediaRoot = File(root, "gifs")
+        assertThat(GifAssetManager.countGifMediaFiles(File(root, "absent"))).isEqualTo(0)
+        mediaRoot.mkdirs()
+        assertThat(GifAssetManager.countGifMediaFiles(mediaRoot)).isEqualTo(0)
+
+        File(mediaRoot, "thumbs/000").mkdirs()
+        File(mediaRoot, "thumbs/000/000001.webp").writeBytes(byteArrayOf(1))
+        File(mediaRoot, "full/000").mkdirs()
+        File(mediaRoot, "full/000/000001.webp").writeBytes(byteArrayOf(1))
+        assertThat(GifAssetManager.countGifMediaFiles(mediaRoot)).isEqualTo(2)
+
+        File(mediaRoot, "thumbs").deleteRecursively()
+        assertThat(GifAssetManager.countGifMediaFiles(mediaRoot)).isEqualTo(1)
+    }
+
+    @Test
     fun aZeroByteThumbnailCountsAsMissing() {
         // Round 82: the prune decides from `hasThumbnailFile`. A copy killed between create and
         // write leaves a zero-byte file that decodes to nothing, so "exists" is not enough — the
