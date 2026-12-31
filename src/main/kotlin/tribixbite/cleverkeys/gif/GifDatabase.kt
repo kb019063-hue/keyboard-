@@ -668,17 +668,26 @@ class GifDatabase private constructor(private val appContext: Context) {
      * Remove all GIF data — deletes the database file entirely.
      * Caller must also call GifAssetManager.clearAll() and release singletons.
      */
-    fun removeAllData() {
-        close()
+    fun removeAllData(): Boolean {
+        // Round 83: `close()` is attempted but not trusted to succeed, and neither the call's
+        // exception nor `File.delete()`'s boolean may decide whether the file is really gone —
+        // every step runs, and the answer is the file system's, checked at the end. The caller
+        // only deletes media when this returns true, so a database that survived keeps the
+        // animation/thumbnail files it still refers to.
+        try {
+            close()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not close the GIF database before deleting it: ${e.message}")
+        }
         val dbFile = appContext.getDatabasePath(DATABASE_NAME)
-        if (dbFile.exists()) {
-            dbFile.delete()
+        if (dbFile.exists() && dbFile.delete()) {
             Log.i(TAG, "Deleted GIF database")
         }
         // Also delete journal/wal files
         File(dbFile.path + "-journal").delete()
         File(dbFile.path + "-wal").delete()
         File(dbFile.path + "-shm").delete()
+        return !dbFile.exists()
     }
 
     /**

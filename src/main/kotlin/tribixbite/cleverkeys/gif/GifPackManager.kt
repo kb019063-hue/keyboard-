@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.zip.ZipInputStream
 
 /**
@@ -379,23 +380,30 @@ class GifPackManager private constructor(private val context: Context) {
      */
     suspend fun restoreSnapshot(directoryName: String): GifSnapshotRestoreResult =
         withContext(Dispatchers.IO) {
-            val directory = gifReplacementSnapshotDirectory(context.cacheDir, directoryName)
-                ?: return@withContext GifSnapshotRestoreResult.Missing
-            val label = readGifReplacementSnapshotManifest(directory).packName
-                ?: readGifReplacementSnapshotManifest(directory).packId
-                ?: directoryName
-            try {
-                val backup = GifPackReplacementBackup.fromLeftover(context, database, directory)
-                backup.restore()
-                backup.delete()
-                publishPackChange("restoreSnapshot($directoryName)")
-                Log.i(TAG, "Restored interrupted GIF pack from snapshot '$directoryName'")
-                GifSnapshotRestoreResult.Restored(label)
-            } catch (e: Exception) {
-                // The snapshot is kept: a restore that failed halfway must stay retryable, and the
-                // next import's sweep is what reclaims it if the user gives up instead.
-                Log.e(TAG, "Could not restore GIF snapshot '$directoryName'", e)
-                GifSnapshotRestoreResult.Failed(e)
+            // Round 83: under [importLock], like the import that made the snapshot. A restore writes
+            // rows *and* media back; running it beside an import (over the same pack) or beside a
+            // "remove all" (which deletes every snapshot in the cache) is the half-state the
+            // snapshot exists to prevent. The lock is the one the import holds while its snapshot is
+            // the only copy of a pack it is replacing.
+            importLock.withLock {
+                val directory = gifReplacementSnapshotDirectory(context.cacheDir, directoryName)
+                    ?: return@withLock GifSnapshotRestoreResult.Missing
+                val label = readGifReplacementSnapshotManifest(directory).packName
+                    ?: readGifReplacementSnapshotManifest(directory).packId
+                    ?: directoryName
+                try {
+                    val backup = GifPackReplacementBackup.fromLeftover(context, database, directory)
+                    backup.restore()
+                    backup.delete()
+                    publishPackChange("restoreSnapshot($directoryName)")
+                    Log.i(TAG, "Restored interrupted GIF pack from snapshot '$directoryName'")
+                    GifSnapshotRestoreResult.Restored(label)
+                } catch (e: Exception) {
+                    // The snapshot is kept: a restore that failed halfway must stay retryable, and
+                    // the next import's sweep is what reclaims it if the user gives up instead.
+                    Log.e(TAG, "Could not restore GIF snapshot '$directoryName'", e)
+                    GifSnapshotRestoreResult.Failed(e)
+                }
             }
         }
 
@@ -516,26 +524,59 @@ class GifPackManager private constructor(private val context: Context) {
      * Remove ALL GIF data — database, thumbnails, everything.
      * Resets gif_enabled to false in Config.
      */
+    /**
+     * Remove ALL GIF data — the database, the media, and the panel's own state.
+     *
+     * Round 83: three things used to make a partial failure here unrecoverable.
+     *
+     * 1. **The files went first.** A database that survived the second step left every row pointing
+     *    at media that no longer existed — blank tiles that still tapped through to "GIF media
+     *    unavailable" — and `isPackInstalled()` still said yes, so re-importing the same pack was
+     *    refused as already installed. The database now goes first and its deletion is *verified*
+     *    ([GifDatabase.removeAllData] answers from the file system): rows gone, media leftover, is a
+     *    state nothing references and a later import or removal reclaims; media gone, rows leftover,
+     *    is the trap. If the database cannot be deleted, nothing is deleted and this throws, so the
+     *    caller reports a failure and the pack list stays exactly as it was.
+     * 2. **`clearAll()` deletes every replacement snapshot in the cache**, and the comment on that
+     *    sweep says nothing can be live during it. That is only true if a removal cannot run while an
+     *    import is in flight — so the whole sequence now takes [importLock], the same mutex an import
+     *    holds while its snapshot is the only copy of a pack it is replacing.
+     * 3. **The tail was unreachable on failure.** Once the rows are gone the rest of the app has to
+     *    agree — panel disabled, singletons released, grid told — or the UI keeps offering data that
+     *    no longer exists. That tail now runs in a `finally` around the media step.
+     */
     suspend fun removeAll() = withContext(Dispatchers.IO) {
-        // Delete all GIF files first
-        assetManager.clearAll()
-
-        // Delete the database
-        database.removeAllData()
-
-        // Release singletons
-        GifDatabase.release()
-        GifAssetManager.release()
-
-        // Disable GIF panel in config
-        try {
-            tribixbite.cleverkeys.Config.globalConfig().set_gif_enabled(false)
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not reset gif_enabled: ${e.message}")
+        importLock.withLock {
+            val rowsGone = try {
+                database.removeAllData()
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not delete the GIF database", e)
+                false
+            }
+            if (!rowsGone) {
+                // Nothing has been deleted: the old, consistent state is still here, which is exactly
+                // what a retry needs. Saying "removed" here is what left rows without their media.
+                throw IOException("The GIF database could not be deleted; no GIF data was removed")
+            }
+            try {
+                val leftovers = assetManager.clearAll()
+                if (leftovers > 0) {
+                    Log.w(TAG, "$leftovers GIF file(s) survived the clear; no row refers to them")
+                }
+            } finally {
+                // The rows are gone: whatever the media step achieved, everything else must stop
+                // referring to a store that no longer exists.
+                GifDatabase.release()
+                GifAssetManager.release()
+                try {
+                    tribixbite.cleverkeys.Config.globalConfig().set_gif_enabled(false)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not reset gif_enabled: ${e.message}")
+                }
+                publishPackChange("removeAll")
+            }
+            Log.i(TAG, "All GIF data removed")
         }
-
-        Log.i(TAG, "All GIF data removed")
-        publishPackChange("removeAll")
     }
 
     /**

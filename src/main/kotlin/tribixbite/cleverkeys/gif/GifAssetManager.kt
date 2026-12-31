@@ -330,7 +330,7 @@ class GifAssetManager private constructor(private val context: Context) {
      * Clear everything — thumbnails, full animations, pack downloads.
      * Called when user removes all GIF data.
      */
-    suspend fun clearAll() = withContext(Dispatchers.IO) {
+    suspend fun clearAll(): Int = withContext(Dispatchers.IO) {
         gifsBaseDir.deleteRecursively()
         val packDir = File(context.filesDir, "gif_packs")
         if (packDir.exists()) packDir.deleteRecursively()
@@ -342,7 +342,13 @@ class GifAssetManager private constructor(private val context: Context) {
         if (snapshots.isNotEmpty()) {
             Log.i(TAG, "Cleared ${snapshots.size} GIF replacement snapshot(s): $snapshots")
         }
-        Log.i(TAG, "Cleared all GIF storage")
+        // Round 83: `deleteRecursively()` reports its failure as a boolean nobody read, so "remove
+        // all" could print success over a directory that was still there. The count is what is
+        // actually left on disk, measured after the attempt.
+        val leftovers = countGifMediaFiles(File(context.filesDir, "gifs")) +
+            countGifMediaFiles(packDir)
+        Log.i(TAG, "Cleared all GIF storage ($leftovers file(s) left behind)")
+        leftovers
     }
 
     companion object {
@@ -353,6 +359,18 @@ class GifAssetManager private constructor(private val context: Context) {
          * Throws on failure so [importThumbnails]' existing per-file catch still counts it —
          * `GifPackManager` rolls the whole import back when any copy failed (audit E-11).
          */
+        /**
+         * Regular files still under [root], or `0` when it is gone (round 83).
+         *
+         * The measurement "remove all GIF data" reports: a `deleteRecursively()` that returned false
+         * used to be indistinguishable from one that emptied the tree. Walks without following
+         * anything and counts files only, so an empty directory tree counts as cleared.
+         */
+        internal fun countGifMediaFiles(root: File): Int {
+            if (!root.exists()) return 0
+            return root.walkTopDown().count { it.isFile }
+        }
+
         internal fun copyThumbnail(src: File, dest: File) {
             val written = AtomicFileWrite.write(dest) { out ->
                 src.inputStream().use { it.copyTo(out) }

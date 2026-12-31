@@ -150,11 +150,14 @@ class GifReplacementSnapshotsTest {
 
     @Test
     fun removingAllGifDataLeavesNoCopyBehind() {
-        val clearAll = assets.substringAfter("suspend fun clearAll()").substringBefore("\n    }")
+        // Round 83 made the call return the leftovers it measured, so the anchor is the signature
+        // and the end of the body, not the old Unit-returning form.
+        val clearAll = assets.substringAfter("suspend fun clearAll(): Int")
+            .substringBefore("\n    companion object {")
         assertThat(clearAll).contains("deleteStaleGifReplacementSnapshots(context.cacheDir)")
         // ...and it happens as part of the same call, not in some later pass.
         assertThat(clearAll.indexOf("deleteStaleGifReplacementSnapshots("))
-            .isLessThan(clearAll.indexOf("Log.i(TAG, \"Cleared all GIF storage\")"))
+            .isLessThan(clearAll.indexOf("Log.i(TAG, \"Cleared all GIF storage"))
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
