@@ -8,6 +8,7 @@ import android.util.Log
 import org.json.JSONArray
 import tribixbite.cleverkeys.clipboard.ClipboardSizeLimitPolicy
 import tribixbite.cleverkeys.clipboard.MediaReferenceScan
+import tribixbite.cleverkeys.clipboard.TagIdentity
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.*
@@ -1624,34 +1625,41 @@ class ClipboardDatabase private constructor(context: Context) :
         }
     }
 
-    /** Get all unique tags used across pinned entries */
+    /**
+     * Get all unique tags used across pinned entries — one name per tag identity.
+     *
+     * Folding goes through [TagIdentity.distinct] so `"Work"` (written verbatim by a v3 backup)
+     * and `"work"` (what the panel stores for a typed tag) are ONE tag here: these names are the
+     * filter dialog's checkboxes and the panel's suggestion chips, and two chips for one tag
+     * each matched only half of the entries carrying it.
+     */
     fun getAllPinnedTags(): Set<String> {
-        val tags = mutableSetOf<String>()
+        val tags = mutableListOf<String>()
         try {
             readableDatabase.rawQuery("SELECT $COLUMN_TAGS FROM $TABLE_PINNED", null).use { cursor ->
                 while (cursor.moveToNext()) {
-                    PinnedEntry.tagsFromJson(cursor.getString(0)).forEach { tags.add(it) }
+                    tags.addAll(PinnedEntry.tagsFromJson(cursor.getString(0)))
                 }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error getting pinned tags: ${e.message}")
         }
-        return tags
+        return TagIdentity.distinct(tags)
     }
 
-    /** Get all unique tags used across todo entries */
+    /** Get all unique tags used across todo entries — see [getAllPinnedTags]. */
     fun getAllTodoTags(): Set<String> {
-        val tags = mutableSetOf<String>()
+        val tags = mutableListOf<String>()
         try {
             readableDatabase.rawQuery("SELECT $COLUMN_TAGS FROM $TABLE_TODO", null).use { cursor ->
                 while (cursor.moveToNext()) {
-                    TodoEntry.tagsFromJson(cursor.getString(0)).forEach { tags.add(it) }
+                    tags.addAll(TodoEntry.tagsFromJson(cursor.getString(0)))
                 }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error getting todo tags: ${e.message}")
         }
-        return tags
+        return TagIdentity.distinct(tags)
     }
 
     // ═══════════════════════════════════════════════════════════════════
