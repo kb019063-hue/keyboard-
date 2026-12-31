@@ -11,6 +11,7 @@ import android.util.DisplayMetrics
 import android.util.Log
 import com.google.gson.JsonObject
 import io.mockk.*
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -670,6 +671,49 @@ class BackupRestoreArchiveLimitsTest {
         // bounds how many entries each JSON ARRAY *inside* clipboard_history.json may hold —
         // previously unbounded, so a single-member archive could still flood the DB.
         assertEquals(10_000, ClipboardDatabase.MAX_IMPORT_ENTRIES_PER_ARRAY)
+        // Derived from the per-item limit this app enforces at capture time, so no backup this
+        // app writes can contain a row the import drops.
+        assertEquals(SettingsRanges.CLIPBOARD_MAX_ITEM_SIZE_KB.last * 1024, ClipboardDatabase.MAX_IMPORT_CONTENT_CHARS)
+    }
+
+    // ── 2026-12-30: one over-long entry is not allowed to wedge the IME ─────────
+
+    /**
+     * A crafted `clipboard_history.json` may carry one 32 MB row (the JSON member cap). The
+     * capture path never stores one: it cuts at `clipboard_max_item_size_kb`, whose range tops
+     * out at 1024 KB. Importing such a row would put a multi-megabyte String in every history
+     * query, `measureEntry`, and the per-keystroke search loop. The import drops it instead and
+     * counts it with the cap drops.
+     */
+    @Test
+    fun oversizedImportedEntriesAreDroppedAndCounted() {
+        val ceiling = ClipboardDatabase.MAX_IMPORT_CONTENT_CHARS
+        val entries = JSONArray().apply {
+            put(JSONObject().put("content", "an ordinary clipping"))
+            put(JSONObject().put("content", "x".repeat(ceiling + 1)))
+            put(JSONObject().put("content", "y".repeat(ceiling)))  // exactly at the ceiling: kept
+        }
+
+        val (kept, dropped) = ClipboardDatabase.importableEntries(entries)
+
+        assertEquals(1, dropped)
+        assertEquals(2, kept.length())
+        assertEquals("an ordinary clipping", kept.getJSONObject(0).getString("content"))
+        assertEquals(ceiling, kept.getJSONObject(1).getString("content").length)
+    }
+
+    /** An ordinary payload must be handed through untouched — no copy, no drop. */
+    @Test
+    fun anOrdinaryPayloadPassesTheSizeGateUnchanged() {
+        val entries = JSONArray().apply {
+            put(JSONObject().put("content", "hello"))
+            put(JSONObject().put("content", "world"))
+        }
+
+        val (kept, dropped) = ClipboardDatabase.importableEntries(entries)
+
+        assertEquals(0, dropped)
+        assertTrue("an in-bounds payload must not be copied", entries === kept)
     }
 
     // ── ARC-034: per-array truncation is reported, not silently absorbed ────────
