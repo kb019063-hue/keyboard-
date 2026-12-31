@@ -702,6 +702,52 @@ class BackupRestoreArchiveLimitsTest {
         assertEquals(ceiling, kept.getJSONObject(1).getString("content").length)
     }
 
+    /**
+     * The ceiling is on the ROW, not on `content`. `tags` is a JSON array parsed per row — by the
+     * pinned/todo load and by `getAllPinnedTags()`, which `ClipboardManager.showFilterDialog`
+     * still calls on the IME thread — so one 32 MB `tags` string wedges the keyboard just as
+     * surely as a 32 MB clip, and no real entry has kilobytes of tags, let alone megabytes.
+     */
+    @Test
+    fun anOversizedNonContentFieldIsDroppedToo() {
+        val ceiling = ClipboardDatabase.MAX_IMPORT_CONTENT_CHARS
+        val entries = JSONArray().apply {
+            put(JSONObject().put("content", "an ordinary clipping").put("tags", "[\"work\",\"home\"]"))
+            put(
+                JSONObject().put("content", "short text")
+                    .put("tags", "[\"" + "t".repeat(ceiling) + "\"]")
+            )
+            put(
+                JSONObject().put("content", "also short")
+                    .put("source_package", "s".repeat(ceiling + 1))
+            )
+            // Exactly at the ceiling, in a non-content field: kept.
+            put(JSONObject().put("content", "at the ceiling").put("tags", "u".repeat(ceiling)))
+        }
+
+        val (kept, dropped) = ClipboardDatabase.importableEntries(entries)
+
+        assertEquals("the oversized tags row and the oversized source_package row", 2, dropped)
+        assertEquals(2, kept.length())
+        assertEquals("an ordinary clipping", kept.getJSONObject(0).getString("content"))
+        assertEquals("at the ceiling", kept.getJSONObject(1).getString("content"))
+    }
+
+    /** Only String members are measured: nothing else reaches a text column or a text view. */
+    @Test
+    fun nonStringMembersAreNotMeasured() {
+        val entry = JSONObject()
+            .put("content", "hello")
+            .put("timestamp", 1_700_000_000_000L)
+            .put("is_private", 1)
+            .put("position", 2.5)
+            .put("media_path", JSONObject.NULL)
+            .put("nested", JSONObject().put("content", "x".repeat(1024)))
+
+        assertFalse(ClipboardDatabase.hasOversizedString(entry))
+        assertFalse(ClipboardDatabase.hasOversizedString(JSONObject()))
+    }
+
     /** An ordinary payload must be handed through untouched — no copy, no drop. */
     @Test
     fun anOrdinaryPayloadPassesTheSizeGateUnchanged() {
