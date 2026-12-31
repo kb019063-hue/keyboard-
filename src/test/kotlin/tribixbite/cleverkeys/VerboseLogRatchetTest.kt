@@ -41,8 +41,11 @@ class VerboseLogRatchetTest {
      * cold paths — neither can run per key, touch or frame.
      * 2026-12-17: 244, for the line written once per user-initiated snapshot restore (round 79),
      * which is how the log can explain a pack that came back.
+     * 2026-12-17: 245, for the line `restorePackSnapshot` writes once per scoped restore (round 86),
+     * naming the pack and how many membership rows came back. One per user-initiated recovery, never
+     * on a keystroke, touch or frame.
      */
-    private val MAX_UNGUARDED_LOG_CALLS = 244
+    private val MAX_UNGUARDED_LOG_CALLS = 245
 
     private val logCall = Regex("""\bLog\.[div]\(""")
 
