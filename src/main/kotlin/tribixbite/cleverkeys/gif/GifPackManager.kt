@@ -225,9 +225,13 @@ class GifPackManager private constructor(private val context: Context) {
             // known, so catch the same defect from the other side and UNDO the DB write rather
             // than leave rows the grid cannot render.
             //
-            // Step 9: Copy full animated GIFs if present
+            // Step 9: Copy full animated GIFs if present — only the ids this pack has a row for,
+            // which is exactly the set importPack could claim above (round 81). A pack whose full/
+            // carries animations for GIFs it does not list would otherwise place media nothing
+            // claims, and no removal can reclaim what no row mentions.
+            val packMemberIds = database.packGifIds(manifest.packId).toSet()
             val fullResult = if (hasFullGifs) {
-                assetManager.importFullGifs(fullDir)
+                assetManager.importFullGifs(fullDir, packMemberIds)
             } else {
                 FullGifImportResult(0, 0, null)
             }
