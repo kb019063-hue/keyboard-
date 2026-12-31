@@ -91,10 +91,12 @@ class GifAssetManagerPartialImportTest {
             "a failed thumbnail copy must surface in the result — swallowing it is how a " +
                 "disk-full import shipped a mostly-blank pack as Success (audit E-11)"
         ).that(result.failed).isEqualTo(1)
-        assertThat(result.imported).isEqualTo(2)
         // Round 82: the written ids are what the renderability prune decides from — the blocked one
-        // must not be in the set just because its name was in the archive.
+        // must not be in the set just because its name was in the archive. (Not the last statement:
+        // this test's body is `= runBlocking { }`, and `containsExactly` returns `Ordered`, which
+        // would make the test method return non-void and JUnit would reject the whole class.)
         assertThat(result.ids).containsExactly(1L, 3L)
+        assertThat(result.imported).isEqualTo(2)
     }
 
     @Test
