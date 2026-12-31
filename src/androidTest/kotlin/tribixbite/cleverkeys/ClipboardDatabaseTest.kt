@@ -1615,4 +1615,30 @@ class ClipboardDatabaseTest {
         assertEquals(listOf("sel-1 edited"), db.getActiveClipboardEntries().map { it.content })
         assertEquals(listOf("sel-0"), db.getPinnedEntries().map { it.content })
     }
+
+    /**
+     * Tag identity in the tag LIST (2026-12-24): a v3 backup writes `tags` verbatim, so one
+     * entry can carry `"Work"` while the panel stores `"work"` for another. The list that
+     * becomes the filter dialog's checkboxes used to return both spellings, and each chip then
+     * matched only the entries spelled its way. One name per tag, deterministically chosen.
+     */
+    @Test
+    fun tagListFoldsSpellingsOfTheSameTag() {
+        assertTrue(db.pinEntry("Pin upper"))
+        assertTrue(db.pinEntry("Pin lower"))
+        db.setPinnedEntryTags("Pin upper", listOf("Work", "home"))
+        db.setPinnedEntryTags("Pin lower", listOf("work"))
+
+        assertEquals(
+            "one chip per tag, not one per spelling",
+            setOf("Work", "home"),
+            db.getAllPinnedTags(),
+        )
+
+        assertTrue(db.addTodoEntry("Todo upper"))
+        assertTrue(db.addTodoEntry("Todo lower"))
+        db.setTodoEntryTags("Todo upper", listOf("Errand"))
+        db.setTodoEntryTags("Todo lower", listOf("errand"))
+        assertEquals("the To-do list folds the same way", setOf("Errand"), db.getAllTodoTags())
+    }
 }

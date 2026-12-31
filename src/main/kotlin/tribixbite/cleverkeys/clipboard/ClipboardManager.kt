@@ -35,6 +35,7 @@ import tribixbite.cleverkeys.clipboard.ClipboardPendingDeletion
 import tribixbite.cleverkeys.clipboard.ClipboardSelection
 import tribixbite.cleverkeys.clipboard.ClipboardSelectionAction
 import tribixbite.cleverkeys.clipboard.ClipboardSelectionHolder
+import tribixbite.cleverkeys.clipboard.TagIdentity
 import tribixbite.cleverkeys.theme.ThemeProvider
 import java.util.Calendar
 import kotlin.math.roundToInt
@@ -1534,7 +1535,10 @@ class ClipboardManager(
                 for (tag in allTags.sorted()) {
                     val cb = CheckBox(themedContext).apply {
                         text = tag
-                        isChecked = tag in selectedTags
+                        // Tag identity, not spelling: the tag list is folded to one name
+                        // per tag, so a selection stored as "work" must light up the
+                        // "Work" chip — otherwise the filter is on with nothing checked.
+                        isChecked = TagIdentity.contains(selectedTags, tag)
                         setTextColor(resolveThemeColor(themedContext,
                             R.attr.colorLabel, Color.WHITE))
                     }

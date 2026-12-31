@@ -48,6 +48,7 @@ import tribixbite.cleverkeys.clipboard.ClipboardSwipeTracker
 import tribixbite.cleverkeys.clipboard.ClipboardProvenance
 import tribixbite.cleverkeys.clipboard.ClipboardSelection
 import tribixbite.cleverkeys.clipboard.ClipboardSelectionHolder
+import tribixbite.cleverkeys.clipboard.TagIdentity
 
 /**
  * Clipboard tab types for the unified clipboard view.
@@ -766,8 +767,10 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
                 }
                 if (dateEnabled && (if (dateBefore) entry.timestamp >= date else entry.timestamp < date)) continue
                 if (privateOnly && !entry.isPrivate) continue
-                if (tags.isNotEmpty() && (entry.tags.isEmpty() ||
-                        if (matchAll) !tags.all { it in entry.tags } else !entry.tags.any { it in tags })) continue
+                // Case-insensitive (TagIdentity): a v3 backup writes tags verbatim, so an entry
+                // tagged "Work" was hidden by a "work" filter chip — and the dialog offered both
+                // spellings as separate checkboxes. An empty selection is no filter.
+                if (!TagIdentity.matches(entry.tags, tags, matchAll)) continue
                 if (tab == ClipboardTab.TODOS) {
                     val passes = when (entry.todoStatus ?: TodoEntry.STATUS_ACTIVE) {
                         TodoEntry.STATUS_ACTIVE -> active
