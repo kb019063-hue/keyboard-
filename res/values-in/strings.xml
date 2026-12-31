@@ -808,6 +808,11 @@
     <string name="gif_remove_all">Hapus Semua Data GIF</string>
     <string name="gif_remove_all_title">Hapus Semua Data GIF?</string>
     <string name="gif_remove_all_body">Ini akan menghapus semua paket GIF yang diimpor, gambar mini, dan basis data. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="gif_recover_title">Impor terputus</string>
+    <string name="gif_recover_body">Penggantian “%1$s” terputus. Paket sebelumnya masih tersimpan dan dapat dipulihkan.</string>
+    <string name="gif_recover_restore">Pulihkan</string>
+    <string name="gif_recover_restored">Paket sebelumnya dipulihkan: %1$s</string>
+    <string name="gif_recover_failed">Paket sebelumnya tidak dapat dipulihkan</string>
     <string name="gif_remove_all_confirm">Hapus Semua</string>
     <string name="gif_remove_pack_body">Ini akan menghapus semua GIF dari paket ini dan mengosongkan ruang penyimpanan.</string>
     <string name="privacy_section_intro">Mr. Brown\'s Keyboard sepenuhnya luring — tidak ada data yang pernah meninggalkan perangkat Anda. Pengaturan opsional ini menyimpan data secara lokal agar Anda dapat meninjau, mengekspor, atau menghapusnya; data gesekan yang diekspor dapat dipakai untuk melatih model di tempat lain.</string>

@@ -849,6 +849,11 @@
     <plurals name="gif_pack_stats"><item quantity="other">%1$d 个 GIF | %2$s</item></plurals>
     <string name="gif_remove_all">移除所有 GIF 数据</string>
     <string name="gif_remove_all_body">这将删除所有已导入的 GIF 包、缩略图和数据库。此操作无法撤销。</string>
+    <string name="gif_recover_title">导入已中断</string>
+    <string name="gif_recover_body">替换“%1$s”已中断。之前的包仍已保存，可以恢复。</string>
+    <string name="gif_recover_restore">恢复</string>
+    <string name="gif_recover_restored">已恢复之前的包：%1$s</string>
+    <string name="gif_recover_failed">无法恢复之前的包</string>
     <string name="gif_remove_all_confirm">全部移除</string>
     <string name="gif_remove_all_title">移除所有 GIF 数据？</string>
     <string name="gif_remove_pack_body">这将删除该包中的所有 GIF 并回收存储空间。</string>

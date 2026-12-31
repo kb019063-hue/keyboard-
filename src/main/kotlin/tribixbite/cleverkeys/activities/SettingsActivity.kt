@@ -333,6 +333,13 @@ class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPreferen
     internal var gifEnabled by mutableStateOf(Defaults.GIF_ENABLED)
     internal var gifThumbnailColumns by mutableIntStateOf(Defaults.GIF_THUMBNAIL_COLUMNS)
     internal var installedGifPacks by mutableStateOf(listOf<tribixbite.cleverkeys.gif.InstalledPackInfo>())
+
+    /**
+     * Pack replacements that were interrupted and can be put back (round 79). Empty normally; the
+     * GIF section lists them with a Restore action when it is not.
+     */
+    internal var recoverableGifSnapshots:
+        List<tribixbite.cleverkeys.gif.GifRecoverablePack> by mutableStateOf(emptyList())
     // gifImportInProgress/gifImportStatus delegated to settingsViewModel (survive rotation)
     internal var gifImportInProgress: Boolean
         get() = settingsViewModel.gifImportInProgress

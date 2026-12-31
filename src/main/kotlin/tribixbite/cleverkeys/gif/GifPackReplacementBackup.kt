@@ -31,16 +31,22 @@ internal class GifPackReplacementBackup private constructor(
             context: Context,
             database: GifDatabase,
             packId: String,
+            packName: String,
             thumbsDir: File,
             fullDir: File,
         ): GifPackReplacementBackup {
+            // Round 78: named and described by the shared helpers, so a snapshot that outlives the
+            // import can be attributed to its pack and reclaimed by a later one (or by "remove all
+            // GIF data") instead of sitting in the cache as an anonymous copy of a whole pack.
+            val createdAt = System.currentTimeMillis()
             val directory = File(
                 context.cacheDir,
-                "gif_pack_replace_${System.currentTimeMillis()}_${System.nanoTime()}",
+                gifReplacementSnapshotName(createdAt, System.nanoTime()),
             )
             if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
                 throw IOException("Could not create GIF replacement snapshot directory")
             }
+            writeGifReplacementSnapshotManifest(directory, packId, packName, createdAt)
             try {
                 val ids = (
                     database.packGifIds(packId) + mediaIds(thumbsDir) + mediaIds(fullDir)
@@ -75,6 +81,37 @@ internal class GifPackReplacementBackup private constructor(
                 directory.deleteRecursively()
                 throw e
             }
+        }
+
+        /**
+         * Rebuild a backup for a snapshot that outlived its import (round 79).
+         *
+         * Round 78 left these directories identifiable and reclaimable but not restorable: the only
+         * way to [restore] one was the local variable inside the import that made it. Everything a
+         * restore needs is on disk, so the entries are reconstructed from it —
+         * [gifSnapshotRestoreCopies] maps each `media/<kind>/<id>.webp` back to the partitioned path
+         * the importer writes, which is where the grid reads it.
+         *
+         * A reconstructed entry always has a snapshot file; nothing here deletes a live file the
+         * snapshot does not hold (a file the failed import created and this copy never saw is left
+         * alone — there is no evidence it was ours).
+         */
+        fun fromLeftover(
+            context: Context,
+            database: GifDatabase,
+            directory: File,
+        ): GifPackReplacementBackup {
+            val databaseSnapshot = File(directory, "database.db")
+            if (!databaseSnapshot.isFile) {
+                throw IOException("GIF replacement snapshot has no database copy")
+            }
+            val media = gifSnapshotRestoreCopies(directory, context.filesDir)
+                .map { (backup, destination) ->
+                    MediaEntry(destination, backup, preserveExisting = false)
+                }
+            return GifPackReplacementBackup(
+                context, database, directory, databaseSnapshot, media,
+            )
         }
 
         private fun mediaIds(directory: File): Set<Long> {

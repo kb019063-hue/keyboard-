@@ -795,6 +795,11 @@
     <string name="gif_remove_all">すべての GIF データを削除</string>
     <string name="gif_remove_all_title">すべての GIF データを削除しますか?</string>
     <string name="gif_remove_all_body">インポートしたすべての GIF パック、サムネイル、データベースを削除します。この操作は元に戻せません。</string>
+    <string name="gif_recover_title">インポートが中断されました</string>
+    <string name="gif_recover_body">「%1$s」の置き換えが中断されました。以前のパックは保存されており、復元できます。</string>
+    <string name="gif_recover_restore">復元</string>
+    <string name="gif_recover_restored">以前のパックを復元しました: %1$s</string>
+    <string name="gif_recover_failed">以前のパックを復元できませんでした</string>
     <string name="gif_remove_all_confirm">すべて削除</string>
     <string name="gif_remove_pack_body">このパックのすべての GIF を削除し、ストレージ容量を解放します。</string>
     <string name="privacy_section_intro">Mr. Brown\'s Keyboard は完全にオフラインで動作し、データが端末外に出ることはありません。これらの任意の設定はデータを端末内に保存し、確認・エクスポート・削除できるようにします。エクスポートしたスワイプデータは、別の場所でモデルの学習に利用できます。</string>

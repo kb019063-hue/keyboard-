@@ -804,6 +804,11 @@
     <string name="gif_remove_all">Összes GIF-adat eltávolítása</string>
     <string name="gif_remove_all_title">Eltávolítja az összes GIF-adatot?</string>
     <string name="gif_remove_all_body">Ez törli az összes importált GIF-csomagot, bélyegképet és az adatbázist. Ez nem vonható vissza.</string>
+    <string name="gif_recover_title">Megszakadt importálás</string>
+    <string name="gif_recover_body">A(z) „%1$s” cseréje megszakadt. Az előző csomag továbbra is mentve van, és visszaállítható.</string>
+    <string name="gif_recover_restore">Visszaállítás</string>
+    <string name="gif_recover_restored">Előző csomag visszaállítva: %1$s</string>
+    <string name="gif_recover_failed">Az előző csomagot nem sikerült visszaállítani</string>
     <string name="gif_remove_all_confirm">Összes eltávolítása</string>
     <string name="gif_remove_pack_body">Ez törli a csomag összes GIF-jét, és felszabadítja a tárhelyet.</string>
     <string name="privacy_section_intro">A Mr. Brown\'s Keyboard teljesen offline működik — soha semmilyen adat nem hagyja el az eszközét. Ezek a választható beállítások helyben tárolnak adatokat, hogy megnézhesse, exportálhassa vagy törölhesse őket; az exportált csúsztatási adatok máshol modellek betanítására használhatók.</string>

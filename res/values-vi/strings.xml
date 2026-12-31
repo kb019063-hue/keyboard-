@@ -879,6 +879,11 @@
     <plurals name="gif_pack_stats"><item quantity="other">%1$d GIF | %2$s</item></plurals>
     <string name="gif_remove_all">Xóa toàn bộ dữ liệu GIF</string>
     <string name="gif_remove_all_body">Thao tác này sẽ xóa mọi gói GIF đã nhập, ảnh thu nhỏ và cơ sở dữ liệu. Không thể hoàn tác.</string>
+    <string name="gif_recover_title">Nhập bị gián đoạn</string>
+    <string name="gif_recover_body">Việc thay thế “%1$s” bị gián đoạn. Gói trước vẫn được lưu và có thể khôi phục.</string>
+    <string name="gif_recover_restore">Khôi phục</string>
+    <string name="gif_recover_restored">Đã khôi phục gói trước: %1$s</string>
+    <string name="gif_recover_failed">Không thể khôi phục gói trước</string>
     <string name="gif_remove_all_confirm">Xóa tất cả</string>
     <string name="gif_remove_all_title">Xóa toàn bộ dữ liệu GIF?</string>
     <string name="gif_remove_pack_body">Thao tác này sẽ xóa mọi GIF trong gói này và giải phóng dung lượng.</string>

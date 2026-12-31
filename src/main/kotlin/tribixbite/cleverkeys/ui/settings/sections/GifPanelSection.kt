@@ -29,6 +29,7 @@ import tribixbite.cleverkeys.ui.settings.SettingsSwitch
 import tribixbite.cleverkeys.ui.settings.io.GifImportStatus
 import tribixbite.cleverkeys.ui.settings.io.performGifRemoveAll
 import tribixbite.cleverkeys.ui.settings.io.performGifRemovePack
+import tribixbite.cleverkeys.ui.settings.io.performGifSnapshotRestore
 import tribixbite.cleverkeys.ui.settings.saveSetting
 import kotlin.math.roundToInt
 
@@ -125,6 +126,38 @@ internal fun SettingsActivity.GifPanelSection() {
                             },
                             modifier = Modifier.padding(vertical = 4.dp)
                         )
+                    }
+
+                    // Interrupted pack replacement (round 79). Round 78 named and kept these
+                    // snapshots; this is the one way to put one back, so it sits above the pack
+                    // list — a half-replaced pack is the more urgent thing on the screen.
+                    if (recoverableGifSnapshots.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.gif_recover_title),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                        recoverableGifSnapshots.forEach { snapshot ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.gif_recover_body, snapshot.label),
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                androidx.compose.material3.TextButton(
+                                    onClick = { performGifSnapshotRestore(snapshot.directoryName) },
+                                    enabled = !gifImportInProgress
+                                ) {
+                                    Text(stringResource(R.string.gif_recover_restore))
+                                }
+                            }
+                        }
                     }
 
                     // Installed packs list

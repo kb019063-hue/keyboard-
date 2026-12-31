@@ -190,6 +190,59 @@ class ClipboardMediaDeletionCleanupTest {
         filesDir.deleteRecursively()
     }
 
+    /**
+     * 2026-12-29 hunt (G-3): saveMedia() copies each URI into a temp file created DIRECTLY in
+     * `clipboard_media/` and renames it into its partition. A capture that died mid-copy leaves
+     * that temp file there for good — and the orphan sweep only ever descended into partition
+     * directories, so nothing ever reclaimed it while its bytes kept counting toward the
+     * storage limit (getStorageStats → size-limit pruning could evict real clips to make room
+     * for a leak). Nothing legitimate lives at that level: the layout is
+     * `clipboard_media/<partition>/<hash>.<ext>`.
+     */
+    @Test
+    fun orphanSweepReclaimsACaptureTempFileLeftDirectlyInTheMediaDir() {
+        val filesDir = Files.createTempDirectory("ck-media-orphan").toFile()
+        val manager = ClipboardMediaManager(mockContext(filesDir))
+        val mediaDir = File(filesDir, "clipboard_media").apply { mkdirs() }
+        val partition = File(mediaDir, "007").apply { mkdirs() }
+        val kept = File(partition, "abc123.png").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val leftover = File(mediaDir, "clip_991177.png").apply { writeBytes(ByteArray(4096)) }
+
+        manager.cleanupOrphans(setOf("clipboard_media/007/abc123.png"))
+
+        assertThat(leftover.exists()).isFalse()
+        assertThat(kept.exists()).isTrue()
+        filesDir.deleteRecursively()
+    }
+
+    @Test
+    fun orphanSweepKeepsEveryReferencedPartitionFileAndPrunesTheRest() {
+        val filesDir = Files.createTempDirectory("ck-media-sweep").toFile()
+        val manager = ClipboardMediaManager(mockContext(filesDir))
+        val partition = File(filesDir, "clipboard_media/007").apply { mkdirs() }
+        val kept = File(partition, "abc123.png").apply { writeBytes(byteArrayOf(1)) }
+        val orphan = File(partition, "def456.png").apply { writeBytes(byteArrayOf(2)) }
+
+        manager.cleanupOrphans(setOf("clipboard_media/007/abc123.png"))
+
+        assertThat(kept.exists()).isTrue()
+        assertThat(orphan.exists()).isFalse()
+        filesDir.deleteRecursively()
+    }
+
+    @Test
+    fun orphanSweepDeletesNothingWhenTheReferenceScanDidNotComplete() {
+        val filesDir = Files.createTempDirectory("ck-media-null").toFile()
+        val manager = ClipboardMediaManager(mockContext(filesDir))
+        val mediaDir = File(filesDir, "clipboard_media").apply { mkdirs() }
+        val leftover = File(mediaDir, "clip_5.png").apply { writeBytes(byteArrayOf(1)) }
+
+        manager.cleanupOrphans(null)
+
+        assertThat(leftover.exists()).isTrue()
+        filesDir.deleteRecursively()
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private fun mockContext(filesDir: File): android.content.Context {

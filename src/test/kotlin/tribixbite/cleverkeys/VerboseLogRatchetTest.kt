@@ -36,8 +36,13 @@ class VerboseLogRatchetTest {
      * (PredictionViewSetup's "Else branch", SuggestionBar.setAllowSwipeInPasswordMode).
      * 2026-12-22: 241, after gating SuggestionBar's password-visibility line, which also printed
      * the password's length.
+     * 2026-12-17: 243, for the two replacement-snapshot lines (round 78): one per pack import and
+     * one per "remove all GIF data", each only when a stale snapshot was actually found. Both are
+     * cold paths — neither can run per key, touch or frame.
+     * 2026-12-17: 244, for the line written once per user-initiated snapshot restore (round 79),
+     * which is how the log can explain a pack that came back.
      */
-    private val MAX_UNGUARDED_LOG_CALLS = 241
+    private val MAX_UNGUARDED_LOG_CALLS = 244
 
     private val logCall = Regex("""\bLog\.[div]\(""")
 

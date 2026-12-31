@@ -823,6 +823,11 @@
     <string name="gif_remove_all">Elimină toate datele GIF</string>
     <string name="gif_remove_all_title">Eliminați toate datele GIF?</string>
     <string name="gif_remove_all_body">Aceasta va șterge toate pachetele GIF importate, miniaturile și baza de date. Nu se poate anula.</string>
+    <string name="gif_recover_title">Import întrerupt</string>
+    <string name="gif_recover_body">Înlocuirea „%1$s” a fost întreruptă. Pachetul anterior este încă salvat și poate fi restaurat.</string>
+    <string name="gif_recover_restore">Restabilește</string>
+    <string name="gif_recover_restored">Pachetul anterior a fost restaurat: %1$s</string>
+    <string name="gif_recover_failed">Pachetul anterior nu a putut fi restaurat</string>
     <string name="gif_remove_all_confirm">Elimină tot</string>
     <string name="gif_remove_pack_body">Aceasta va șterge toate GIF-urile din acest pachet și va elibera spațiul de stocare.</string>
     <string name="privacy_section_intro">Mr. Brown\'s Keyboard funcționează complet offline — niciun fel de date nu părăsesc dispozitivul dvs. Aceste setări opționale păstrează datele local, ca să le puteți consulta, exporta sau șterge; datele de glisare exportate pot fi folosite pentru antrenarea modelelor în altă parte.</string>

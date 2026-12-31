@@ -818,6 +818,11 @@
     <string name="gif_remove_all">Eliminar todos los datos de GIF</string>
     <string name="gif_remove_all_title">¿Eliminar todos los datos de GIF?</string>
     <string name="gif_remove_all_body">Esto eliminará todos los paquetes de GIF importados, las miniaturas y la base de datos. No se puede deshacer.</string>
+    <string name="gif_recover_title">Importación interrumpida</string>
+    <string name="gif_recover_body">La sustitución de «%1$s» se interrumpió. El paquete anterior sigue guardado y se puede restaurar.</string>
+    <string name="gif_recover_restore">Restaurar</string>
+    <string name="gif_recover_restored">Paquete anterior restaurado: %1$s</string>
+    <string name="gif_recover_failed">No se pudo restaurar el paquete anterior</string>
     <string name="gif_remove_all_confirm">Eliminar todo</string>
     <string name="gif_remove_pack_body">Esto eliminará todos los GIF de este paquete y recuperará espacio de almacenamiento.</string>
     <string name="privacy_section_intro">Mr. Brown\'s Keyboard funciona totalmente sin conexión: ningún dato sale nunca de tu dispositivo. Estos ajustes opcionales guardan datos localmente para que puedas revisarlos, exportarlos o eliminarlos; los datos de deslizamiento exportados pueden servir para entrenar modelos en otro lugar.</string>
