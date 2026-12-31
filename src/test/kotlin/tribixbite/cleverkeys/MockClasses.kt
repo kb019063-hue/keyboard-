@@ -83,55 +83,53 @@ class MockSharedPreferences : SharedPreferences {
         data[key] = value
     }
     
+    /** Sentinel for a pending removal, distinct from a nullable stored value. */
+    private val REMOVE = Any()
+
     private inner class MockEditor : SharedPreferences.Editor {
         private val pending = mutableMapOf<String, Any?>()
-        
-        override fun putString(key: String, value: String?): SharedPreferences.Editor {
+        private var clearRequested = false
+
+        private fun put(key: String, value: Any?): SharedPreferences.Editor {
             pending[key] = value
             return this
         }
-        
-        override fun putStringSet(key: String, values: Set<String>?): SharedPreferences.Editor {
-            pending[key] = values
-            return this
-        }
-        
-        override fun putInt(key: String, value: Int): SharedPreferences.Editor {
-            pending[key] = value
-            return this
-        }
-        
-        override fun putLong(key: String, value: Long): SharedPreferences.Editor {
-            pending[key] = value
-            return this
-        }
-        
-        override fun putFloat(key: String, value: Float): SharedPreferences.Editor {
-            pending[key] = value
-            return this
-        }
-        
-        override fun putBoolean(key: String, value: Boolean): SharedPreferences.Editor {
-            pending[key] = value
-            return this
-        }
-        
-        override fun remove(key: String): SharedPreferences.Editor {
-            pending[key] = null
-            return this
-        }
-        
+
+        override fun putString(key: String, value: String?): SharedPreferences.Editor =
+            put(key, value ?: REMOVE)
+
+        override fun putStringSet(key: String, values: Set<String>?): SharedPreferences.Editor =
+            put(key, values?.toSet() ?: REMOVE)
+
+        override fun putInt(key: String, value: Int): SharedPreferences.Editor = put(key, value)
+
+        override fun putLong(key: String, value: Long): SharedPreferences.Editor = put(key, value)
+
+        override fun putFloat(key: String, value: Float): SharedPreferences.Editor = put(key, value)
+
+        override fun putBoolean(key: String, value: Boolean): SharedPreferences.Editor = put(key, value)
+
+        override fun remove(key: String): SharedPreferences.Editor = put(key, REMOVE)
+
         override fun clear(): SharedPreferences.Editor {
-            pending.clear()
-            data.clear()
+            clearRequested = true
             return this
         }
-        
+
         override fun commit(): Boolean {
-            val changed = pending.keys.toList()
-            data.putAll(pending)
+            val changed = mutableListOf<String>()
+            if (clearRequested) changed.addAll(data.keys)
+            changed.addAll(pending.keys)
+
+            // Android applies clear before the pending puts/removes, and nothing is visible
+            // before commit/apply. A failed disk commit still changes the in-memory map.
+            if (clearRequested) data.clear()
+            for ((key, value) in pending) {
+                if (value === REMOVE) data.remove(key) else data[key] = value
+            }
             pending.clear()
-            notifyListeners(changed)
+            clearRequested = false
+            notifyListeners(changed.distinct())
             commitsSoFar++
             if (failCommits > 0) {
                 failCommits--
@@ -139,11 +137,11 @@ class MockSharedPreferences : SharedPreferences {
             }
             return commitsSoFar !in failCommitNumbers
         }
-        
+
         override fun apply() {
             commit()
         }
-        
+
         private fun notifyListeners(changed: List<String>) {
             listeners.forEach { listener ->
                 changed.forEach { key ->

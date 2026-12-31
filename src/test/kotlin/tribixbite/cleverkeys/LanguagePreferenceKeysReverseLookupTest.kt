@@ -59,4 +59,31 @@ class LanguagePreferenceKeysReverseLookupTest {
         assertThat(key).isEqualTo("custom_words_en")
         assertThat(LanguagePreferenceKeys.languageFromCustomWordsKey(key)).isEqualTo("en")
     }
+
+    @Test
+    fun removingAKeyDeletesItFromTheMockStore() {
+        val prefs = MockSharedPreferences()
+        prefs.putString("key", "value")
+
+        assertThat(prefs.edit().remove("key").commit()).isTrue()
+
+        assertThat(prefs.contains("key")).isFalse()
+        assertThat(prefs.getAll()).doesNotContainKey("key")
+        assertThat(prefs.getString("key", "fallback")).isEqualTo("fallback")
+    }
+
+    @Test
+    fun clearIsStagedAndPendingPutsSurviveIt() {
+        val prefs = MockSharedPreferences()
+        prefs.putString("old", "value")
+        val editor = prefs.edit()
+
+        editor.clear()
+        editor.putString("new", "value")
+
+        assertThat(prefs.getString("old", null)).isEqualTo("value")
+        assertThat(prefs.getString("new", null)).isNull()
+        assertThat(editor.commit()).isTrue()
+        assertThat(prefs.getAll()).containsExactly("new", "value")
+    }
 }

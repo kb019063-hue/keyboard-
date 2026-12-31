@@ -312,4 +312,19 @@ class CustomWordListDamagedTest {
             assertThat(prefs.getString(aside, null)).isEqualTo(damaged)
         }
     }
+
+    @Test
+    fun deletingTheLastRaisedWordRemovesItsPriorityKeyAndLanguage() {
+        val store = MockSharedPreferences()
+        val words = CustomDictionarySource(store, "en")
+
+        runBlocking {
+            words.addWord("alpha", 255, SwipePriority.HIGHEST)
+            words.deleteWord("alpha")
+        }
+
+        val priorityKey = LanguagePreferenceKeys.swipePriorityKey("en")
+        assertThat(store.contains(priorityKey)).isFalse()
+        assertThat(LanguagePreferenceKeys.getLanguagesWithSwipePriorities(store)).isEmpty()
+    }
 }
