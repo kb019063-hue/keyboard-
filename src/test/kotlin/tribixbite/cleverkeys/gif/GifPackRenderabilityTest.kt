@@ -73,7 +73,7 @@ class GifPackRenderabilityTest {
     @Test
     fun thePruneHappensAfterTheRollbackGateAndBeforeThePackIsAnnounced() {
         val gate = manager.indexOf("val rollback = GifPackImportRollback.reasonFor(")
-        val prune = manager.indexOf("database.dropUnrenderableGifs(manifest.packId, unrenderable)")
+        val prune = manager.indexOf("val pruned = pruneUnrenderable(manifest.packId, thumbResult.ids)")
         val publish = manager.indexOf("publishPackChange(\"importPack(")
         assertThat(gate).isAtLeast(0)
         // A pack that is going to be rolled back must not have rows pruned first — the rollback
@@ -82,11 +82,12 @@ class GifPackRenderabilityTest {
         // The grid must be told once, after the prune, or it paints rows that no longer exist.
         assertThat(publish).isGreaterThan(prune)
 
-        assertThat(manager).contains("GifPackRenderability.unrenderable(")
-        assertThat(manager).contains("packIds = database.packGifIds(manifest.packId),")
-        assertThat(manager).contains("writtenIds = thumbResult.ids,")
-        assertThat(manager).contains("{ assetManager.hasThumbnailFile(it) }")
-        // The media that lost its owner is reclaimed in the same import.
+        // Round 84 moved the mechanics into one helper both the import and the restore paths call;
+        // the import hands it the ids its copy wrote, the restore has nothing written to hand it.
+        assertThat(manager).contains("val pruned = pruneUnrenderable(manifest.packId, thumbResult.ids)")
+        assertThat(manager).contains("GifPackRenderability.unrenderable(packIds, writtenIds)")
+        assertThat(manager).contains("assetManager.hasThumbnailFile(it)")
+        // The media that lost its owner is reclaimed in the same call.
         assertThat(manager).contains("assetManager.removeFullGifs(dropped.orphanedFullIds)")
         // And the count the caller sees is what the grid can show, not what the table listed.
         assertThat(manager).contains("gifCount = imported - pruned.orphanedThumbIds.size")
