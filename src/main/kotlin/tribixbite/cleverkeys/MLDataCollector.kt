@@ -62,7 +62,10 @@ class MLDataCollector(private val context: Context) {
      * @param onStored receives the trace id of the row handed to the store (only when this call
      *   returns true). The swipe auto-insert path keeps it so a later swipe correction can
      *   relabel exactly that row ([SwipeMLDataStore.relabelSwipe]).
-     * @return true if data was collected and stored, false otherwise
+     * @return true when the trace was **handed to** the store. The insert itself runs on the
+     *   store's single-threaded executor (round 90 pinned that), so a write can still fail there
+     *   and be logged; what this method no longer does is claim a trace the store is certain to
+     *   refuse — an invalid trace is rejected before [onStored] fires or `true` is returned.
      */
     fun collectAndStoreSwipeData(
         word: String,
@@ -101,6 +104,18 @@ class MLDataCollector(private val context: Context) {
             // (keyboardHeight param retained for call-site stability; the capture already
             // carries the height the trace was normalized against.)
             val mlData = currentSwipeData.copyWith(cleanWord, "user_selection")
+
+            // Round 90: validity is decided HERE, before anything is claimed. The store checks it
+            // again (defence in depth), but its refusal is invisible to this method's caller: the
+            // trace id would already have been handed to [onStored], `true` returned, and the Swipe
+            // Playground — which skips its own row when the global path says it stored this swipe —
+            // would then record NOTHING for a swipe too short to give the decoder two points.
+            if (!mlData.isValid()) {
+                if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
+                    Log.w("MLDataCollector", "Swipe trace is not storable — nothing claimed")
+                }
+                return false
+            }
 
             // Store the ML data
             mlDataStore.storeSwipeData(mlData)

@@ -64,10 +64,12 @@ nothing about the owner's "laggy" from it.
 
 ## What this round did find on the way, and did not do
 
-- **`MLDataCollector.collectAndStoreSwipeData`** is called from the same main-thread commit path and
-  does a synchronous `SwipeMLDataStore.storeSwipeData` (SQLite insert) plus a throttled retention
-  sweep. It is gated on the swipe-data collection consent, so it is off for most users — a real
-  main-thread write for the users who turn it on, and a separate round.
+- **`MLDataCollector.collectAndStoreSwipeData`** is called from the same main-thread commit path.
+  ~~It does a synchronous `SwipeMLDataStore.storeSwipeData` (SQLite insert) plus a throttled retention
+  sweep.~~ **Corrected 2026-12-17 (round 90):** the insert and the retention deletes are both queued
+  on the store's own executor — checked, not assumed — so the capture never waits for SQLite; the
+  main-thread cost is the trace copy. What that round did find there is a claim made before the store
+  could refuse it: [`ML-CAPTURE-CLAIM-2026-12-17.md`](ML-CAPTURE-CLAIM-2026-12-17.md).
 - **`rescoreWithContext`** (learned-context rescoring of the swipe slate) also runs on that posted
   main-thread runnable, before the bar is set. Unmeasured here, so nothing claimed.
 - **Deferring the editor write** to take the OOV sweep off the UI thread: the only real fix for the
