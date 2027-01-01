@@ -214,23 +214,104 @@ object BarHighlightPlanner {
  *
  * Thread-safe: the bar fills it on the prediction worker, the space path reads it on the main
  * thread; the single entry is an immutable snapshot behind a volatile reference.
+ *
+ * **Reusing a sweep that is still running** (round 87). A memo hit only happens when the worker
+ * got there first. Type faster than the sweep takes — the measured figure is 35 ms mean, 249 ms
+ * worst (`docs/KEYBOARD-LATENCY-2026-11-12.md` finding 7) — and every word boundary is a miss, so
+ * the main thread ran the whole sweep itself, for a word the worker was, at that very instant,
+ * sweeping as well. [publishing] lets the worker say "this exact key is in flight right now", and
+ * [getReusing] waits for that result instead of repeating the work, for at most
+ * [REUSE_WAIT_NANOS]. The answer is the same one the worker is about to publish (same word, same
+ * predictor, same settings), so a wait that succeeds changes nothing but the cost; a wait that
+ * times out falls back to computing here, exactly as before.
  */
-class AutocorrectMemo {
+class AutocorrectMemo(
+    private val nanoTime: () -> Long = { System.nanoTime() },
+    private val parkNanos: (Long) -> Unit = { java.util.concurrent.locks.LockSupport.parkNanos(it) },
+) {
     private data class Entry(val word: String, val owner: Any, val fingerprint: Any, val result: String)
+
+    /** The identity of one `autoCorrect` computation: word, predictor instance and settings. */
+    private class Key(val word: String, val owner: Any, val fingerprint: Any) {
+        fun matches(word: String, owner: Any, fingerprint: Any): Boolean =
+            this.word == word && this.owner === owner && this.fingerprint == fingerprint
+    }
+
+    companion object {
+        /**
+         * How long the main thread may wait for a sweep the prediction worker is already running
+         * for the SAME word before it gives up and sweeps itself. Two 60 Hz frames: a word
+         * boundary that costs less than that is lost in the frame it was going to drop anyway,
+         * while the thing being avoided is the whole sweep (measured 35 ms mean, 249 ms worst).
+         */
+        const val REUSE_WAIT_NANOS = 33_333_334L
+
+        /** Longest single wait; [getReusing] re-checks the memo between slices. */
+        const val REUSE_SLICE_NANOS = 1_000_000L
+    }
 
     @Volatile private var entry: Entry? = null
 
-    /** Returns the memoized correction for [word], computing (and storing) it on a miss. */
-    fun get(word: String, owner: Any, fingerprint: Any, compute: (String) -> String): String {
-        entry?.let { e ->
-            if (e.word == word && e.owner === owner && e.fingerprint == fingerprint) return e.result
+    /** The key whose sweep the prediction worker is inside right now, if any. */
+    @Volatile private var sweeping: Key? = null
+
+    /**
+     * Sweep and store, publishing the key as in flight while [compute] runs, so a main-thread
+     * [getReusing] for the same key waits for this result instead of sweeping again. Used by the
+     * prediction worker — the one place a sweep is started speculatively.
+     */
+    fun publishing(word: String, owner: Any, fingerprint: Any, compute: (String) -> String): String {
+        hit(word, owner, fingerprint)?.let { return it }
+        val key = Key(word, owner, fingerprint)
+        sweeping = key
+        try {
+            return store(word, owner, fingerprint, compute)
+        } finally {
+            if (sweeping === key) sweeping = null
         }
-        val result = compute(word)
-        entry = Entry(word, owner, fingerprint, result)
-        return result
     }
+
+    /**
+     * Memo hit; else, when the SAME key is being swept right now, that result, awaited for at most
+     * [budgetNanos]; else [compute] here. Never waits on a different word's sweep.
+     */
+    fun getReusing(
+        word: String,
+        owner: Any,
+        fingerprint: Any,
+        compute: (String) -> String,
+        budgetNanos: Long = REUSE_WAIT_NANOS,
+    ): String {
+        hit(word, owner, fingerprint)?.let { return it }
+        if (budgetNanos <= 0L || !isSweeping(word, owner, fingerprint)) {
+            return store(word, owner, fingerprint, compute)
+        }
+        val deadline = nanoTime() + budgetNanos
+        while (true) {
+            val remaining = deadline - nanoTime()
+            if (remaining <= 0L) break
+            parkNanos(minOf(remaining, REUSE_SLICE_NANOS))
+            hit(word, owner, fingerprint)?.let { return it }
+        }
+        return store(word, owner, fingerprint, compute)
+    }
+
+    /** True while the prediction worker is inside `autoCorrect` for exactly this key. */
+    fun isSweeping(word: String, owner: Any, fingerprint: Any): Boolean =
+        sweeping?.matches(word, owner, fingerprint) == true
 
     fun clear() {
         entry = null
+    }
+
+    private fun hit(word: String, owner: Any, fingerprint: Any): String? {
+        val e = entry ?: return null
+        return if (e.word == word && e.owner === owner && e.fingerprint == fingerprint) e.result else null
+    }
+
+    private fun store(word: String, owner: Any, fingerprint: Any, compute: (String) -> String): String {
+        val result = compute(word)
+        entry = Entry(word, owner, fingerprint, result)
+        return result
     }
 }

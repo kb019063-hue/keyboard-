@@ -651,9 +651,10 @@ class SuggestionHandler(
     /**
      * What pressing space commits for [word] — THE decision both the space path and the tap-typing
      * bar highlight use (2026-10-11). The predictor's correction comes from [autocorrectMemo], so
-     * the space press reuses the sweep the bar already ran for the same word. Thread: any (the
-     * memo is volatile-safe); [isNonProse] reads the editor and must be called on the main thread
-     * by its owner, and only runs when a correction would otherwise fire.
+     * the space press reuses the sweep the bar already ran for the same word, and (round 87) waits
+     * for it when the worker is still sweeping that word rather than sweeping it again on the main
+     * thread. Thread: any (the memo is volatile-safe); [isNonProse] reads the editor and must be
+     * called on the main thread by its owner, and only runs when a correction would otherwise fire.
      */
     private fun resolveSpaceCommit(
         word: String,
@@ -669,7 +670,7 @@ class SuggestionHandler(
             stemUnmerged = stemUnmerged,
             capitalizeI = ::capitalizeIWord,
             isNonProse = isNonProse,
-            autoCorrect = { w -> memoizedAutoCorrect(predictor, w) },
+            autoCorrect = { w -> memoizedAutoCorrectForCommit(predictor, w) },
             isWordDisabled = { w -> predictor?.isWordDisabled(w) == true },
             // Round 35: use the dictionary manager's explicit personal-word view, with the
             // predictor as a fallback while its dictionary is still loading.
@@ -699,10 +700,25 @@ class SuggestionHandler(
         )
     }
 
-    /** `autoCorrect(word)` through [autocorrectMemo]; the identity when no predictor is loaded. */
-    private fun memoizedAutoCorrect(predictor: Predictor?, word: String): String =
+    /**
+     * The prediction worker's speculative sweep, which PUBLISHES itself as in flight: the word
+     * boundary that follows may then reuse this very result instead of sweeping the dictionary a
+     * second time on the main thread (round 87; see [AutocorrectMemo.publishing]).
+     */
+    private fun memoizedAutoCorrectOnWorker(predictor: Predictor?, word: String): String =
         if (predictor == null) word
-        else autocorrectMemo.get(word, predictor, autocorrectSettings()) { predictor.autoCorrect(it) }
+        else autocorrectMemo.publishing(word, predictor, autocorrectSettings()) { predictor.autoCorrect(it) }
+
+    /**
+     * A sweep the user is WAITING on: the space bar, the punctuation that finishes a word, or
+     * Enter. The memo's answer when it has one, else — if the worker is sweeping this exact word
+     * right now — that answer, awaited for at most [AutocorrectMemo.REUSE_WAIT_NANOS], else the
+     * sweep here. Same answer either way; what changes is whether the main thread repeats the
+     * worker's work (measured 35 ms mean, 249 ms worst per sweep).
+     */
+    private fun memoizedAutoCorrectForCommit(predictor: Predictor?, word: String): String =
+        if (predictor == null) word
+        else autocorrectMemo.getReusing(word, predictor, autocorrectSettings(), { predictor.autoCorrect(it) })
 
     /** W7: [word] is only the tail after a held joiner stem ("don'" + "t"), not a whole word. */
     private fun isStemUnmerged(word: String): Boolean =
@@ -4135,7 +4151,7 @@ class SuggestionHandler(
                 // correction HERE, on the worker, so the main-thread resolve in the post below
                 // (and the space press) hits the memo. Its guards are evaluated there.
                 val wouldCorrect = config.autocorrectEffective && !inTerminal &&
-                    memoizedAutoCorrect(predictionCoordinator.getWordPredictor(), partial) != partial
+                    memoizedAutoCorrectOnWorker(predictionCoordinator.getWordPredictor(), partial) != partial
                 if (Thread.currentThread().isInterrupted) return@cancelAndSubmit
 
                 // Nothing to offer for this word: clear the bar rather than leave the previous

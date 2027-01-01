@@ -342,18 +342,18 @@ class SpaceCommitPreviewTest {
         var sweeps = 0
         val compute: (String) -> String = { sweeps++; predictor.autoCorrect(it) }
         val owner = Any()
-        assertEquals("hello", memo.get("helo", owner, 1, compute))
-        assertEquals("hello", memo.get("helo", owner, 1, compute))
+        assertEquals("hello", memo.getReusing("helo", owner, 1, compute))
+        assertEquals("hello", memo.getReusing("helo", owner, 1, compute))
         assertEquals("space reuses the bar's sweep", 1, sweeps)
         // The typed word changed since the bar: recompute, never reuse.
-        assertEquals("help", memo.get("help", owner, 1, compute))
+        assertEquals("help", memo.getReusing("help", owner, 1, compute))
         assertEquals(2, sweeps)
         // Settings fingerprint or predictor changed: recompute.
-        memo.get("hello", owner, 2, compute)
-        memo.get("hello", Any(), 2, compute)
+        memo.getReusing("hello", owner, 2, compute)
+        memo.getReusing("hello", Any(), 2, compute)
         assertEquals(4, sweeps)
         memo.clear()
-        memo.get("hello", owner, 2, compute)
+        memo.getReusing("hello", owner, 2, compute)
         assertEquals(5, sweeps)
     }
 
