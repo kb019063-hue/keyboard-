@@ -941,6 +941,10 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.ClipboardFixesJvmTest',
     // Audit 2026-12-17: the tag panel ran a full-table tag scan on the UI thread per chip tap.
     'tribixbite.cleverkeys.ClipboardTagPanelOffThreadTest',
+    // Audit 2026-12-24: the FILTER DIALOG ran the same tag scan on the IME thread (the panel's
+    // fix left this consumer), and its Apply read an empty checkbox list while the tab loaded —
+    // which would clear the tag filter. Pins both.
+    'tribixbite.cleverkeys.ClipboardFilterTagsOffThreadTest',
     'tribixbite.cleverkeys.ClipboardEditJvmTest',
     'tribixbite.cleverkeys.Issue78SuggestionReplaceTest',
     // gh #192 (2026-11-30, R10): swipe-replace with auto-space OFF must not delete the

@@ -1508,14 +1508,15 @@ class ClipboardManager(
 
         // Collect tag checkboxes for reading on Apply
         val tagCheckboxes = mutableListOf<CheckBox>()
+        // Whether the tag section could be built at all. While the tab's rows are still loading
+        // off-thread there are no checkboxes, and Apply must then leave the tag filter alone
+        // instead of reading an empty list as "nothing selected".
+        val tagsReady = showTags && historyView.rowsReady()
 
         if (showTags) {
-            val svc = ClipboardHistoryService.get_service(context)
-            val allTags = when (tab) {
-                ClipboardTab.PINNED -> svc?.getAllPinnedTags() ?: emptySet()
-                ClipboardTab.TODOS -> svc?.getAllTodoTags() ?: emptySet()
-                else -> emptySet()
-            }
+            // Tags of the rows this view already holds — NOT a second full-table scan on this
+            // (IME) thread; see ClipboardHistoryView.knownTags().
+            val allTags = if (tagsReady) historyView.knownTags() else emptySet<String>()
             val selectedTags = historyView.getTagFilter()
             matchAllToggle.isChecked = historyView.isTagFilterMatchAll()
 
@@ -1525,7 +1526,12 @@ class ClipboardManager(
                 matchLabel.text = tagMatchLabel(isChecked)
             }
 
-            if (allTags.isEmpty()) {
+            if (!tagsReady) {
+                // The tab is still loading: say nothing rather than "no tags yet".
+                emptyHint.visibility = View.GONE
+                matchAllToggle.visibility = View.GONE
+                matchLabel.visibility = View.GONE
+            } else if (allTags.isEmpty()) {
                 // No tags exist yet — show hint, hide match toggle
                 emptyHint.visibility = View.VISIBLE
                 matchAllToggle.visibility = View.GONE
@@ -1625,8 +1631,9 @@ class ClipboardManager(
                 )
             }
 
-            // Tag filter (PINNED/TODOS)
-            if (showTags) {
+            // Tag filter (PINNED/TODOS) — only when the checkboxes were built. A tab still
+            // loading has none, and reading them would CLEAR a filter this Apply never touched.
+            if (tagsReady) {
                 val selected = tagCheckboxes
                     .filter { it.isChecked }
                     .map { it.text.toString() }

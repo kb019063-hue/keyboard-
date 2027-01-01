@@ -704,9 +704,9 @@ class BackupRestoreArchiveLimitsTest {
 
     /**
      * The ceiling is on the ROW, not on `content`. `tags` is a JSON array parsed per row — by the
-     * pinned/todo load and by `getAllPinnedTags()`, which `ClipboardManager.showFilterDialog`
-     * still calls on the IME thread — so one 32 MB `tags` string wedges the keyboard just as
-     * surely as a 32 MB clip, and no real entry has kilobytes of tags, let alone megabytes.
+     * pinned/todo load, by the tag panel's scan and by `getAllPinnedTags()` — so one 32 MB `tags`
+     * string is megabytes of parsing on whatever thread touches the row, just as a 32 MB clip is,
+     * and no real entry has kilobytes of tags, let alone megabytes.
      */
     @Test
     fun anOversizedNonContentFieldIsDroppedToo() {
