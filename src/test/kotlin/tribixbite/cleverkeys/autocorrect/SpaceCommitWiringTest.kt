@@ -93,7 +93,7 @@ class SpaceCommitWiringTest {
         // (2026-12-17); the raw preference would ignore both.
         val source = handler()
         val helper = source.substringAfter("private fun resolveSpaceCommit(")
-            .substringBefore("private fun memoizedAutoCorrect(")
+            .substringBefore("private fun memoizedAutoCorrectOnWorker(")
         assertThat(helper).contains("autocorrectEnabled = config.autocorrectEffective && predictor != null")
         assertThat(helper).doesNotContain("autocorrect_enabled")
     }

@@ -314,6 +314,12 @@ the worker has finished that word, the sweep runs on the main thread instead
 (`AutocorrectMemo.get` computes on a miss). A word that is in the dictionary returns at once
 and is not affected.
 
+**Update 2026-12-17.** That second consequence is fixed:
+[`KEYBOARD-SWEEP-REUSE-2026-12-17.md`](KEYBOARD-SWEEP-REUSE-2026-12-17.md). The boundary no longer
+repeats a sweep the worker is running for the same word — it waits for that result, for at most two
+frames, and falls back to sweeping on the main thread only when nothing in flight can answer it. The
+35 ms itself is unchanged and still needs a corpus to re-score.
+
 ### 8. Set-up read its apostrophe tables on the main thread (fixed, 2026-11-12)
 
 In three runs running the slowest step of `onCreate` was `contractions`: 79 and 85 ms of 224,
