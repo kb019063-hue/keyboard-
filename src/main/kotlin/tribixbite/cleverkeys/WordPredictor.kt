@@ -3175,6 +3175,17 @@ class WordPredictor : Predictor {
         autoCorrect(typedWord, AutocorrectTuning.of(config))
 
     /**
+     * [autoCorrectAfterPendingReload]: the same sweep, after the dictionary signal is consumed.
+     * `checkAndReload` is the exact call `predictInternal` makes before its search, so a sweep that
+     * runs FIRST (round 88's warm-up) sees the same custom/disabled words the search would have.
+     * Worker-thread only, like `predictInternal` itself: it is the single consumer of the signal.
+     */
+    override fun autoCorrectAfterPendingReload(typedWord: String): String {
+        checkAndReload()
+        return autoCorrect(typedWord)
+    }
+
+    /**
      * In-band "neighbour substitution beats distant substitution" tiebreak variants
      * (eval: `docs/eval/2026-10-12-neighbour-substitution-tiebreak.md`). OFF = frequency
      * decides between two in-band substitution candidates; N1 = between two ONE-substitution

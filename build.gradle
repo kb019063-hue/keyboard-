@@ -1630,6 +1630,10 @@ tasks.register('runPureTests', JavaExec) {
     // the main thread for a word the bar's worker was already sweeping — the reuse waits for
     // that result instead of repeating it (measured 35 ms mean, 249 ms worst per sweep).
     'tribixbite.cleverkeys.autocorrect.AutocorrectMemoReuseTest',
+    // Round 88: the worker's sweep runs before its dictionary search, so the boundary has an
+    // answer to reuse; the move must keep the autoCorrect/terminal gate and consume the
+    // pending dictionary reload the search used to consume first.
+    'tribixbite.cleverkeys.autocorrect.WarmSweepOrderingTest',
     'tribixbite.cleverkeys.SuggestionPillPolicyTest',
     'tribixbite.cleverkeys.ToolbarCompactPolicyTest',
     'tribixbite.cleverkeys.FloatingConfigTest',

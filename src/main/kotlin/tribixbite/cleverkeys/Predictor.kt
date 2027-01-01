@@ -104,6 +104,21 @@ interface Predictor {
     /** Best-effort single-word correction of [typedWord]; returns [typedWord] when none applies. */
     fun autoCorrect(typedWord: String): String
 
+    /**
+     * [autoCorrect] with any PENDING dictionary reload consumed first.
+     *
+     * The prediction worker has always searched before it swept (`predictWordsWithContext` starts
+     * with `checkAndReload`), so the sweep read the user's word and disabled-word lists *after* an
+     * edit to them had been applied. A caller that sweeps BEFORE the search — the warm-up that lets
+     * the word boundary reuse this result (`SuggestionHandler.updatePredictionsForCurrentWord`) —
+     * must ask this instead, or a just-added or just-disabled word is judged against the previous
+     * dictionary and that answer is what the boundary commits.
+     *
+     * Consumes the reload signal exactly once, like the search does; a no-op read when nothing
+     * signalled a change. Defaulted to plain [autoCorrect] for implementations without a dictionary.
+     */
+    fun autoCorrectAfterPendingReload(typedWord: String): String = autoCorrect(typedWord)
+
     /** @return true if [word] is in the loaded (primary or secondary) dictionary. */
     fun isInDictionary(word: String): Boolean
 
