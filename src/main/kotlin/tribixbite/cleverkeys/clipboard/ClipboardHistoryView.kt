@@ -1756,6 +1756,23 @@ class ClipboardHistoryView(ctx: Context, attrs: AttributeSet?) : NonScrollGridVi
     /** Currently selected tag filter set */
     fun getTagFilter(): Set<String> = tagFilterSelected
 
+    /**
+     * Tags carried by the current tab's LOADED rows, folded by identity — the set the filter
+     * dialog offers as checkboxes. Empty while the tab has not loaded ([rowsReady] is false), and
+     * the dialog says nothing rather than claiming there are no tags.
+     *
+     * The dialog used to ask the service instead (`getAllPinnedTags()` / `getAllTodoTags()`),
+     * which is a second full-table read plus a `JSONArray` parse per row, **on the IME thread**,
+     * every time the funnel was tapped — the very scan #203 moved off that thread for the tag
+     * panel. The rows this view already holds were read by exactly that query on the load thread,
+     * tags included (`getPinnedEntries`/`getTodoEntries` parse each row's tags), so the set costs
+     * nothing here and cannot disagree with the rows the filter is about to act on.
+     */
+    fun knownTags(): Set<String> = TagIdentity.distinct(history.flatMap { it.tags })
+
+    /** Whether the current tab's rows have finished their (off-thread) load. */
+    fun rowsReady(): Boolean = dataReady
+
     /** Whether tag filter uses AND (true) or OR (false) semantics */
     fun isTagFilterMatchAll(): Boolean = tagFilterMatchAll
 
