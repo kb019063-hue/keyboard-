@@ -117,6 +117,8 @@ class SwipeMLRelabelStoreTest {
     private fun capture(): SwipeMLData = SwipeMLData("", "swipe_capture", 1080, 2400, 900, "qwerty", "ctc").apply {
         addRawPoint(100f, 2000f, timestampUtc)
         addRawPoint(300f, 2010f, timestampUtc + 40)
+        addRegisteredKey("g")
+        addRegisteredKey("o")
     }
 
     @Test
