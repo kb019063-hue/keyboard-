@@ -114,9 +114,21 @@ class SwipeMLRelabelStoreTest {
         return collector
     }
 
+    /**
+     * A storable capture: two points AND the two keys they were drawn over.
+     *
+     * Round 90: this fixture used to carry points only, and `SwipeMLData.isValid()` requires at
+     * least two registered keys — so the file was asserting that the collector reports a trace id
+     * for a row the store is defined to refuse (the collector now refuses it first; see
+     * `MLDataCollector`). A real capture always registers the keys it passed over, so the fixture
+     * was under-specified, not the code. What this file is about — the id reported is the ROW's, not
+     * the capture's — is unchanged.
+     */
     private fun capture(): SwipeMLData = SwipeMLData("", "swipe_capture", 1080, 2400, 900, "qwerty", "ctc").apply {
         addRawPoint(100f, 2000f, timestampUtc)
         addRawPoint(300f, 2010f, timestampUtc + 40)
+        addRegisteredKey("g")
+        addRegisteredKey("o")
     }
 
     @Test
