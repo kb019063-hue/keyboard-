@@ -62,7 +62,8 @@ class MLDataCollector(private val context: Context) {
      * @param onStored receives the trace id of the row handed to the store (only when this call
      *   returns true). The swipe auto-insert path keeps it so a later swipe correction can
      *   relabel exactly that row ([SwipeMLDataStore.relabelSwipe]).
-     * @return true if data was collected and stored, false otherwise
+     * @return true if data was accepted by the store (its SQLite insert is asynchronous),
+     *   false otherwise
      */
     fun collectAndStoreSwipeData(
         word: String,
@@ -101,8 +102,11 @@ class MLDataCollector(private val context: Context) {
             // (keyboardHeight param retained for call-site stability; the capture already
             // carries the height the trace was normalized against.)
             val mlData = currentSwipeData.copyWith(cleanWord, "user_selection")
+            // The store also validates before scheduling its insert. Reject an invalid copy here
+            // so the caller is not told it was stored when the store will discard it.
+            if (!mlData.isValid()) return false
 
-            // Store the ML data
+            // Store the ML data; SQLite work is asynchronous on the store's executor.
             mlDataStore.storeSwipeData(mlData)
             onStored?.invoke(mlData.traceId)
 

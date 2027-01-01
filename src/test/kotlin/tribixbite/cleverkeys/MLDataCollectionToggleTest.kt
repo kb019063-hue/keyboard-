@@ -221,6 +221,27 @@ class MLDataCollectionToggleTest {
     }
 
     @Test
+    fun anInvalidCopiedTraceIsNotReportedAsStored() {
+        every { privacy.canCollectSwipeData() } returns true
+        val captured = SwipeMLData(
+            "captured", "swipe_capture", screenWidth, screenHeight, keyboardHeight,
+            "qwerty", "ctc"
+        )
+        // No points or registered keys: the store will reject this row rather than insert it.
+        var reported: String? = null
+
+        val stored = collector().collectAndStoreSwipeData(
+            "hello", captured, keyboardHeight, store,
+            onStored = { reported = it }
+        )
+
+        assertThat(stored).isFalse()
+        assertThat(reported).isNull()
+        verify(exactly = 0) { store.storeSwipeData(any()) }
+        verify(exactly = 0) { store.performRetentionCleanup(any(), any()) }
+    }
+
+    @Test
     fun anEnabledToggleWithNothingCapturedStillStoresNothing() {
         every { privacy.canCollectSwipeData() } returns true
 
