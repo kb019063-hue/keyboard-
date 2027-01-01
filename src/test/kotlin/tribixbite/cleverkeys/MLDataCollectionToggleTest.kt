@@ -154,6 +154,52 @@ class MLDataCollectionToggleTest {
         verify(exactly = 1) { store.storeSwipeData(any()) }
     }
 
+    // ------------------------------------------------------- an unstorable trace is not claimed
+
+    /** A swipe too short to be worth a row: one point, one key ([SwipeMLData.isValid] needs two). */
+    private fun unstorableSwipe(): SwipeMLData {
+        val data = SwipeMLData(
+            "captured", "swipe_capture", screenWidth, screenHeight, keyboardHeight, "qwerty", "ctc"
+        )
+        data.addRawPoint(108f, 240f, System.currentTimeMillis())
+        data.addRegisteredKey("h")
+        return data
+    }
+
+    @Test
+    fun anUnstorableTraceIsNotClaimedAsStored() {
+        every { privacy.canCollectSwipeData() } returns true
+        val traceId = slot<String>()
+
+        val claimed = collector().collectAndStoreSwipeData(
+            "hello", unstorableSwipe(), keyboardHeight, store, onStored = { traceId.captured = it }
+        )
+
+        assertWithMessage("a trace the store will refuse must not be reported as handed over")
+            .that(claimed).isFalse()
+        assertWithMessage("nothing may be handed to the store for it")
+            .that(traceId.isCaptured).isFalse()
+        // Round 90: the store's own refusal is invisible to the caller (its check runs after the
+        // claim would have been made), which is why the collector decides first.
+        verify(exactly = 0) { store.storeSwipeData(any()) }
+    }
+
+    @Test
+    fun aStorableTraceIsStillClaimed() {
+        // The guard must not swallow the normal case: the fixture above differs only in validity.
+        every { privacy.canCollectSwipeData() } returns true
+        val traceId = slot<String>()
+
+        val claimed = collector().collectAndStoreSwipeData(
+            "hello", capturedSwipe(), keyboardHeight, store, onStored = { traceId.captured = it }
+        )
+
+        assertThat(claimed).isTrue()
+        assertWithMessage("the caller needs the row's id to relabel it after a swipe correction")
+            .that(traceId.isCaptured).isTrue()
+        assertThat(traceId.captured).isNotEmpty()
+    }
+
     // ------------------------------------------------------------------ toggle ON
 
     @Test

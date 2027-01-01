@@ -1637,6 +1637,9 @@ tasks.register('runPureTests', JavaExec) {
     // Round 89: the swipe auto-insert's final autocorrect was the last commit-path `autoCorrect`
     // caller that bypassed the memo — and the one place the two-frame wait must NOT be used.
     'tribixbite.cleverkeys.autocorrect.SwipeCommitSweepTest',
+    // Round 90: the store's writes are already on its own executor (pinned, after a wrong premise),
+    // and the collector must refuse an unstorable trace BEFORE it tells anyone it stored one.
+    'tribixbite.cleverkeys.MlCaptureClaimTest',
     'tribixbite.cleverkeys.SuggestionPillPolicyTest',
     'tribixbite.cleverkeys.ToolbarCompactPolicyTest',
     'tribixbite.cleverkeys.FloatingConfigTest',
