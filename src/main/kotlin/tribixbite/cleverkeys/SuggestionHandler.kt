@@ -711,14 +711,16 @@ class SuggestionHandler(
 
     /**
      * Round 88: the worker's sweep, run BEFORE its dictionary search, so the answer exists by the
-     * time a word boundary asks for it. Same publishing contract as [memoizedAutoCorrectOnWorker];
-     * the difference is [Predictor.autoCorrectAfterPendingReload], because the search that used to
-     * come first is what consumed a pending dictionary reload.
+     * time a word boundary asks for it. Same publishing contract as [memoizedAutoCorrectOnWorker],
+     * plus [Predictor.consumePendingDictionaryReload] first: the search that used to come first is
+     * what consumed the dictionary's pending reload, and the sweep must not judge a just-added or
+     * just-disabled word against the previous dictionary.
      */
     private fun warmAutocorrectOnWorker(predictor: Predictor?, word: String): String =
         if (predictor == null) word
-        else autocorrectMemo.publishing(word, predictor, autocorrectSettings()) {
-            predictor.autoCorrectAfterPendingReload(it)
+        else autocorrectMemo.publishing(word, predictor, autocorrectSettings()) { w ->
+            predictor.consumePendingDictionaryReload()
+            predictor.autoCorrect(w)
         }
 
     /**
@@ -3994,9 +3996,9 @@ class SuggestionHandler(
                 // milliseconds of the keystroke, while the search — which nothing before the post
                 // can use — runs behind it.
                 //
-                // Same gate as `wouldCorrect` below: no sweep with autocorrect off, and none in a
-                // terminal. It goes through the reload-aware entry because this now runs before the
-                // search that used to consume the dictionary's reload signal.
+                // Same gate as the late read below: no sweep with autocorrect off, and none in a
+                // terminal. It consumes the dictionary's pending reload first because this now
+                // runs before the search that used to do that.
                 if (config.autocorrectEffective && !inTerminal) {
                     warmAutocorrectOnWorker(predictionCoordinator.getWordPredictor(), partial)
                     if (Thread.currentThread().isInterrupted) return@cancelAndSubmit
@@ -4179,7 +4181,7 @@ class SuggestionHandler(
                 // Bar highlight == space commit (2026-10-11): the dictionary-sweeping correction is
                 // the one warmed at the head of this task (round 88), so this read is a memo hit and
                 // only re-runs if the memo was cleared in between (a new word, a cursor re-read).
-                // `wouldCorrect` stays here because its guards are evaluated here and the post's
+                // The late read stays here because its guards are evaluated here and the post's
                 // "nothing to offer" decision needs its value.
                 val wouldCorrect = config.autocorrectEffective && !inTerminal &&
                     memoizedAutoCorrectOnWorker(predictionCoordinator.getWordPredictor(), partial) != partial

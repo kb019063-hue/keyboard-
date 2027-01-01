@@ -52,17 +52,25 @@ disabled-word lists. The sweep used to run *after* that, so it judged a just-add
 word on the **new** dictionary. A sweep moved in front of the search would judge it on the old one —
 and round 87 then makes that answer the one the boundary commits: a wrong word, not just slow work.
 
-So the warm-up does not call the plain sweep. `Predictor.autoCorrectAfterPendingReload(word)` was
-added, defaulted to `autoCorrect(word)` (no fake or future implementation changes behaviour), and
-`WordPredictor` overrides it with
+So the warm-up consumes the signal itself, before it sweeps:
 
 ```kotlin
-checkAndReload()
-return autoCorrect(typedWord)
+predictor.consumePendingDictionaryReload()   // the search's own first step
+predictor.autoCorrect(w)
 ```
 
-— the same call, in the same order, that the search used to make before the sweep. It is reached from
-exactly one place in the handler (the warm-up), worker-thread only, like the search.
+`Predictor.consumePendingDictionaryReload()` is new, defaulted to `Unit`, and `WordPredictor`
+implements it as `checkAndReload()` — the same call, in the same order, that the search used to make
+before the sweep. It is reached from exactly one place in the handler (the warm-up), worker-thread
+only, like the search.
+
+The default is deliberately a `Unit` hook and not "a sweep with the reload folded in". The consumer
+tests drive this code through a MockK `Predictor` (`TypedBarHighlightHandlerTest` and its siblings),
+and a mock answers an unstubbed *value*-returning method with `""` — a folded-in sweep would have put
+an empty correction in the memo and the boundary would have committed it. That is not a test-only
+concern: it is what the first CI run of this round did (`highlighted(...) expected: help but was an
+empty string`). A no-op hook cannot corrupt a result, and the sweep the harness does stub still
+decides the word.
 
 ## Cost, honestly
 
@@ -88,9 +96,9 @@ exactly one place in the handler (the warm-up), worker-thread only, like the sea
 |---|---|
 | the sweep runs before the search | the warm-up's index is before the first `predictWordsWithContext` in the task |
 | the gate is the old one | `config.autocorrectEffective && !inTerminal` wraps the warm-up, an interrupted task does not then search, and the late `wouldCorrect` read still exists |
-| the reload is consumed | the warm-up calls `autoCorrectAfterPendingReload`, never the plain `autoCorrect` |
-| the reload-aware entry is the search's own first step | `checkAndReload()` precedes `autoCorrect(typedWord)` in the override; the handler mentions the entry point exactly once |
-| implementations without a dictionary | the interface default is still `autoCorrect(typedWord)` |
+| the reload is consumed first | `consumePendingDictionaryReload()` precedes `predictor.autoCorrect(w)` inside the warm-up, and the warm-up publishes |
+| the hook is the search's own first step | the `WordPredictor` override is `checkAndReload()`; the handler reaches the hook from exactly one place |
+| implementations without a dictionary | the interface default is `Unit` (a stand-in cannot corrupt a sweep's result) |
 
 Nothing here is a behavioural test of the sweep's *decisions* — the ordering is a property of the
 wiring, and the repository's convention for wiring is a source scan (`SpaceCommitWiringTest`), which
@@ -99,9 +107,13 @@ is what this is.
 ## Verification
 
 - `scripts/ci/offline/typecheck.sh --tests`: no new diagnostics.
-- The drift assertions above were replayed against the real files before pushing (order, gate,
-  reload-aware call, single handler occurrence, and round 87's own slices).
-- CI: green; the suite's counts are in the PR.
+- The drift assertions above were replayed against the real files before pushing (order, gate, the
+  reload hook's position, single handler occurrence, and round 87's own slices).
+- CI: the first run failed exactly as the trap above predicts — five `TypedBarHighlightHandlerTest`
+  cases highlighted `""` because the reload-aware *sweep* was folded into one method and MockK
+  answered it with `""` — and `SpaceCommitWiringTest` counted `wouldCorrect` twice more because two
+  of this round's comments spelled the name. The reload is now a `Unit` hook and those comments say
+  "the late read"; green after that, counts in the PR.
 - Honest limit: the emulator smoke test taps at 0.7 s per key, so for it the worker always finishes
   first in either ordering and its `predict=`/`touch=` figures will not move. The case this fixes is
   typing at speed; the phone's Keyboard speed card (`touch=avg/max`, and `predict=` for the strip)

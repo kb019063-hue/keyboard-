@@ -64,44 +64,43 @@ class WarmSweepOrderingTest {
     }
 
     @Test
-    fun theWarmUpConsumesAPendingDictionaryReload() {
+    fun theWarmUpConsumesAPendingDictionaryReloadFirst() {
         val handler = source(handlerPath)
         val warm = handler.substringAfter("private fun warmAutocorrectOnWorker(").substringBefore("\n\n")
-        assertWithMessage("the warm-up must not use the plain sweep: the search it now precedes is " +
-            "what used to consume the dictionary's reload signal")
-            .that(warm).contains("predictor.autoCorrectAfterPendingReload(it)")
-        assertThat(warm).doesNotContain("predictor.autoCorrect(it)")
+        // Ordering inside the sweep, not just presence: a reload consumed after the sweep is no
+        // reload at all for the answer the boundary will commit.
+        val reload = warm.indexOf("predictor.consumePendingDictionaryReload()")
+        val sweep = warm.indexOf("predictor.autoCorrect(w)")
+        assertWithMessage("the warm-up must consume the pending reload").that(reload).isAtLeast(0)
+        assertWithMessage("the reload must be consumed BEFORE the sweep").that(sweep).isAtLeast(0)
+        assertThat(reload).isLessThan(sweep)
         assertThat(warm).contains("autocorrectMemo.publishing(")
     }
 
     @Test
-    fun theReloadAwareEntryPointIsTheSearchesOwnFirstStep() {
+    fun theReloadHookIsTheSearchesOwnFirstStep() {
         val predictor = source("src/main/kotlin/tribixbite/cleverkeys/WordPredictor.kt")
-        val override = predictor.substringAfter("override fun autoCorrectAfterPendingReload(")
+        val override = predictor.substringAfter("override fun consumePendingDictionaryReload(")
             .substringBefore("\n    }")
-        val check = override.indexOf("checkAndReload()")
-        val sweep = override.indexOf("autoCorrect(typedWord)")
-        assertWithMessage("the override must exist").that(check).isAtLeast(0)
-        assertWithMessage("the reload must be consumed BEFORE the sweep").that(check).isLessThan(sweep)
+        assertThat(override).contains("checkAndReload()")
 
         // The signal `checkAndReload` consumes is the same one the search consumes, once:
         assertThat(predictor).contains("private fun checkAndReload() {")
         assertThat(predictor).contains("needsReload = false")
-        // …and the handler reaches it only through this one helper: the main-thread boundary asks
-        // the memo, never the reload-aware sweep.
+
+        // …and the handler reaches the hook from exactly one place: the warm-up. The boundary asks
+        // the memo, and nothing on the main thread consumes the dictionary signal.
         val handler = source(handlerPath)
-        assertThat(Regex("autoCorrectAfterPendingReload\\(").findAll(handler).count()).isEqualTo(1)
+        assertThat(Regex("consumePendingDictionaryReload\\(").findAll(handler).count()).isEqualTo(1)
     }
 
     @Test
-    fun everyPredictorWithoutADictionaryKeepsTheOldBehaviour() {
-        // The interface default is the plain sweep, so a fake (and any future implementation)
-        // cannot start behaving differently because a new entry point appeared — the whole
-        // PredictorContractTest fake keeps returning what autoCorrect returns.
+    fun everyPredictorWithoutADictionaryIsUnaffected() {
+        // The interface default does nothing and returns nothing, so a stand-in can neither corrupt
+        // a sweep's result nor start reloading anything: a MockK `Predictor` answers this call with
+        // Unit, exactly as an in-memory fake does, and the sweep it stubs still decides the word.
         val contract = source("src/main/kotlin/tribixbite/cleverkeys/Predictor.kt")
-        assertThat(contract).contains(
-            "fun autoCorrectAfterPendingReload(typedWord: String): String = autoCorrect(typedWord)"
-        )
+        assertThat(contract).contains("fun consumePendingDictionaryReload() = Unit")
     }
 
     // ── helpers ───────────────────────────────────────────────────────────

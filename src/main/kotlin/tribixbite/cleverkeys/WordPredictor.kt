@@ -3175,14 +3175,13 @@ class WordPredictor : Predictor {
         autoCorrect(typedWord, AutocorrectTuning.of(config))
 
     /**
-     * [autoCorrectAfterPendingReload]: the same sweep, after the dictionary signal is consumed.
-     * `checkAndReload` is the exact call `predictInternal` makes before its search, so a sweep that
-     * runs FIRST (round 88's warm-up) sees the same custom/disabled words the search would have.
-     * Worker-thread only, like `predictInternal` itself: it is the single consumer of the signal.
+     * [consumePendingDictionaryReload]: `checkAndReload` is the exact call `predictInternal` makes
+     * before its search, so a sweep that runs FIRST (round 88's warm-up) sees the same
+     * custom/disabled words the search would have. Worker-thread only, like `predictInternal`
+     * itself: it is the single consumer of the signal.
      */
-    override fun autoCorrectAfterPendingReload(typedWord: String): String {
+    override fun consumePendingDictionaryReload() {
         checkAndReload()
-        return autoCorrect(typedWord)
     }
 
     /**
