@@ -199,11 +199,13 @@ class AutocorrectMemoReuseTest {
             "memoizedAutoCorrectOnWorker(predictionCoordinator.getWordPredictor(), partial) != partial"
         )
 
-        // There is no non-waiting entry point left to regress to: computing on the main thread
-        // without first looking for an in-flight sweep is exactly the round-87 defect.
+        // The word boundary's entry point is the waiting one; two frames is what it may spend.
         assertThat(memoFile).contains("fun getReusing(")
         assertThat(memoFile).contains("fun publishing(")
-        assertThat(memoFile).doesNotContain("fun get(")
+        // Round 89: a non-waiting entry point exists for the swipe commit, and only there — see
+        // SwipeCommitSweepTest. What must not happen is the boundary using it.
+        assertThat(handler.substringAfter("private fun memoizedAutoCorrectForCommit(")
+            .substringBefore("\n\n")).contains("autocorrectMemo.getReusing(")
     }
 
     // ── helpers ───────────────────────────────────────────────────────────
