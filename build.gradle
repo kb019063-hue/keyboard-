@@ -1634,6 +1634,9 @@ tasks.register('runPureTests', JavaExec) {
     // answer to reuse; the move must keep the autoCorrect/terminal gate and consume the
     // pending dictionary reload the search used to consume first.
     'tribixbite.cleverkeys.autocorrect.WarmSweepOrderingTest',
+    // Round 89: the swipe auto-insert's final autocorrect was the last commit-path `autoCorrect`
+    // caller that bypassed the memo — and the one place the two-frame wait must NOT be used.
+    'tribixbite.cleverkeys.autocorrect.SwipeCommitSweepTest',
     'tribixbite.cleverkeys.SuggestionPillPolicyTest',
     'tribixbite.cleverkeys.ToolbarCompactPolicyTest',
     'tribixbite.cleverkeys.FloatingConfigTest',

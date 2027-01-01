@@ -256,6 +256,22 @@ class AutocorrectMemo(
     @Volatile private var sweeping: Key? = null
 
     /**
+     * Memo hit, else [compute] here. Never waits and never publishes: for a caller that must not
+     * spend a frame waiting.
+     *
+     * Used by the swipe commit (round 89). That path's word is the decoder's own output, so the
+     * sweep short-circuits inside `autoCorrect` (step 1: a word the dictionary has is kept) and
+     * costs microseconds — which is exactly why it must NOT wait the two frames [getReusing]
+     * would spend on a worker sweep that is not about to answer it. What it saves is the second
+     * sweep of a word whose answer is already known: the surface the user typed and then swiped,
+     * or the same word committed again while the memo still holds it.
+     */
+    fun get(word: String, owner: Any, fingerprint: Any, compute: (String) -> String): String {
+        hit(word, owner, fingerprint)?.let { return it }
+        return store(word, owner, fingerprint, compute)
+    }
+
+    /**
      * Sweep and store, publishing the key as in flight while [compute] runs, so a main-thread
      * [getReusing] for the same key waits for this result instead of sweeping again. Used by the
      * prediction worker — the one place a sweep is started speculatively.

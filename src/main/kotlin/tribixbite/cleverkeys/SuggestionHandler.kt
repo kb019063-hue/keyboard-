@@ -710,6 +710,18 @@ class SuggestionHandler(
         else autocorrectMemo.publishing(word, predictor, autocorrectSettings()) { predictor.autoCorrect(it) }
 
     /**
+     * The swipe auto-insert commit's sweep (round 89): memoized, and deliberately NOT the waiting
+     * entry point. The commit's word is the decoder's own lexicon output, so `autoCorrect` returns
+     * at its in-dictionary step in microseconds — waiting two frames for a worker sweep that is not
+     * about to answer it (the worker sweeps the *typed* partial, if anything) would cost more than
+     * the sweep it avoids. What this removes is the second sweep of a word whose answer the memo
+     * already holds.
+     */
+    private fun memoizedAutoCorrectForCommitWithoutWaiting(predictor: Predictor?, word: String): String =
+        if (predictor == null) word
+        else autocorrectMemo.get(word, predictor, autocorrectSettings()) { predictor.autoCorrect(it) }
+
+    /**
      * Round 88: the worker's sweep, run BEFORE its dictionary search, so the answer exists by the
      * time a word boundary asks for it. Same publishing contract as [memoizedAutoCorrectOnWorker],
      * plus [Predictor.consumePendingDictionaryReload] first: the search that used to come first is
@@ -1672,7 +1684,11 @@ class SuggestionHandler(
                 !inPasswordField &&
                 !AutocorrectContextGuard.isNonProseContext(processedWord)
             ) {
-                var correctedWord = predictionCoordinator.getWordPredictor()?.autoCorrect(processedWord)
+                // The shared, memoized sweep (round 89) — not a second implementation of it. This
+                // was the last caller of `autoCorrect` on the commit path that bypassed the memo.
+                var correctedWord: String? = memoizedAutoCorrectForCommitWithoutWaiting(
+                    predictionCoordinator.getWordPredictor(), processedWord
+                )
 
                 // If autocorrect found a better match, use it
                 if (correctedWord != null && correctedWord != processedWord) {
