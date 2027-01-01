@@ -710,6 +710,20 @@ class SuggestionHandler(
         else autocorrectMemo.publishing(word, predictor, autocorrectSettings()) { predictor.autoCorrect(it) }
 
     /**
+     * Round 88: the worker's sweep, run BEFORE its dictionary search, so the answer exists by the
+     * time a word boundary asks for it. Same publishing contract as [memoizedAutoCorrectOnWorker],
+     * plus [Predictor.consumePendingDictionaryReload] first: the search that used to come first is
+     * what consumed the dictionary's pending reload, and the sweep must not judge a just-added or
+     * just-disabled word against the previous dictionary.
+     */
+    private fun warmAutocorrectOnWorker(predictor: Predictor?, word: String): String =
+        if (predictor == null) word
+        else autocorrectMemo.publishing(word, predictor, autocorrectSettings()) { w ->
+            predictor.consumePendingDictionaryReload()
+            predictor.autoCorrect(w)
+        }
+
+    /**
      * A sweep the user is WAITING on: the space bar, the punctuation that finishes a word, or
      * Enter. The memo's answer when it has one, else — if the worker is sweeping this exact word
      * right now — that answer, awaited for at most [AutocorrectMemo.REUSE_WAIT_NANOS], else the
@@ -3973,6 +3987,23 @@ class SuggestionHandler(
             predictionTasks.cancelAndSubmit {
                 if (Thread.currentThread().isInterrupted) return@cancelAndSubmit
 
+                // Round 88: sweep FIRST, search second. The bar's sweep (35 ms mean, 249 ms worst —
+                // docs/KEYBOARD-LATENCY-2026-11-12.md finding 7) used to be the LAST thing this task
+                // did, after the dictionary search; so at the moment a word boundary asked for it
+                // the answer either did not exist yet or was only just being computed, and the
+                // boundary paid for the sweep itself on the main thread. Running it first puts the
+                // answer (and the in-flight marker getReusing waits on) in place within a few
+                // milliseconds of the keystroke, while the search — which nothing before the post
+                // can use — runs behind it.
+                //
+                // Same gate as the late read below: no sweep with autocorrect off, and none in a
+                // terminal. It consumes the dictionary's pending reload first because this now
+                // runs before the search that used to do that.
+                if (config.autocorrectEffective && !inTerminal) {
+                    warmAutocorrectOnWorker(predictionCoordinator.getWordPredictor(), partial)
+                    if (Thread.currentThread().isInterrupted) return@cancelAndSubmit
+                }
+
                 // Use contextual prediction (Heavy operation). WP9 step 5: search the partial AND,
                 // if it carries an apostrophe (cursor-synced mid-contraction, e.g. "don'"), the
                 // apostrophe-free form too — restoring the legacy IC cursor-sync dual-search so a
@@ -4147,9 +4178,11 @@ class SuggestionHandler(
                 // answers without it and the posted block re-asks with it.
                 val splitChip = splitCompletion(partial, inTerminal) { false }
 
-                // Bar highlight == space commit (2026-10-11): run the dictionary-sweeping
-                // correction HERE, on the worker, so the main-thread resolve in the post below
-                // (and the space press) hits the memo. Its guards are evaluated there.
+                // Bar highlight == space commit (2026-10-11): the dictionary-sweeping correction is
+                // the one warmed at the head of this task (round 88), so this read is a memo hit and
+                // only re-runs if the memo was cleared in between (a new word, a cursor re-read).
+                // The late read stays here because its guards are evaluated here and the post's
+                // "nothing to offer" decision needs its value.
                 val wouldCorrect = config.autocorrectEffective && !inTerminal &&
                     memoizedAutoCorrectOnWorker(predictionCoordinator.getWordPredictor(), partial) != partial
                 if (Thread.currentThread().isInterrupted) return@cancelAndSubmit

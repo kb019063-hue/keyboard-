@@ -104,6 +104,23 @@ interface Predictor {
     /** Best-effort single-word correction of [typedWord]; returns [typedWord] when none applies. */
     fun autoCorrect(typedWord: String): String
 
+    /**
+     * Consume a PENDING dictionary-reload signal, if one is set.
+     *
+     * `predictWordsWithContext` starts with this work: it re-reads the user's word and
+     * disabled-word lists when a dictionary edit signalled them stale. A caller that sweeps the
+     * dictionary BEFORE the search — the warm-up that lets a word boundary reuse that sweep
+     * (`SuggestionHandler.updatePredictionsForCurrentWord`) — must ask for it first, or a
+     * just-added or just-disabled word is judged against the previous dictionary, and the boundary
+     * then commits that answer.
+     *
+     * A no-op when nothing signalled a change, and once per signal (the search consumes it, not
+     * every prediction). Defaulted to doing nothing: an implementation without a dictionary has
+     * nothing to reload, and the default cannot corrupt a caller's result — which also keeps it
+     * safe for the stand-ins the consumer tests use.
+     */
+    fun consumePendingDictionaryReload() = Unit
+
     /** @return true if [word] is in the loaded (primary or secondary) dictionary. */
     fun isInDictionary(word: String): Boolean
 
