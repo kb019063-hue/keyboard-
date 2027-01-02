@@ -103,6 +103,27 @@ class MlCaptureClaimTest {
     }
 
     @Test
+    fun theRecorderLabelsOnlyWhatTheStoreAnswered() {
+        val recorder = source("src/main/kotlin/tribixbite/cleverkeys/ml/PlaygroundTraceRecorder.kt")
+
+        // The row is handed to the store WITH the callback that labels the panel…
+        assertThat(recorder).contains("SwipeMLDataStore.getInstance(context).storeSwipeData(row) { stored ->")
+        assertThat(recorder).contains("broadcast(PlaygroundPayload.storedAsForOutcome(stored))")
+        assertWithMessage("a label may not be chosen before the store has answered")
+            .that(recorder.substringBefore("storeSwipeData(row) { stored ->"))
+            .doesNotContain("STORED_PLAYGROUND ")
+
+        // …and a late answer may not relabel a panel that has moved on to a newer swipe.
+        val broadcastFun = recorder.substringAfter("fun broadcast(storedAs: String) {").substringBefore("\n        }\n")
+        assertThat(broadcastFun).contains("if (swipeSeq.get() != seq) return")
+
+        // The two cases that owe no answer still label immediately: a globally stored swipe, and a
+        // capture that is not storable.
+        assertThat(recorder).contains("broadcast(PlaygroundPayload.STORED_GLOBAL)")
+        assertThat(recorder).contains("broadcast(PlaygroundPayload.STORED_NONE)")
+    }
+
+    @Test
     fun thePlaygroundHearsTheOutcomeNotTheHandover() {
         val handler = source("src/main/kotlin/tribixbite/cleverkeys/SuggestionHandler.kt")
 

@@ -99,4 +99,14 @@ class PlaygroundPayloadTest {
         assertThat(block).contains("1. hello  (950)")
         assertThat(block).endsWith("\n")
     }
+    // ------------------------------------------------- round 92: the "recorded" label
+
+    @Test
+    fun theRecordedLabelFollowsTheStoresAnswer() {
+        // A committed insert is recorded by the playground…
+        assertThat(PlaygroundPayload.storedAsForOutcome(true)).isEqualTo(PlaygroundPayload.STORED_PLAYGROUND)
+        // …and a refused or failed one was recorded nowhere — saying otherwise is the round-92 bug.
+        assertThat(PlaygroundPayload.storedAsForOutcome(false)).isEqualTo(PlaygroundPayload.STORED_NONE)
+    }
+
 }
