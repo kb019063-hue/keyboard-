@@ -53,6 +53,14 @@ object PlaygroundTraceRecorder {
      * @param engineWordCount leading entries of the ranking that came from the decoder
      * @param storedGlobally true when `MLDataCollector` already persisted this swipe
      *   (source `"user_selection"`) under its own privacy gates
+     *
+     * When the recorder writes its OWN row, the panel payload is built and sent only once the store
+     * answers (`storeSwipeData`'s round-91 outcome), so `stored_as` reports where the row actually
+     * landed rather than where it was sent: `playground` after a committed insert, `none` after a
+     * refused or failed one (round 92). A late answer cannot relabel a panel that has already moved
+     * on to a newer swipe. That broadcast therefore happens on the store's writer thread — safe, as
+     * `sendBroadcast` is thread-safe and the panel receives on its own main thread. The two cases
+     * that need no answer (globally stored, or a capture too short to store) label immediately.
      */
     fun recordAndBroadcast(
         context: Context,
