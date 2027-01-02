@@ -135,10 +135,10 @@ class SwipeMLRelabelStoreTest {
     fun theCollectorReportsTheTraceIdOfTheRowItStored() {
         val store = mockk<SwipeMLDataStore>()
         var stored: SwipeMLData? = null
-        every { store.storeSwipeData(any()) } answers { stored = firstArg() }
+        every { store.storeSwipeData(any(), any()) } answers { stored = firstArg() }
         var reported: String? = null
 
-        val ok = collector(canCollect = true).collectAndStoreSwipeData("got", capture(), 900, store) { reported = it }
+        val ok = collector(canCollect = true).collectAndStoreSwipeData("got", capture(), 900, store, onStored = { reported = it })
 
         assertThat(ok).isTrue()
         assertThat(reported).isNotNull()
@@ -150,9 +150,9 @@ class SwipeMLRelabelStoreTest {
     fun nothingIsReportedWhenCollectionIsOff() {
         val store = mockk<SwipeMLDataStore>(relaxed = true)
         var reported: String? = null
-        collector(canCollect = false).collectAndStoreSwipeData("got", capture(), 900, store) { reported = it }
+        collector(canCollect = false).collectAndStoreSwipeData("got", capture(), 900, store, onStored = { reported = it })
         assertThat(reported).isNull()
-        verify(exactly = 0) { store.storeSwipeData(any()) }
+        verify(exactly = 0) { store.storeSwipeData(any(), any()) }
     }
 
     private fun Any.setField(name: String, value: Any?) {
