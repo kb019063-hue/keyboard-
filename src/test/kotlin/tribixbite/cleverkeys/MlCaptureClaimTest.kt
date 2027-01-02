@@ -51,7 +51,9 @@ class MlCaptureClaimTest {
         val body = source.substringAfter("fun collectAndStoreSwipeData(")
 
         val validity = body.indexOf("if (!mlData.isValid())")
-        val handedToStore = body.indexOf("mlDataStore.storeSwipeData(mlData)")
+        // The arity moved in round 91 (the store now reports its outcome); the ORDER is what
+        // this case is about, so match the call's head, not its full argument list.
+        val handedToStore = body.indexOf("mlDataStore.storeSwipeData(mlData")
         val claimed = body.indexOf("onStored?.invoke(mlData.traceId)")
 
         assertWithMessage("the validity decision must exist").that(validity).isAtLeast(0)
@@ -65,7 +67,7 @@ class MlCaptureClaimTest {
         // …and the refusal is a refusal: it returns false rather than falling through to the claim.
         // (Sliced to the next statement, not to the next brace: the verbose log inside it owns one.)
         val branch = body.substringAfter("if (!mlData.isValid()) {")
-            .substringBefore("mlDataStore.storeSwipeData(mlData)")
+            .substringBefore("mlDataStore.storeSwipeData(mlData")
         assertThat(branch).contains("return false")
 
         // Defence in depth: the store still checks, because it is a public API with other callers.
