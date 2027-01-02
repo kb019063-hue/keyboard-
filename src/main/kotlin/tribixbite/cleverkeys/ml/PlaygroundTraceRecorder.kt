@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.util.Log
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Swipe Playground recording + live-panel bridge (2026-09-03).
@@ -52,6 +53,14 @@ object PlaygroundTraceRecorder {
      * @param engineWordCount leading entries of the ranking that came from the decoder
      * @param storedGlobally true when `MLDataCollector` already persisted this swipe
      *   (source `"user_selection"`) under its own privacy gates
+     *
+     * When the recorder writes its OWN row, the panel payload is built and sent only once the store
+     * answers (`storeSwipeData`'s round-91 outcome), so `stored_as` reports where the row actually
+     * landed rather than where it was sent: `playground` after a committed insert, `none` after a
+     * refused or failed one (round 92). A late answer cannot relabel a panel that has already moved
+     * on to a newer swipe. That broadcast therefore happens on the store's writer thread — safe, as
+     * `sendBroadcast` is thread-safe and the panel receives on its own main thread. The two cases
+     * that need no answer (globally stored, or a capture too short to store) label immediately.
      */
     fun recordAndBroadcast(
         context: Context,
@@ -71,30 +80,56 @@ object PlaygroundTraceRecorder {
             return
         }
 
-        var storedAs = if (storedGlobally) PlaygroundPayload.STORED_GLOBAL else PlaygroundPayload.STORED_NONE
-        if (!storedGlobally && swipeData != null) {
+        // Round 92: one sequence per swipe. A deferred outcome (the store's answer) is allowed to
+        // update the panel only while it is still the newest swipe — otherwise the previous swipe's
+        // label would land on top of the current one.
+        val seq = swipeSeq.incrementAndGet()
+
+        fun broadcast(storedAs: String) {
+            if (swipeSeq.get() != seq) return
             try {
-                // The capture-time object has an empty target word; the committed word is
-                // only known now. copyWith carries points/keys/provenance/enrichment over.
-                val row = swipeData.copyWith(committedWord, SOURCE_PLAYGROUND)
-                if (row.isValid()) {
-                    SwipeMLDataStore.getInstance(context).storeSwipeData(row)
-                    storedAs = PlaygroundPayload.STORED_PLAYGROUND
+                val payload = PlaygroundPayload.build(swipeData, committedWord, engineWordCount, storedAs)
+                val intent = Intent(ACTION_SWIPE_RESULT).apply {
+                    setPackage(context.packageName) // app-internal broadcast only
+                    putExtra(EXTRA_PAYLOAD, payload.toString())
                 }
+                context.sendBroadcast(intent)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to persist playground trace", e)
+                Log.e(TAG, "Failed to broadcast playground payload", e)
             }
         }
 
-        try {
-            val payload = PlaygroundPayload.build(swipeData, committedWord, engineWordCount, storedAs)
-            val intent = Intent(ACTION_SWIPE_RESULT).apply {
-                setPackage(context.packageName) // app-internal broadcast only
-                putExtra(EXTRA_PAYLOAD, payload.toString())
-            }
-            context.sendBroadcast(intent)
+        // A swipe the gated global path already persisted: no second row, and the label is a fact.
+        if (storedGlobally) {
+            broadcast(PlaygroundPayload.STORED_GLOBAL)
+            return
+        }
+        // Nothing captured, or a capture too short to store: nothing to write, and the panel still
+        // gets the ranking.
+        val row = try {
+            swipeData?.copyWith(committedWord, SOURCE_PLAYGROUND)
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to broadcast playground payload", e)
+            Log.e(TAG, "Failed to prepare playground trace", e)
+            null
+        }
+        if (row == null || !row.isValid()) {
+            broadcast(PlaygroundPayload.STORED_NONE)
+            return
+        }
+
+        // The row goes to the store, and the panel hears what the store did with it — never what it
+        // was asked to do. The answer arrives on the store's writer thread; `sendBroadcast` is
+        // thread-safe and the panel receives on its own main thread, so no hop is needed here.
+        try {
+            SwipeMLDataStore.getInstance(context).storeSwipeData(row) { stored ->
+                broadcast(PlaygroundPayload.storedAsForOutcome(stored))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to persist playground trace", e)
+            broadcast(PlaygroundPayload.STORED_NONE)
         }
     }
+
+    /** Ordering of the swipes this recorder has labelled; see [recordAndBroadcast]. */
+    private val swipeSeq = AtomicLong()
 }

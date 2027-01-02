@@ -153,6 +153,21 @@ class PlaygroundRecordingScopeTest {
         verify(exactly = 0) { store.storeSwipeData(any(), any()) }
     }
 
+    // ------------------------------------- round 92: the label follows the store's answer
+
+    @Test
+    fun thePanelIsNotUpdatedBeforeTheStoreAnswers() {
+        val context = imeContext(ownPackage)
+        // A relaxed mock never answers — like a write that has not landed yet. The recorder used to
+        // broadcast "recorded: playground" here, before knowing anything.
+        PlaygroundTraceRecorder.recordAndBroadcast(
+            context, capturedSwipe(), "hello", engineWordCount = 3, storedGlobally = false
+        )
+
+        verify(exactly = 1) { store.storeSwipeData(any(), any()) }
+        verify(exactly = 0) { context.sendBroadcast(any()) }
+    }
+
     // --------------------------------------- I-1: the activity's visibility binding
 
     private val activitySource: String by lazy {

@@ -22,6 +22,16 @@ object PlaygroundPayload {
     const val STORED_NONE = "none"
 
     /**
+     * Where the playground's OWN row landed, from the store's answer (round 92).
+     *
+     * Only the store knows whether an insert committed; the recorder used to label the panel
+     * [STORED_PLAYGROUND] the moment it handed the row over, so a refused or failed write was
+     * reported as recorded. This is the labelling decision on its own, so both directions are
+     * pinned by a pure test rather than inferred from a broadcast payload.
+     */
+    fun storedAsForOutcome(stored: Boolean): String = if (stored) STORED_PLAYGROUND else STORED_NONE
+
+    /**
      * Build the wire payload for one decoded swipe.
      *
      * @param data the captured trace (null when the coordinator had no capture — the
