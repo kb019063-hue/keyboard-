@@ -65,4 +65,11 @@ Threading: the answer arrives on the store's writer thread, and the broadcast is
 ## Verification
 
 - `scripts/ci/offline/typecheck.sh --tests`: `OK -- no diagnostic that is new to its file`.
-- CI: green; counts in the PR.
+- CI, first run: the build job failed at step 14 *Publish rolling dev release* — a `Connect Timeout`
+  to `api.github.com` inside `softprops/action-gh-release`. The APKs had built and the advisory
+  unit subset passed (1202 run, 0 failed), and the full unit suite on the same commit passed, so the
+  red check was infrastructure, not this change. `gh run rerun` is not available to the integration
+  (403), so the workflow was re-triggered on a fresh non-empty commit rather than merged on a red
+  check — recorded here because "the build is red" and "the release upload timed out" must not look
+  the same from the outside.
+- CI, second run: green; counts in the PR.
