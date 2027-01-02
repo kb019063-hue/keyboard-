@@ -546,7 +546,7 @@ class LearningFunnelBookkeepingTest {
         assertWithMessage("no rejected bigram increment").that(bigram("fix", "got")).isEqualTo(0)
         verify(exactly = 0) { personalization.recordWordTyped("got", any()) }
         verify(exactly = 0) { adaptation.recordSelection(any()) }
-        verify(exactly = 0) { collector.collectAndStoreSwipeData(any(), any(), any(), any(), any()) }
+        verify(exactly = 0) { collector.collectAndStoreSwipeData(any(), any(), any(), any(), any(), any()) }
         verify(exactly = 1) { inputCoordinator.resetSwipeData() }
         verify(exactly = 0) { inputCoordinator.triggerSwipeCompleteHaptic() }
         assertWithMessage("no swipe-correction record for a rejected write")

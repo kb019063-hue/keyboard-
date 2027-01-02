@@ -1269,31 +1269,54 @@ class SuggestionHandler(
                 // Feature B (swipe-correction resolution): keep the stored row's trace id so a
                 // later correction of this swipe relabels exactly that row.
                 var storedTraceId: String? = null
-                val storedGlobally =
+                // Round 91: `handedToStore` is only "the store was given the trace". Whether the
+                // row EXISTS is known later, on the store's executor, and that is what decides the
+                // playground's duplicate-avoidance below — a failed insert with a claimed row used
+                // to leave the swipe recorded nowhere.
+                val handedToStore =
                     if (wasSwipeAutoInsert && swipeData != null && !passwordField) {
                         mlDataCollector.collectAndStoreSwipeData(
                             committedWord,
                             swipeData,
                             inputCoordinator.keyboardHeightPx(),
                             predictionCoordinator.getMlDataStore(),
-                            onStored = { storedTraceId = it }
+                            onStored = { storedTraceId = it },
+                            onResult = { stored ->
+                                // Runs on the swipe store's writer thread: the recorder touches the
+                                // bound editor, the store and a broadcast, so it goes to main.
+                                mainHandler.post {
+                                    if (debugMode && !passwordField) {
+                                        PlaygroundTraceRecorder.recordAndBroadcast(
+                                            context,
+                                            swipeData,
+                                            committedWord,
+                                            engineWordCount,
+                                            storedGlobally = stored
+                                        )
+                                    }
+                                }
+                            }
                         )
                     } else {
                         false
                     }
 
                 // Swipe Playground: while the playground activity is open (debug mode on),
-                // persist the enriched trace (skipped when the global path above already
-                // stored this swipe — no duplicate rows) and push the live panel payload.
+                // persist the enriched trace (skipped when the global path above actually stored
+                // this swipe — no duplicate rows) and push the live panel payload.
                 // Explicit-session recording — see PlaygroundTraceRecorder's KDoc for why
                 // this deliberately sits outside LearningGate.canCollectSwipeMl.
-                if (debugMode && !passwordField) {
+                //
+                // When the trace was handed over, the recorder is called from the store's outcome
+                // above instead (round 91); this is the no-capture / not-handed-over case, and the
+                // debug flag is re-read there so a session that ended meanwhile records nothing.
+                if (!handedToStore && debugMode && !passwordField) {
                     PlaygroundTraceRecorder.recordAndBroadcast(
                         context,
                         swipeData,
                         committedWord,
                         engineWordCount,
-                        storedGlobally
+                        storedGlobally = false
                     )
                 }
                 inputCoordinator.resetSwipeData()

@@ -108,7 +108,7 @@ class PlaygroundRecordingScopeTest {
             context, capturedSwipe(), "secret", engineWordCount = 3, storedGlobally = false
         )
 
-        verify(exactly = 0) { store.storeSwipeData(any()) }
+        verify(exactly = 0) { store.storeSwipeData(any(), any()) }
         // The live-panel payload carries the committed word too — a stale flag must not
         // broadcast foreign-app typing either, even inside the app's own package fence.
         verify(exactly = 0) { context.sendBroadcast(any()) }
@@ -123,20 +123,20 @@ class PlaygroundRecordingScopeTest {
             context, capturedSwipe(), "secret", engineWordCount = 3, storedGlobally = false
         )
 
-        verify(exactly = 0) { store.storeSwipeData(any()) }
+        verify(exactly = 0) { store.storeSwipeData(any(), any()) }
     }
 
     @Test
     fun aSwipeInThePlaygroundsOwnEditorIsStillRecorded() {
         val context = imeContext(ownPackage)
         val row = slot<SwipeMLData>()
-        every { store.storeSwipeData(capture(row)) } just Runs
+        every { store.storeSwipeData(capture(row), any()) } just Runs
 
         PlaygroundTraceRecorder.recordAndBroadcast(
             context, capturedSwipe(), "hello", engineWordCount = 3, storedGlobally = false
         )
 
-        verify(exactly = 1) { store.storeSwipeData(any()) }
+        verify(exactly = 1) { store.storeSwipeData(any(), any()) }
         assertThat(row.captured.targetWord).isEqualTo("hello")
         assertThat(row.captured.collectionSource)
             .isEqualTo(PlaygroundTraceRecorder.SOURCE_PLAYGROUND)
@@ -150,7 +150,7 @@ class PlaygroundRecordingScopeTest {
             context, capturedSwipe(), "hello", engineWordCount = 3, storedGlobally = true
         )
 
-        verify(exactly = 0) { store.storeSwipeData(any()) }
+        verify(exactly = 0) { store.storeSwipeData(any(), any()) }
     }
 
     // --------------------------------------- I-1: the activity's visibility binding

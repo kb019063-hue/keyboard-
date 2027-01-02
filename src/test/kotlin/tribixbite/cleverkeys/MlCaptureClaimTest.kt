@@ -51,7 +51,9 @@ class MlCaptureClaimTest {
         val body = source.substringAfter("fun collectAndStoreSwipeData(")
 
         val validity = body.indexOf("if (!mlData.isValid())")
-        val handedToStore = body.indexOf("mlDataStore.storeSwipeData(mlData)")
+        // The arity moved in round 91 (the store now reports its outcome); the ORDER is what
+        // this case is about, so match the call's head, not its full argument list.
+        val handedToStore = body.indexOf("mlDataStore.storeSwipeData(mlData")
         val claimed = body.indexOf("onStored?.invoke(mlData.traceId)")
 
         assertWithMessage("the validity decision must exist").that(validity).isAtLeast(0)
@@ -65,12 +67,59 @@ class MlCaptureClaimTest {
         // …and the refusal is a refusal: it returns false rather than falling through to the claim.
         // (Sliced to the next statement, not to the next brace: the verbose log inside it owns one.)
         val branch = body.substringAfter("if (!mlData.isValid()) {")
-            .substringBefore("mlDataStore.storeSwipeData(mlData)")
+            .substringBefore("mlDataStore.storeSwipeData(mlData")
         assertThat(branch).contains("return false")
 
         // Defence in depth: the store still checks, because it is a public API with other callers.
         assertThat(source(store).substringAfter("fun storeSwipeData(").substringBefore("\n    }\n"))
             .contains("if (!data.isValid())")
+    }
+
+    @Test
+    fun theStoresOutcomeIsTheOnlyTruthfulReport() {
+        // The collector hands its caller's callback to the store, so the answer that arrives is the
+        // store's own and nothing in between can soften it.
+        val collectorBody = source(collector).substringAfter("fun collectAndStoreSwipeData(")
+        assertThat(collectorBody).contains("mlDataStore.storeSwipeData(mlData, onResult)")
+
+        val source = source(store)
+        val body = source.substringAfter("fun storeSwipeData(data: SwipeMLData, onResult:")
+
+        // A row refused before it is even queued reports false immediately.
+        val refusal = body.substringBefore("_executor.execute")
+        assertThat(refusal).contains("notifyStored(onResult, false)")
+
+        // Inside the queued work, `stored` is true in exactly one place: a committed insert.
+        assertWithMessage("only a committed insert may report a row")
+            .that(body).contains("if (rowId != -1L) {\n                        stored = true")
+        assertWithMessage("the outcome is reported after the write, inside the queued work")
+            .that(body.substringAfter("} catch (e: Exception) {").substringBefore("notifyStored(onResult, stored)"))
+            .contains("Log.e(TAG, \"Error storing swipe data\", e)")
+
+        // And the callback cannot break the store's serialized writer.
+        val notify = source.substringAfter("private fun notifyStored(").substringBefore("\n    }\n")
+        assertThat(notify).contains("try {")
+        assertThat(notify).contains("catch (e: Exception)")
+    }
+
+    @Test
+    fun thePlaygroundHearsTheOutcomeNotTheHandover() {
+        val handler = source("src/main/kotlin/tribixbite/cleverkeys/SuggestionHandler.kt")
+
+        // The handover is only "the store was given the trace"…
+        assertThat(handler).contains("val handedToStore =")
+        assertThat(handler).contains("onResult = { stored ->")
+        // …and the recorder is called from the outcome, on the main thread, with what the store said.
+        val outcomeBlock = handler.substringAfter("onResult = { stored ->").substringBefore("storedGlobally = stored")
+        assertThat(outcomeBlock).contains("mainHandler.post {")
+        assertThat(outcomeBlock).contains("PlaygroundTraceRecorder.recordAndBroadcast(")
+        assertThat(handler).contains("storedGlobally = stored")
+
+        // The synchronous call is now only the not-handed-over case, and says so.
+        val syncCall = handler.substringAfter("if (!handedToStore && debugMode && !passwordField) {")
+            .substringBefore("}")
+        assertThat(syncCall).contains("PlaygroundTraceRecorder.recordAndBroadcast(")
+        assertThat(syncCall).contains("storedGlobally = false")
     }
 
     @Test

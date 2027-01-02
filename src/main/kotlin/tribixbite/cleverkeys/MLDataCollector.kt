@@ -62,17 +62,23 @@ class MLDataCollector(private val context: Context) {
      * @param onStored receives the trace id of the row handed to the store (only when this call
      *   returns true). The swipe auto-insert path keeps it so a later swipe correction can
      *   relabel exactly that row ([SwipeMLDataStore.relabelSwipe]).
+     * @param onResult receives the store's REAL outcome (round 91): `true` when the row was
+     *   inserted, `false` when it was refused or the insert failed. It runs on the store's
+     *   executor, so post any UI work. This is the only report that means the row exists — the
+     *   return value below does not and cannot.
      * @return true when the trace was **handed to** the store. The insert itself runs on the
-     *   store's single-threaded executor (round 90 pinned that), so a write can still fail there
-     *   and be logged; what this method no longer does is claim a trace the store is certain to
-     *   refuse — an invalid trace is rejected before [onStored] fires or `true` is returned.
+     *   store's single-threaded executor (round 90 pinned that), so a write can still fail there;
+     *   what this method no longer does is claim a trace the store is certain to refuse — an
+     *   invalid trace is rejected before [onStored] fires or `true` is returned. Callers that act
+     *   on the row existing must use [onResult].
      */
     fun collectAndStoreSwipeData(
         word: String,
         currentSwipeData: SwipeMLData?,
         keyboardHeight: Int,
         mlDataStore: SwipeMLDataStore?,
-        onStored: ((traceId: String) -> Unit)? = null
+        onStored: ((traceId: String) -> Unit)? = null,
+        onResult: ((stored: Boolean) -> Unit)? = null
     ): Boolean {
         // Privacy check: Verify consent before collecting
         if (!privacyManager.canCollectSwipeData()) {
@@ -117,8 +123,10 @@ class MLDataCollector(private val context: Context) {
                 return false
             }
 
-            // Store the ML data
-            mlDataStore.storeSwipeData(mlData)
+            // Store the ML data. The trace id is handed out below as the row's IDENTITY (it is
+            // chosen before the write, and a later correction relabels by it); whether the row
+            // exists is [onResult]'s answer, not this method's return value (round 91).
+            mlDataStore.storeSwipeData(mlData, onResult)
             onStored?.invoke(mlData.traceId)
 
             // I-2: retention enforcement — the only write path into the store is the

@@ -123,7 +123,7 @@ class MLDataCollectionToggleTest {
         assertWithMessage("the collector must report that it stored nothing").that(stored).isFalse()
         // A disabled swipe-data toggle must leave the on-device trace store untouched — this is
         // the whole content of the v1.1.71 privacy promise.
-        verify(exactly = 0) { store.storeSwipeData(any()) }
+        verify(exactly = 0) { store.storeSwipeData(any(), any()) }
     }
 
     @Test
@@ -151,7 +151,7 @@ class MLDataCollectionToggleTest {
         every { privacy.canCollectSwipeData() } returns false
         assertThat(collector.collectAndStoreSwipeData("three", capturedSwipe(), keyboardHeight, store)).isFalse()
 
-        verify(exactly = 1) { store.storeSwipeData(any()) }
+        verify(exactly = 1) { store.storeSwipeData(any(), any()) }
     }
 
     // ------------------------------------------------------- an unstorable trace is not claimed
@@ -181,7 +181,7 @@ class MLDataCollectionToggleTest {
             .that(traceId.isCaptured).isFalse()
         // Round 90: the store's own refusal is invisible to the caller (its check runs after the
         // claim would have been made), which is why the collector decides first.
-        verify(exactly = 0) { store.storeSwipeData(any()) }
+        verify(exactly = 0) { store.storeSwipeData(any(), any()) }
     }
 
     @Test
@@ -200,18 +200,35 @@ class MLDataCollectionToggleTest {
         assertThat(traceId.captured).isNotEmpty()
     }
 
+    // ------------------------------------------------- the store's real outcome (round 91)
+
+    @Test
+    fun aStoreThatNeverAnswersLeavesTheOutcomeUnclaimed() {
+        // A relaxed mock never invokes the callback — like a write that never completes. The
+        // collector must not invent an outcome; "handed over" is all its return value says.
+        every { privacy.canCollectSwipeData() } returns true
+        var outcome: Boolean? = null
+
+        val handed = collector().collectAndStoreSwipeData(
+            "hello", capturedSwipe(), keyboardHeight, store, onResult = { outcome = it }
+        )
+
+        assertThat(handed).isTrue()
+        assertThat(outcome).isNull()
+    }
+
     // ------------------------------------------------------------------ toggle ON
 
     @Test
     fun withCollectionEnabledExactlyOneFullyPopulatedRowIsStored() {
         every { privacy.canCollectSwipeData() } returns true
         val captured = slot<SwipeMLData>()
-        every { store.storeSwipeData(capture(captured)) } just Runs
+        every { store.storeSwipeData(capture(captured), any()) } just Runs
 
         val source = capturedSwipe()
         assertThat(collector().collectAndStoreSwipeData("Hello", source, keyboardHeight, store)).isTrue()
 
-        verify(exactly = 1) { store.storeSwipeData(any()) }
+        verify(exactly = 1) { store.storeSwipeData(any(), any()) }
         val row = captured.captured
 
         assertWithMessage("the selected word is what gets labelled, lowercased by SwipeMLData")
@@ -242,7 +259,7 @@ class MLDataCollectionToggleTest {
     fun aRawPrefixedSelectionIsStoredUnderTheBareWord() {
         every { privacy.canCollectSwipeData() } returns true
         val captured = slot<SwipeMLData>()
-        every { store.storeSwipeData(capture(captured)) } just Runs
+        every { store.storeSwipeData(capture(captured), any()) } just Runs
 
         collector().collectAndStoreSwipeData("raw:kotlin", capturedSwipe(), keyboardHeight, store)
 
@@ -254,7 +271,7 @@ class MLDataCollectionToggleTest {
     fun theInterPointTimingOfTheCapturedTraceSurvivesTheCopy() {
         every { privacy.canCollectSwipeData() } returns true
         val captured = slot<SwipeMLData>()
-        every { store.storeSwipeData(capture(captured)) } just Runs
+        every { store.storeSwipeData(capture(captured), any()) } just Runs
 
         collector().collectAndStoreSwipeData("hello", capturedSwipe(), keyboardHeight, store)
 
@@ -276,7 +293,7 @@ class MLDataCollectionToggleTest {
             .that(collector().collectAndStoreSwipeData("hello", capturedSwipe(), keyboardHeight, null))
             .isFalse()
 
-        verify(exactly = 0) { store.storeSwipeData(any()) }
+        verify(exactly = 0) { store.storeSwipeData(any(), any()) }
     }
 
     // -------------------------------------------- I-6: first-delta parity with playground rows
@@ -293,7 +310,7 @@ class MLDataCollectionToggleTest {
     fun theFirstPointsDeltaMatchesTheCaptureVerbatim() {
         every { privacy.canCollectSwipeData() } returns true
         val captured = slot<SwipeMLData>()
-        every { store.storeSwipeData(capture(captured)) } just Runs
+        every { store.storeSwipeData(capture(captured), any()) } just Runs
 
         val source = capturedSwipe()
         val sourceDeltas = source.getTracePoints().map { it.tDeltaMs }
@@ -339,7 +356,7 @@ class MLDataCollectionToggleTest {
 
         collector().collectAndStoreSwipeData("hello", capturedSwipe(), keyboardHeight, store)
 
-        verify(exactly = 1) { store.storeSwipeData(any()) }
+        verify(exactly = 1) { store.storeSwipeData(any(), any()) }
         verify(exactly = 0) { store.performRetentionCleanup(any(), any()) }
         verify(exactly = 0) { privacy.recordCleanupPerformed() }
     }

@@ -732,7 +732,7 @@ class SwipeCorrectionOfferTest {
         val capture = SwipeMLData("", "swipe_capture", 1080, 2400, 900, "qwerty", "ctc")
         every { inputCoordinator.getCurrentSwipeData() } returns capture
         val collector = mockk<MLDataCollector>()
-        every { collector.collectAndStoreSwipeData(any(), any(), any(), any(), any()) } answers {
+        every { collector.collectAndStoreSwipeData(any(), any(), any(), any(), any(), any()) } answers {
             arg<((String) -> Unit)?>(4)?.invoke("trace-got")
             true
         }
@@ -749,7 +749,7 @@ class SwipeCorrectionOfferTest {
         val capture = SwipeMLData("", "swipe_capture", 1080, 2400, 900, "qwerty", "ctc")
         every { inputCoordinator.getCurrentSwipeData() } returns capture
         val collector = mockk<MLDataCollector>()
-        every { collector.collectAndStoreSwipeData(any(), any(), any(), any(), any()) } answers {
+        every { collector.collectAndStoreSwipeData(any(), any(), any(), any(), any(), any()) } answers {
             arg<((String) -> Unit)?>(4)?.invoke("trace-git")
             true
         }

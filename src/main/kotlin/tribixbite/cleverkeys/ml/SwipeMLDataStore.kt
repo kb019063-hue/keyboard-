@@ -58,17 +58,30 @@ class SwipeMLDataStore private constructor(context: Context) :
     }
 
     /**
-     * Store swipe data asynchronously
+     * Store swipe data asynchronously.
+     *
+     * Round 91 — [onResult] is the only report that means *the row exists*. It is `true` when the
+     * insert committed and `false` when the row was refused (invalid, a duplicate trace id) or the
+     * insert threw. Until this existed, every caller could only say "handed over", and the Swipe
+     * Playground — which skips its own row when the gated global path claims the swipe — silently
+     * recorded nothing when the insert failed.
+     *
+     * Where it runs: on this store's single-threaded executor, i.e. strictly after the write, or on
+     * the caller's thread immediately for a row refused before queueing. **Post any UI work.**
+     * A throwing callback is logged and swallowed; it must not be able to kill the executor task or
+     * the writes queued behind it.
      */
-    fun storeSwipeData(data: SwipeMLData) {
+    fun storeSwipeData(data: SwipeMLData, onResult: ((Boolean) -> Unit)? = null) {
         if (!data.isValid()) {
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
                 Log.w(TAG, "Invalid swipe data, not storing")
             }
+            notifyStored(onResult, false)
             return
         }
 
         _executor.execute {
+            var stored = false
             try {
                 val db = writableDatabase
 
@@ -83,32 +96,46 @@ class SwipeMLDataStore private constructor(context: Context) :
                     if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
                         Log.w(TAG, "Trace ID already exists: ${data.traceId}")
                     }
-                    return@execute
-                }
-
-                // Store the data
-                val values = ContentValues().apply {
-                    put(COL_TRACE_ID, data.traceId)
-                    put(COL_TARGET_WORD, data.targetWord)
-                    put(COL_TIMESTAMP, data.timestampUtc)
-                    put(COL_SOURCE, data.collectionSource)
-                    put(COL_JSON_DATA, data.toJSON().toString())
-                    put(COL_IS_EXPORTED, 0)
-                }
-
-                val rowId = db.insert(TABLE_SWIPES, null, values)
-
-                if (rowId != -1L) {
-                    if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
-                        Log.d(TAG, "Stored swipe data: ${data.targetWord} (${data.collectionSource})")
-                    }
-                    updateStatistics(data.collectionSource)
                 } else {
-                    Log.e(TAG, "Failed to store swipe data")
+                    // Store the data
+                    val values = ContentValues().apply {
+                        put(COL_TRACE_ID, data.traceId)
+                        put(COL_TARGET_WORD, data.targetWord)
+                        put(COL_TIMESTAMP, data.timestampUtc)
+                        put(COL_SOURCE, data.collectionSource)
+                        put(COL_JSON_DATA, data.toJSON().toString())
+                        put(COL_IS_EXPORTED, 0)
+                    }
+
+                    val rowId = db.insert(TABLE_SWIPES, null, values)
+
+                    if (rowId != -1L) {
+                        stored = true
+                        if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
+                            Log.d(TAG, "Stored swipe data: ${data.targetWord} (${data.collectionSource})")
+                        }
+                        updateStatistics(data.collectionSource)
+                    } else {
+                        Log.e(TAG, "Failed to store swipe data")
+                    }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error storing swipe data", e)
             }
+            notifyStored(onResult, stored)
+        }
+    }
+
+    /**
+     * Report a write's real outcome (round 91). Never throws: a caller's callback is not allowed to
+     * break this store's serialized writer, which every later write queues behind.
+     */
+    private fun notifyStored(onResult: ((Boolean) -> Unit)?, stored: Boolean) {
+        if (onResult == null) return
+        try {
+            onResult(stored)
+        } catch (e: Exception) {
+            Log.e(TAG, "Swipe store outcome callback failed", e)
         }
     }
 
